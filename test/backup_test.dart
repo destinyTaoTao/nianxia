@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/app/backup.dart';
@@ -158,6 +158,8 @@ void main() {
   test('超过512MiB完整备份真实往返且音频字节保持', () async {
     // Real sparse two-minute WAVs exceed 512 MiB; the text and metadata
     // each also exceed the former 16 MiB whole-library boundary.
+    final expectedMarkers = <String, int>{};
+    const waveBytes = 3840044;
     for (var i = 0; i < 140; i++) {
       final draft = await book.beginCapture();
       await writeWave(draft.path);
@@ -168,9 +170,14 @@ void main() {
       size.setUint32(0, 3840000, Endian.little);
       await file.setPosition(40);
       await file.writeFrom(size.buffer.asUint8List());
-      await file.truncate(3840044);
+      await file.truncate(waveBytes);
+      // Give each otherwise identical silent WAV a distinct four-byte tail.
+      size.setUint32(0, i + 1, Endian.little);
+      await file.setPosition(waveBytes - 4);
+      await file.writeFrom(size.buffer.asUint8List());
       await file.close();
-      await book.finishCapture(draft);
+      final saved = await book.finishCapture(draft);
+      expectedMarkers[saved.id] = i + 1;
     }
     for (var i = 0; i < 60; i++) {
       await book.saveText('记' * 100000);
@@ -179,12 +186,19 @@ void main() {
     expect(await backup.length(), greaterThan(512 * 1024 * 1024));
     expect((await BackupService(restored).restore(backup)).added, 200);
     expect((await restored.records).length, 200);
+    // Compare every byte of one pair at a time, independently of the
+    // production SHA-256 checks. A swapped recording must fail too.
+    expect(expectedMarkers, hasLength(140));
     for (final r in (await book.records).where((r) => r.audio != null)) {
       final copy = (await restored.get(r.id))!;
-      expect(
-        await sha256.bind(File(book.audioPath(r)).openRead()).first,
-        await sha256.bind(File(restored.audioPath(copy)).openRead()).first,
-      );
+      final original = await File(book.audioPath(r)).readAsBytes();
+      final actual = await File(restored.audioPath(copy)).readAsBytes();
+      expect(original.length, waveBytes);
+      final marker = ByteData.sublistView(original)
+          .getUint32(waveBytes - 4, Endian.little);
+      expect(marker, expectedMarkers.remove(r.id));
+      expect(listEquals(original, actual), isTrue, reason: 'WAV $marker');
     }
+    expect(expectedMarkers, isEmpty);
   });
 }
