@@ -54,5 +54,7 @@ SearchEvidenceFilter? semanticEvidenceFor(String normalized) {
       (binding == null || binding.permits(body)) &&
       (claim == null || claim.permits(body)) &&
       (payment == null || payment.permits(body)) &&
-      (price == null || price.permits(body));
+      (price == null ||
+          price.permits(body) ||
+          payment?.explicitlyWaived(body) == true);
 }

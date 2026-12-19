@@ -5,19 +5,25 @@ import 'search_price_workpiece.dart';
 /// Test whether a short note could supply the requested payment. A price can
 /// be written without a currency, but a room number, time or count is not one.
 class SearchPaymentEvidence {
-  const SearchPaymentEvidence._(this._settled, this._itemized, this._topics);
+  const SearchPaymentEvidence._(
+    this._settled,
+    this._itemized,
+    this._topics,
+    this._charge,
+  );
 
   final bool _settled;
   final bool _itemized;
   final List<String> _topics;
+  final _Charge? _charge;
 
   static const _number =
       r'[0-9０-９]{1,15}(?:[.．][0-9０-９]{1,6})?|[零〇一二三四五六七八九十百千万亿两半壹贰叁肆伍陆柒捌玖拾佰仟]{1,16}';
   static final _ask = RegExp(
     r'(?:收|付|算|卖|要|租)多少(?:钱)?(?:一|每)(?:小时|天|晚|分钟|次|趟|米|斤|公斤|份|张|个)|'
     r'多少钱|多钱|怎么卖|怎么算钱|怎么收费|什么价|哪档价|'
-    r'(?:多少|几)(?:元|块钱|个钱|工钱|价款|[㐀-鿿]{0,4}费|租金|押金|滞纳金)|'
-    r'(?:单价|售价|要价|价格|价钱|报价|工钱|实付|实收|收费|费用|金额|费|租金|押金|房租|付款|退款|预算)'
+    r'(?:多少|几)(?:元|块钱|个钱|工钱|价款|[㐀-鿿]{0,4}费|租金|押金|保证金|定金|订金|预付款?|尾款|余款|滞纳金)|'
+    r'(?:单价|售价|要价|价格|价钱|报价|工钱|实付|实收|收费|费用|金额|费|租金|押金|保证金|房租|订金|定金|首付|预付款?|尾款|余款|付款|退款|预算)'
     r'[^，、。？！,?!\n]{0,8}?(?:多少(?=钱|元|块|来着|呢|[?？。]|$)|几块|有记)|'
     r'(?:花|扣|收|卖|付|支付|交|结|转)(?:了|取)?(?:多少|几块)(?=呢|来着|[?？]|$)|'
     '(?:$_number)\\s*(?:元|块钱|块)(?:[零一二三四五六七八九0-9](?:角|毛)?)?(?=吗|么|对|吧|[?？])',
@@ -36,7 +42,10 @@ class SearchPaymentEvidence {
   );
   static final _paid = RegExp(r'实收|实付|成交价|实际支付|最终支付|到账|扣款成功|付了|交了钱|结清');
   static final _bundle = RegExp(r'打包价|合在一张|合收|一批|总价|一起算|合计');
-  static final _numeric = RegExp(_number);
+  static final _numeric = RegExp(
+    r'[0-9０-９]{1,3}(?:[,，][0-9０-９]{3}){1,4}(?:[.．][0-9０-９]{1,6})?|'
+    '$_number',
+  );
   static final _currency = RegExp(
     r'^(?:人民币|港币|美元|欧元|RMB|CNY|rmb|cny|分钱|元(?!素|件|组|数据)|圆|块钱|块(?!布|板|砖|玻璃|木|地)|[毛角](?!巾|落|度))',
   );
@@ -60,14 +69,14 @@ class SearchPaymentEvidence {
 
   static final _break = RegExp(r'[，,：:；;。！？!?\n]');
   static final _joint = RegExp(
-    r'一起算|打包|合[收计]|合在|合起来|前者|后者|同价|一个价|同样|分别|各是|单价一样|旧价|一样贵',
+    r'一起算|打包|合[收计]|合在|合起来|前者|后者|同价|一个价|同样|分别|各是|单价一样|旧价|一样贵|各是|各收',
   );
   static final _refersBack = RegExp(
     r'备注|回执|明细|项目|抬头|写的是|对应|更正|补记|说的是|指的是|原来是|是给|这是|这笔|那笔|包括|包含|含有|'
     r'收据|小票|付的|买的是|实际是|(?:这|那)(?:一)?(?:款|项|行|格|单)|^是',
   );
   static final _separate = RegExp(
-    r'另|还看|顺便|也|旁边|先试|试着|放回|拿回|看看|下次|再问|登记|看了|只记|再去|再定|另算',
+    r'另|还看|顺便|没记|待定|也|旁边|先试|试着|放回|拿回|看看|下次|再问|登记|看了|只记|再去|再定|另算',
   );
   static final _several = RegExp(r'和|与|跟|及|、|合起来|分别');
   static final _topicBreak = RegExp(
@@ -112,10 +121,15 @@ class SearchPaymentEvidence {
     // A note may answer just the non-monetary half of a mixed question.
     final rest = query.replaceRange(ask.start, ask.end, '');
     if (SearchAnswerEvidence.forQuery(rest) != null) return null;
+    final charge = _Charge.forQuery(query);
+    final subject = charge == null
+        ? query
+        : query.replaceAll(_Charge._names, ' ');
     return SearchPaymentEvidence._(
       _actual.hasMatch(query),
       _one.hasMatch(query),
-      _several.hasMatch(query) ? const [] : _topicPairs(query),
+      _several.hasMatch(query) ? const [] : _topicPairs(subject),
+      charge,
     );
   }
 
@@ -144,16 +158,33 @@ class SearchPaymentEvidence {
         _marked.hasMatch(before);
   }
 
+  /// An explicit waiver is an answer even if another item is the only
+  /// numeric charge. The item check in permits still applies.
+  bool explicitlyWaived(String body) =>
+      body.length <= 4096 && _charge?.waiver(body) != null;
+
   bool permits(String body) {
-    if (body.length > 4096 || _free.hasMatch(body)) return true;
+    if (body.length > 4096) return true;
     body = SearchIdentity.withoutReferenceCodes(body);
+    final charge = _charge;
+    final waiver = charge?.waiver(body);
+    if (waiver != null) return !_laterItem(body, waiver, waiver);
+    if (_free.hasMatch(body) &&
+        (charge == null || !_Charge._names.hasMatch(body))) {
+      return true;
+    }
+    var relevant = charge == null || _joint.hasMatch(body);
     Match? first, last;
     for (final match in _numeric.allMatches(body)) {
       if (!_possibleAmount(body, match)) continue;
+      if (!relevant) {
+        final label = _Charge.forAmount(body, match);
+        relevant = label == null || label == charge;
+      }
       first ??= match;
       last = match;
     }
-    if (first == null || last == null) return false;
+    if (first == null || last == null || !relevant) return false;
     if (_settled &&
         _quote.hasMatch(body) &&
         _pending.hasMatch(body) &&
@@ -162,5 +193,66 @@ class SearchPaymentEvidence {
     }
     if (_itemized && _bundle.hasMatch(body) && first == last) return false;
     return !_laterItem(body, first, last);
+  }
+}
+
+// A price on a rental slip can be the amount returned at checkout, not
+// the cost of the rental. Reject only when *all* plausible amounts have
+// an explicit, different role. Unlabelled numbers and joint charges stay.
+enum _Charge {
+  deposit(r'押金|保证金|抵押|押了'),
+  rent(r'租金|租费|租钱|日租|月租|年租|房租'),
+  advance(r'订金|定金|预付(?:款|金)?|首付'),
+  remainder(r'尾款|余款|剩余款');
+
+  const _Charge(this.words);
+  final String words;
+
+  static final _names = RegExp(values.map((kind) => kind.words).join('|'));
+  static final _patterns = {
+    for (final kind in values)
+      kind: RegExp(
+        '^(?:${kind.words})'
+        r'$',
+      ),
+  };
+  static final _waivers = {
+    for (final kind in values)
+      kind: RegExp(
+        '(?:免[收交付]?|不用交|不收|无需缴纳)(?:${kind.words})|'
+        '(?:${kind.words})(?:免了|免费|全免|不收|不用交|没收钱)',
+      ),
+  };
+  Match? waiver(String body) => _waivers[this]!.firstMatch(body);
+
+  static final _before = RegExp(
+    '(${_names.pattern})'
+    r'(?:要|为|是|交|收|给|付|压|交了|给了|付了|收了|一共|总共|每月|每天|每晚|每小时|一天|一晚|一个月|:|：|\s){0,4}[¥￥]?$',
+  );
+  static final _after = RegExp(
+    r'^\s*(?:块钱?|元|圆)?\s*(?:的)?'
+    '(${_names.pattern})',
+  );
+
+  static _Charge? _named(String? word) => word == null
+      ? null
+      : values.firstWhere((kind) => _patterns[kind]!.hasMatch(word));
+
+  static _Charge? forQuery(String query) =>
+      _names.allMatches(query).map((m) => _named(m[0])).toSet().singleOrNull;
+
+  static _Charge? forAmount(String text, Match number) {
+    final before = text.substring(
+      (number.start - 24).clamp(0, number.start),
+      number.start,
+    );
+    final after = text.substring(
+      number.end,
+      (number.end + 16).clamp(number.end, text.length),
+    );
+    final left = _named(_before.firstMatch(before)?[1]);
+    final right = _named(_after.firstMatch(after)?[1]);
+    if (left != null && right != null && left != right) return null;
+    return left ?? right;
   }
 }
