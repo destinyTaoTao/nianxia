@@ -22,6 +22,7 @@ void main() {
         child: Text('原生两分钟期限隔离验证'),
       ),
     );
+    await waitForCaptureWindow(tester);
     final bridge = NativeCaptureBridge();
     final id = const Uuid().v4();
     var started = false;

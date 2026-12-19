@@ -17,6 +17,13 @@ void main() {
   final binding = initializeIsolatedValidation();
   testWidgets('原生记录会话在应用隐藏后继续采集并完成有效WAV', (tester) async {
     await requireIsolatedValidation();
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Text('独立录音验证，仅测试包'),
+      ),
+    );
+    await waitForCaptureWindow(tester);
     const testCase = String.fromEnvironment('VALIDATION_CASE');
     if (const {
       'process-kill-active',
@@ -36,12 +43,6 @@ void main() {
     if (testCase != 'background-smoke' && testCase != 'capture-matrix') {
       throw StateError('此录音故障用例尚未实现，不能用普通冒烟代替。');
     }
-    await tester.pumpWidget(
-      const Directionality(
-        textDirection: TextDirection.ltr,
-        child: Text('独立录音验证，仅测试包'),
-      ),
-    );
     final bridge = NativeCaptureBridge();
     final id = const Uuid().v4();
     var started = false;

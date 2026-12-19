@@ -15,6 +15,8 @@ class CaptureChannel(private val activity: Activity, messenger: BinaryMessenger,
     private var sink: EventChannel.EventSink? = null
     private val listener: (CaptureSnapshot) -> Unit = { sink?.success(it.wire()) }
 
+    private fun hasCaptureFocus() = CaptureOwners.visible && activity.hasWindowFocus()
+
     private var detached = false
     init {
         CaptureOwners.engineAttached(engineIdentity)
@@ -24,6 +26,10 @@ class CaptureChannel(private val activity: Activity, messenger: BinaryMessenger,
             override fun onCancel(arguments: Any?) { sink = null }
         })
         methods.setMethodCallHandler { call, reply ->
+            if (call.method == "validationCaptureFocus" && activity.packageName == "app.nianxia.nianxia.test") {
+                reply.success(hasCaptureFocus())
+                return@setMethodCallHandler
+            }
             if (call.method == "setValidationWorkspace" || call.method == "endValidationWorkspace") {
                 CaptureOwners.commands.execute {
                     try {
@@ -52,7 +58,7 @@ class CaptureChannel(private val activity: Activity, messenger: BinaryMessenger,
             val owner = CaptureOwners.get(activity)
             if (call.method == "start") {
                 try {
-                    if (!CaptureOwners.visible || !activity.hasWindowFocus()) throw CaptureFailure("capture_not_visible")
+                    if (!hasCaptureFocus()) throw CaptureFailure("capture_not_visible")
                     val request = CaptureRequest.fromWire(call.arguments as Map<*, *>)
                     CaptureService.requestStart(activity, request).whenComplete { snapshot, failure ->
                         main.post {

@@ -62,6 +62,21 @@ Future<Map<String, Object?>> _identity() async {
 
 Future<Map<String, Object?>> requireIsolatedValidation() => _identity();
 
+// Android may deliver the first Flutter frame before the Activity gains
+// focus. Wait on the same predicate as native start, never retry a mic call.
+Future<void> waitForCaptureWindow(WidgetTester tester) async {
+  if (!Platform.isAndroid) return;
+  const channel = MethodChannel('app.nianxia/capture');
+  final clock = Stopwatch()..start();
+  while (clock.elapsed < const Duration(seconds: 10)) {
+    if (await channel.invokeMethod<bool>('validationCaptureFocus') == true) {
+      return;
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  throw StateError('录音验证窗口未获得焦点。');
+}
+
 IntegrationTestWidgetsFlutterBinding initializeIsolatedValidation() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   // Teardowns run in reverse registration order. Publish after the widget
