@@ -9,6 +9,12 @@ class SearchFieldEvidence {
   static const _ask = r'(?:多少|什么|啥|哪一?[个种款]|哪一?个?型号)';
   static const _quote = r'[「“『《"][^」”』》"\n]{1,60}[」”』》"]';
   static const _file = r'(?:[\w\u3400-\u9fff-]{1,80}[.．][a-z][a-z0-9]{0,9}\b)';
+  // Allow a named export type or a standalone extension (including a
+  // user-defined one). A save instruction or a pending format is not a type.
+  static const _namedFormat =
+      r'(?:(?:导出|输出|另存|保存|存|转[换码]?|压缩)(?:为|成)|(?:格式|编码)[是为：:])\s*'
+      r'(?:[a-z][a-z0-9]{1,17}(?:[-._][a-z0-9]{1,8})?\b|纯文[本字]|[有无]损|矢量|位图|二进制|表格|长图)';
+  static const _extension = r'(?<![\w.])[.．][a-z][a-z0-9]{1,9}\b';
   static const _size = r'(?:公斤|千克|毫升|千升|升|克|斤|两|份|勺|杯|碗|kg|ml|g|l)';
   static final _discussion = RegExp(
     r'如何|怎么|为什么|为何|去哪|在哪|哪[里儿]|要不要|是否|能不能|行不行|'
@@ -66,10 +72,11 @@ class SearchFieldEvidence {
         '$_ask.{0,4}(?:格式|编码).{0,8}(?:文件|导出|写回)|(?:文件|音频|视频|图像|图片).{0,5}(?:格式|编码).{0,5}$_ask',
       ),
       RegExp(
-        '$_file|'
-        r'格式[是为：:]|存[为成]|另存|编码[是为：:]|'
+        '$_file|$_namedFormat|$_extension|'
         r'\b(?:[a-z]{0,2}jsonl?|csv|tsv|xlsx?|docx?|html?|xml|md|txt|pdf|yaml|sql|zip|gzip|tar|'
-        r'png|jpe?g|webp|heic|tiff?|gif|svg|raw|mp[34]|m4a|mkv|mov|wav|flac|aac|ogg|opus|pcm|'
+        r'png|apng|jpe?g|webp|heic|heif|avif|tiff?|gif|svg|bmp|raw|dng|xmp|'
+        r'mp[34]|mpeg|m4[av]|mkv|mov|avi|webm|wav|flac|aac|aiff?|ogg|opus|pcm|alac|'
+        r'av1|vp[89]|h[. ]?26[45]|hevc|srt|vtt|'
         r'utf[- ]?\d+|gb\d+|gbk|ascii|base64)\b',
         caseSensitive: false,
       ),

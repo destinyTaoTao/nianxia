@@ -3,6 +3,36 @@ import 'package:nianxia/domain/search_field_evidence.dart';
 import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
+  test('file types include explicit export labels, uncommon extensions and codec families', () {
+    for (final (question, covered, unrelated) in [
+      ('直播回放的视频文件用什么格式？', '回放改成 WebM 后没有出错。', '回放用 Web 页面，文件在媒资库。'),
+      ('手机抓的图片文件是什么格式？', '相册只给了 HEIF，缩略图另外拉。', '手机抓图另存为副本，过会儿再筛选。'),
+      ('打包前封面图片是哪种格式', '封面压成 AVIF，存到资源目录。', '封面没有压过，点击另存就行。'),
+      ('屏幕录制的视频用了什么编码', '画面用 H.265，另外测试过 AV1。', '屏幕录制是 1080p 60fps，没记编码。'),
+      ('电脑录的音频是什么格式', '录音软件默认保存成 AIFF。', '音频放在临时文件夹，别另存为草稿。'),
+      ('语音标注导出文件什么格式？', '标注工具导出为 nxCue，保留原始轨道。', '想把语音导出为 2 MB 以内的小文件。'),
+      ('贴图文件导出用哪种格式？', '原图转成 KTX2，等美术确认。', '贴图导出成 512x512。'),
+      ('元数据文件用的什么格式', '只支持 .xmp，大小写不敏感。', '元数据大小 20KB，内存中读写。'),
+      ('预览文件转成什么格式？', '预览工具使用自定扩展名 .nxb2。', '这次预览文件标识是 webmPreview，先换个名字。'),
+      ('报表写回文件最后用什么编码', '文件编码是 GB18030，补一条兼容。', '编码是下次发布前再定的事。'),
+      ('整理之后的文件是什么格式', '整理后的内容存为纯文本。', '整理好的内容另存了一份。'),
+      ('保险单导出的图片格式是啥', '导出时我选的格式是长图。', '导出图片，格式是待定。'),
+      ('测试数据文件什么格式', '测试数据先输出为 Protobuf。', '临时格式是还没定，今天只做了个小样。'),
+    ]) {
+      final evidence = SearchFieldEvidence.forQuery(question);
+      expect(
+        evidence?.permits(covered.toLowerCase()),
+        isTrue,
+        reason: '$question — $covered',
+      );
+      expect(
+        evidence?.permits(unrelated.toLowerCase()),
+        isFalse,
+        reason: '$question — $unrelated',
+      );
+    }
+  });
+
   test('specific codes and labels cannot borrow a time, price or quantity', () {
     for (final (q, hit, miss) in [
       ('停车报销那张发票号码是多少？', '抬头已经改好。停车票的号码是 00112233。', '停车发票36元，在小程序上申请。'),
