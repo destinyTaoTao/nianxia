@@ -7,6 +7,7 @@ import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/platform/capture_controller.dart';
 import 'package:nianxia/platform/local_models.dart';
 import 'package:nianxia/ui/recorder.dart';
+import 'package:nianxia/ui/recording_signal.dart';
 import 'package:nianxia/ui/theme.dart';
 
 import 'capsule_test.dart' show DeniedMicrophone;
@@ -122,6 +123,58 @@ void main() {
     expect(await storageRead(tester, () => book.records), isEmpty);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('下滑波形收起为小面板，可暂停续录并直接保存同一条原音', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final second = SegmentedMic();
+    final first = SegmentedMic(next: second);
+    await launch(tester, first);
+    await untilVisible(tester, '暂停录音');
+    first.chunks.add(Uint8List(32000));
+    final signal = find.byType(RecordingSignal);
+    final history = tester.state(signal);
+    final panel = find.byType(BottomSheet);
+    final height = tester.getSize(panel).height;
+    await tester.drag(signal, const Offset(0, 70));
+    await pumpStorageAndSettle(tester);
+    expect(find.byTooltip('展开录音面板'), findsOneWidget);
+    expect(tester.getSize(panel).height, lessThan(height * .6));
+    expect(tester.state(signal), same(history));
+    await tester.drag(signal, const Offset(0, -72));
+    await pumpStorageAndSettle(tester);
+    expect(find.byTooltip('收起录音面板'), findsOneWidget);
+    expect(tester.state(signal), same(history));
+    await tester.tap(find.byTooltip('收起录音面板'));
+    await pumpStorageAndSettle(tester);
+    for (final label in ['暂停录音', '停止并保存']) {
+      final button = find.byTooltip(label);
+      expect(button.hitTestable(), findsOneWidget);
+      expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(48));
+    }
+    await tester.tap(find.byTooltip('暂停录音'));
+    await untilVisible(tester, '已暂停');
+    await tester.tap(find.text('取消录音'));
+    await untilVisible(tester, '确认丢弃');
+    await tester.tap(find.text('取消'));
+    await pumpStorageAndSettle(tester);
+    expect(recorderClosed, isFalse);
+    await tester.tap(find.byTooltip('继续录音'));
+    await untilVisible(tester, '正在录音');
+    expect(second.requested.isCompleted, isTrue);
+    second.chunks.add(Uint8List(16000));
+    await tester.tap(find.byTooltip('停止并保存'));
+    for (var i = 0; i < 80 && !recorderClosed; i++) {
+      await pumpStorageAndSettle(tester);
+    }
+    expect(recorderClosed, isTrue);
+    expect(book.captureActive, isFalse);
+    final saved = (await storageRead(tester, () => book.records)).single;
+    expect(saved.durationMs, 1500);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('准备期返回关闭页面并废止迟到授权', (tester) async {
     final mic = PendingPermissionMicrophone();
     await launch(tester, mic);

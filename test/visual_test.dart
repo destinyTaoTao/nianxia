@@ -550,6 +550,20 @@ void main() {
       expect(find.byTooltip('展开录音面板'), findsOneWidget);
       expect(book.captureActive, isTrue);
       await capture(tester, 'recorder-compact-${mode.name}');
+      tester.view.physicalSize = const Size(320, 690);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpStorageAndSettle(tester);
+      expect(tester.takeException(), isNull);
+      for (final label in ['暂停录音', '停止并保存', '展开录音面板']) {
+        expect(find.byTooltip(label).hitTestable(), findsOneWidget);
+      }
+      expect(find.text('取消').hitTestable(), findsOneWidget);
+      expect(find.text('满 2 分钟自动保存'), findsOneWidget);
+      await capture(tester, 'recorder-compact-large-${mode.name}');
+      tester.view.physicalSize = const Size(390, 844);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      await pumpStorageAndSettle(tester);
       await tester.tap(find.byTooltip('展开录音面板'));
       await tester.pump();
       await tester.tap(find.text('暂停录音'));
