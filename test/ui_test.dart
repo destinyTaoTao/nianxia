@@ -606,7 +606,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     Navigator.of(tester.element(find.text('说出查找线索'))).pop('缓存');
     await pumpStorageAndSettle(tester);
-    expect(find.text('识别文字可以修改，确认后点“查找”。'), findsOneWidget);
+    expect(find.text('识别文字可以修改，核对名称和数字后点“查找”。'), findsOneWidget);
     expect(find.text('缓存的一点想法'), findsNothing);
     await tester.enterText(find.byKey(const Key('search-input')), '离线');
     await tester.pump(const Duration(milliseconds: 400));

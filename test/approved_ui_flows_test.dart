@@ -394,7 +394,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await pumpStorageAndSettle(tester);
     expect(find.byKey(const Key('voice-query-panel')), findsNothing);
-    expect(find.text('识别文字可以修改，确认后点“查找”。'), findsNothing);
+    expect(find.text('识别文字可以修改，核对名称和数字后点“查找”。'), findsNothing);
     await tester.tap(find.text('语音查找'));
     await pumpStorageAndSettle(tester);
     final again = await tester.startGesture(tester.getCenter(hold));
@@ -405,9 +405,9 @@ void main() {
     await again.up();
     for (var i = 0; i < 60; i++) {
       await pumpStorageAndSettle(tester);
-      if (find.text('识别文字可以修改，确认后点“查找”。').evaluate().isNotEmpty) break;
+      if (find.text('识别文字可以修改，核对名称和数字后点“查找”。').evaluate().isNotEmpty) break;
     }
-    expect(find.text('识别文字可以修改，确认后点“查找”。'), findsOneWidget);
+    expect(find.text('识别文字可以修改，核对名称和数字后点“查找”。'), findsOneWidget);
     expect((await storageRead(tester, () => book.records)).length, 1);
   });
   testWidgets(

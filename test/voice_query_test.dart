@@ -150,6 +150,101 @@ void main() {
     );
     await noQueryData(tester, 2);
   });
+  testWidgets('校对语音时完整展示换行线索，可修改重说或取消，回到文字时收起', (tester) async {
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const phrase = '露台水泵换叶轮连安装多少钱？型号是 K7 还是 K9？';
+    models.recognized = phrase;
+    await launch(tester);
+    await (await record(tester)).up();
+    await until(
+      tester,
+      () => tester.widget<TextField>(input).controller!.text == phrase,
+    );
+    await pumpStorageAndSettle(tester);
+    final field = tester.widget<TextField>(input);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(field.minLines, 1);
+    expect(field.maxLines, isNull);
+    expect(field.textInputAction, TextInputAction.search);
+    expect(field.keyboardType, TextInputType.text);
+    final edit = find.descendant(
+      of: input,
+      matching: find.byType(EditableText),
+    );
+    expect(tester.getSize(edit).height, greaterThan(40));
+    expect(find.textContaining('核对名称和数字'), findsOneWidget);
+    expect(find.text('重说'), findsOneWidget);
+    expect(find.text('语音查找'), findsNothing);
+    expect(find.byType(SearchSummaryRow), findsNothing);
+    await tester.enterText(input, '水泵\n K7');
+    await tester.pump();
+    expect(tester.widget<TextField>(input).maxLines, isNull);
+    await tester.tap(find.text('重说'));
+    await pumpStorageAndSettle(tester);
+    expect(hold, findsOneWidget);
+    expect(book.captureActive, isFalse);
+    await tester.tap(find.text('改用文字'));
+    await pumpStorageAndSettle(tester);
+    expect(tester.widget<TextField>(input).controller!.text, '水泵 K7');
+    await tester.tap(find.text('取消语音查询'));
+    await pumpStorageAndSettle(tester);
+    expect(tester.widget<TextField>(input).maxLines, 1);
+    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    expect(find.text('语音查找'), findsOneWidget);
+    expect(find.byType(SearchSummaryRow), findsNothing);
+    await noQueryData(tester, 0);
+  });
+  testWidgets('双倍字号长语音校对可整页滚动到查找，编辑后提交收回键盘', (tester) async {
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await storageRead(tester, () => book.saveText('水泵安装费用'));
+    models.recognized = '新仓库露台的水泵，连材料和人工费一共花了多少钱？型号是 K7 还是 K9？';
+    await launch(tester);
+    await (await record(tester)).up();
+    await until(
+      tester,
+      () => find.textContaining('核对名称和数字').evaluate().isNotEmpty,
+    );
+    await pumpStorageAndSettle(tester);
+    final submit = find.byKey(const Key('search-submit'));
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    expect(submit.hitTestable(), findsOneWidget);
+    expect(find.byType(SearchSummaryRow), findsNothing);
+    await tester.enterText(input, '水泵');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    tester.view.resetViewInsets();
+    await until(
+      tester,
+      () =>
+          find.byKey(const Key('search-result-context')).evaluate().isNotEmpty,
+    );
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.scrollUntilVisible(
+      find.text('水泵安装费用'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('水泵安装费用').hitTestable(), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(tester.widget<TextField>(input).maxLines, 1);
+    expect(find.text('重说'), findsNothing);
+    await noQueryData(tester, 1);
+  });
   testWidgets('上滑取消不识别不入库，改用文字保留原输入', (tester) async {
     await launch(tester);
     final gesture = await record(tester);
@@ -582,6 +677,12 @@ void main() {
       () => find.textContaining('识别文字可以修改').evaluate().isNotEmpty,
     );
     expect(tester.widget<TextField>(input).controller!.text, '缓存');
+    expect(find.byType(SearchSummaryRow), findsNothing);
+    await pumpStorageAndSettle(tester);
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.tap(input);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
     expect(find.byType(SearchSummaryRow), findsNothing);
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await until(tester, () => find.text('缓存点按来源').evaluate().isNotEmpty);

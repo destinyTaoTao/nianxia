@@ -171,9 +171,12 @@ void main() {
       await tester.tap(find.text('停止并查看文字'));
       await until(
         tester,
-        () async => find.text('识别文字可以修改，确认后点“查找”。').evaluate().isNotEmpty,
+        () async => find.text('识别文字可以修改，核对名称和数字后点“查找”。').evaluate().isNotEmpty,
       );
       final input = find.byKey(const Key('search-input'));
+      final review = tester.widget<TextField>(input);
+      expect(review.maxLines, isNull);
+      expect(review.focusNode!.hasFocus, isFalse);
       final recognized = tester.widget<TextField>(input).controller!.text;
       expect(recognized, contains('查询性能'));
       expect(find.text((await book.get(id))!.title), findsNothing);

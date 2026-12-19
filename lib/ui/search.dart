@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app/notebook.dart';
 import '../app/capture_session_controller.dart';
@@ -451,7 +452,8 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
       notice(context, '语音模型未就绪，可直接输入文字查找，或在设置下载模型。');
       return;
     }
-    FocusScope.of(context).unfocus();
+    // Clear this field's focus history before the sheet can restore it.
+    inputFocus.unfocus();
     final result = await openVoiceQuery(
       context,
       widget.book,
@@ -605,14 +607,24 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
                       focusNode: inputFocus,
                       canRequestFocus: inputCanFocus,
                       autofocus: autofocusInput && !widget.voice,
+                      keyboardType: TextInputType.text,
                       textInputAction: TextInputAction.search,
+                      minLines: 1,
+                      // Let the page scroll as one unit. A fixed line count can
+                      // silently hide the end of the recognized question.
+                      maxLines: reviewVoice ? null : 1,
+                      inputFormatters: reviewVoice
+                          ? [FilteringTextInputFormatter.singleLineFormatter]
+                          : null,
                       maxLength: 500,
                       decoration: InputDecoration(
                         hintText: semantic ? '输入关键词或描述' : '输入记得的关键词',
                         hintMaxLines: 2,
                         errorText: inputError,
                         counterText: '',
-                        prefixIcon: const Icon(Icons.search_rounded),
+                        prefixIcon: reviewVoice
+                            ? null
+                            : const Icon(Icons.search_rounded),
                         suffixIcon: text.text.isEmpty
                             ? null
                             : IconButton(
@@ -627,13 +639,23 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
                       onChanged: (_) => edited(),
                       onSubmitted: (_) => submitSearch(),
                     ),
+                    if (reviewVoice) ...[
+                      const SizedBox(height: 8),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          '识别文字可以修改，核对名称和数字后点“查找”。',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final voiceButton = OutlinedButton.icon(
                           onPressed: voice,
                           icon: const Icon(Icons.mic_none_rounded),
-                          label: const Text('语音查找'),
+                          label: Text(reviewVoice ? '重说' : '语音查找'),
                         );
                         final searchButton = FilledButton(
                           key: const Key('search-submit'),
@@ -661,26 +683,16 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
                         );
                       },
                     ),
-                    if (reviewVoice) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        '识别文字可以修改，确认后点“查找”。',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
                     if (reviewVoice)
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          TextButton(onPressed: voice, child: const Text('重说')),
-                          TextButton(
-                            onPressed: () {
-                              text.clear();
-                              edited();
-                            },
-                            child: const Text('取消语音查询'),
-                          ),
-                        ],
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: () {
+                            text.clear();
+                            edited();
+                          },
+                          child: const Text('取消语音查询'),
+                        ),
                       ),
                     const SizedBox(height: 12),
                     Wrap(
