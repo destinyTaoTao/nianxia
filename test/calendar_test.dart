@@ -94,6 +94,102 @@ void main() {
     expect(find.textContaining('结束时间须晚于开始时间'), findsOneWidget);
   });
 
+  testWidgets('跨午夜须明确选结束日期，开始日变化保留所选天数', (tester) async {
+    await openForm(tester);
+    await chooseDate(tester, input: '12/31/2026');
+    await chooseTime(tester, '开始时间', '23');
+    await chooseTime(tester, '结束时间', '01');
+    final calls = <Map>[];
+    messenger.setMockMethodCallHandler(calendarChannel, (call) async {
+      calls.add(call.arguments as Map);
+      return 'saved';
+    });
+    await tapAction(tester, '打开系统日历核对');
+    expect(calls, isEmpty);
+    expect(find.textContaining('结束时间须晚于开始时间'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await chooseDate(tester, input: '01/01/2027', label: '当天结束');
+    expect(find.text('时长 120 分钟'), findsOneWidget);
+    expect(find.text('2027年1月1日'), findsOneWidget);
+    await chooseDate(tester, input: '02/28/2028', label: '2026年12月31日');
+    expect(find.text('2028年2月29日'), findsOneWidget);
+    await tapAction(tester, '打开系统日历核对');
+    expect(calls.single, {
+      'title': '安排事项',
+      'location': '',
+      'start': DateTime(2028, 2, 28, 23).millisecondsSinceEpoch,
+      'end': DateTime(2028, 2, 29, 1).millisecondsSinceEpoch,
+      'reminderMinutes': 15,
+    });
+    expect(find.text(CalendarOutcome.saved.message), findsOneWidget);
+    final date = find.text('2028年2月29日');
+    await tester.scrollUntilVisible(date, -140, scrollable: formScroll());
+    await tester.tap(date);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsNothing);
+  });
+
+  testWidgets('取消修改结束日期保留选择，可以改回同一天，七天上限仍按完整时间校验', (tester) async {
+    await openForm(tester);
+    await chooseDate(tester, input: '12/17/2026');
+    await chooseTime(tester, '开始时间', '09');
+    await chooseTime(tester, '结束时间', '10');
+    await chooseDate(tester, input: '12/24/2026', label: '当天结束');
+    await tapAction(tester, '2026年12月24日');
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('2026年12月24日'), findsOneWidget);
+    final copies = <String>[];
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copies.add(call.arguments['text'] as String);
+      }
+      return null;
+    });
+    await tapAction(tester, '复制事项信息');
+    expect(copies, isEmpty);
+    expect(find.textContaining('时长不超过七天'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await chooseDate(tester, input: '12/17/2026', label: '2026年12月24日');
+    expect(find.text('时长 60 分钟'), findsOneWidget);
+    await tapAction(tester, '复制事项信息');
+    expect(copies.single, contains('2026-12-17 10:00'));
+  });
+
+  testWidgets('长标题按原生长度提示，输入完整表情后不会错误显示仍有余量', (tester) async {
+    await openForm(tester);
+    final title = find.widgetWithText(TextField, '事项标题');
+    expect(find.text('4/200'), findsNothing);
+    const symbol = '👨‍💻';
+    await tester.enterText(title, '${'字' * 195}$symbol');
+    await tester.pumpAndSettle();
+    expect(find.text('200/200'), findsOneWidget);
+    await tester.enterText(title, '${'字' * 196}$symbol');
+    await tester.pumpAndSettle();
+    expect(find.text('内容过长，请缩短'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('长标题末尾的组合字符必须完整保留或整组截去', (tester) async {
+    final prefix = '测' * 199;
+    await openForm(tester, initialTitle: '${prefix}e\u0301会议');
+    final field = tester.widget<TextField>(
+      find.widgetWithText(TextField, '事项标题'),
+    );
+    expect(field.controller!.text, prefix);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('从很长的笔记标题预填时不拆开 emoji 或组合文字', (tester) async {
+    final prefix = '想' * 199;
+    await openForm(tester, initialTitle: '$prefix👩‍💻待办');
+    final title = tester.widget<TextField>(
+      find.widgetWithText(TextField, '事项标题'),
+    );
+    expect(title.controller!.text, prefix);
+    expect(find.textContaining('标题较长'), findsOneWidget);
+  });
+
   testWidgets('剪贴板写入失败时有可见反馈', (tester) async {
     await openForm(tester);
     await chooseDate(tester);
@@ -183,6 +279,35 @@ void main() {
     expect(find.text(CalendarOutcome.cancelled.message), findsOneWidget);
   });
 
+  testWidgets('跨年长日期在小屏两倍字号显示短日期，保留完整的读屏日期', (tester) async {
+    await openForm(tester);
+    await chooseDate(tester, input: '12/31/2026');
+    await chooseDate(tester, input: '01/01/2027', label: '当天结束');
+    await chooseTime(tester, '开始时间', '23');
+    await chooseTime(tester, '结束时间', '01');
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    for (final (short, full) in [
+      ('2026/12/31', '2026年12月31日'),
+      ('2027/1/1', '2027年1月1日'),
+    ]) {
+      final date = find.text(short);
+      expect(date, findsOneWidget);
+      await tester.ensureVisible(date);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(date).semanticsLabel, full);
+      final semantics = tester.getSemantics(date);
+      expect(semantics.label, contains(full));
+      expect(date.hitTestable(), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('原生确认保存后，表单对应已发送的事项', (tester) async {
     await openForm(tester);
     await chooseDate(tester);
@@ -257,6 +382,34 @@ void main() {
 
   const checkDst = bool.fromEnvironment('NIANXIA_CALENDAR_DST');
   if (checkDst) {
+    testWidgets('跨日期时按当地日历构造结束时间，夏令时切换不平移一小时', (tester) async {
+      await openForm(tester);
+      await chooseDate(tester, input: '03/07/2026');
+      await chooseTime(tester, '开始时间', '23');
+      await chooseTime(tester, '结束时间', '04');
+      await chooseDate(tester, input: '03/08/2026', label: '当天结束');
+      expect(find.text('时长 240 分钟'), findsOneWidget);
+      await chooseDate(tester, input: '10/31/2026', label: '2026年3月7日');
+      expect(find.text('2026年11月1日'), findsOneWidget);
+      expect(find.text('时长 360 分钟'), findsOneWidget);
+    });
+
+    testWidgets('次日不存在的结束时刻拒绝交给系统日历', (tester) async {
+      await openForm(tester);
+      await chooseDate(tester, input: '03/07/2026');
+      await chooseTime(tester, '开始时间', '22');
+      await chooseTime(tester, '结束时间', '02');
+      await chooseDate(tester, input: '03/08/2026', label: '当天结束');
+      var calls = 0;
+      messenger.setMockMethodCallHandler(calendarChannel, (_) async {
+        calls++;
+        return 'saved';
+      });
+      await tapAction(tester, '打开系统日历核对');
+      expect(calls, 0);
+      expect(find.textContaining('请选择其他时刻'), findsOneWidget);
+    });
+
     testWidgets('跨越夏令时切换时按实际时长核对', (tester) async {
       await openForm(tester);
       await chooseDate(tester, input: '03/08/2026');
@@ -304,7 +457,10 @@ void main() {
   }
 }
 
-Future<void> openForm(WidgetTester tester) async {
+Future<void> openForm(
+  WidgetTester tester, {
+  String initialTitle = '安排事项',
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       builder: (context, child) => MediaQuery(
@@ -314,7 +470,7 @@ Future<void> openForm(WidgetTester tester) async {
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () => openCalendar(context, initialTitle: '安排事项'),
+            onPressed: () => openCalendar(context, initialTitle: initialTitle),
             child: const Text('核对事项'),
           ),
         ),
@@ -325,8 +481,24 @@ Future<void> openForm(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> chooseDate(WidgetTester tester, {String? input}) async {
-  await tapAction(tester, '选择具体日期');
+Future<void> chooseDate(
+  WidgetTester tester, {
+  String? input,
+  String label = '选择具体日期',
+}) async {
+  final action = find.text(label);
+  if (action.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      action,
+      -140,
+      scrollable: formScroll(),
+      maxScrolls: 10,
+    );
+  }
+  await tester.ensureVisible(action);
+  await tester.pumpAndSettle();
+  await tester.tap(action);
+  await tester.pumpAndSettle();
   if (input != null) {
     await tester.tap(find.byTooltip('Switch to input'));
     await tester.pumpAndSettle();

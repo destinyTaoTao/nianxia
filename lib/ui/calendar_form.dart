@@ -37,13 +37,22 @@ class _CalendarForm extends StatefulWidget {
 }
 
 class _CalendarFormState extends State<_CalendarForm> {
-  late final title = TextEditingController(
-    text: widget.initialTitle.length > 200
-        ? widget.initialTitle.substring(0, 200)
-        : widget.initialTitle,
-  );
+  // The platform bridge limits fields to 200 UTF-16 code units. Never
+  // split a surrogate pair, combining sequence or joined emoji to fit it.
+  static String _prefill(String source) {
+    if (source.length <= CalendarEvent.fieldLimit) return source;
+    final result = StringBuffer();
+    for (final grapheme in source.characters) {
+      if (result.length + grapheme.length > CalendarEvent.fieldLimit) break;
+      result.write(grapheme);
+    }
+    return result.toString();
+  }
+
+  late final title = TextEditingController(text: _prefill(widget.initialTitle));
   late final location = TextEditingController(text: widget.initialLocation);
   DateTime? day;
+  int endDayOffset = 0;
   TimeOfDay? start, end;
   int? reminder = 15;
   bool busy = false;
@@ -64,6 +73,14 @@ class _CalendarFormState extends State<_CalendarForm> {
     super.dispose();
   }
 
+  // Keep a civil-day offset, so the selected wall time cannot drift by
+  // an hour when the UTC offset changes between the two dates.
+  static DateTime _date(DateTime date, [int offset = 0]) =>
+      DateTime.utc(date.year, date.month, date.day + offset);
+
+  static String _label(DateTime date) =>
+      '${date.year}年${date.month}月${date.day}日';
+
   ({DateTime? start, DateTime? end})? selectedTimes() {
     final date = day;
     final from = start;
@@ -71,7 +88,7 @@ class _CalendarFormState extends State<_CalendarForm> {
     if (date == null || from == null || to == null) return null;
     return (
       start: calendarLocalTime(date, from.hour, from.minute),
-      end: calendarLocalTime(date, to.hour, to.minute),
+      end: calendarLocalTime(_date(date, endDayOffset), to.hour, to.minute),
     );
   }
 
@@ -111,6 +128,23 @@ class _CalendarFormState extends State<_CalendarForm> {
     );
     if (mounted && d != null) {
       setState(() => day = d);
+    }
+  }
+
+  Future<void> chooseEndDay() async {
+    final date = day;
+    if (date == null || locked) return;
+    final selected = await showDatePicker(
+      context: context,
+      helpText: '选择结束日期',
+      initialDate: _date(date, endDayOffset),
+      firstDate: _date(date),
+      lastDate: _date(date, 7),
+    );
+    if (mounted && selected != null) {
+      setState(() {
+        endDayOffset = _date(selected).difference(_date(date)).inDays;
+      });
     }
   }
 
@@ -230,6 +264,92 @@ class _CalendarFormState extends State<_CalendarForm> {
     return from == null ? null : times?.end?.difference(from).inMinutes;
   }
 
+  // Flutter counts graphemes for its default counter, whereas an Android
+  // event may hit the UTF-16 field limit earlier. Mirror bridge validation.
+  InputCounterWidgetBuilder _counter(TextEditingController field) =>
+      (
+        context, {
+        required currentLength,
+        required isFocused,
+        required maxLength,
+      }) {
+        final length = field.text.length;
+        const limit = CalendarEvent.fieldLimit;
+        if (length < limit - 20) return null;
+        final theme = Theme.of(context);
+        final exceeded = length > limit;
+        return Text(
+          exceeded ? '内容过长，请缩短' : '$length/$limit',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: exceeded
+                ? theme.colorScheme.error
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+        );
+      };
+
+  Widget _timeRow(bool beginning) {
+    final time = beginning ? start : end;
+    final phase = beginning ? '开始' : '结束';
+    final date = day;
+    final colors = Theme.of(context).colorScheme;
+    final displayed = date == null || !beginning && endDayOffset == 0
+        ? null
+        : _date(date, beginning ? 0 : endDayOffset);
+    final compact =
+        MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(14) * 14;
+    final dateLabel = displayed == null
+        ? Text(beginning ? '选择具体日期' : '当天结束')
+        : compact
+        ? Text(
+            '${displayed.year}/${displayed.month}/${displayed.day}',
+            semanticsLabel: _label(displayed),
+          )
+        : Text(_label(displayed));
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 116),
+          child: OutlinedButton(
+            style: colors.surface == colors.secondaryContainer
+                ? OutlinedButton.styleFrom(
+                    side: BorderSide(color: colors.outlineVariant),
+                  )
+                : null,
+            onPressed: locked ? null : () => chooseTime(beginning),
+            child: Text(
+              time == null ? '$phase时间' : '$phase ${time.format(context)}',
+            ),
+          ),
+        ),
+        Semantics(
+          label: '$phase日期',
+          child: TextButton.icon(
+            onPressed: locked || (!beginning && date == null)
+                ? null
+                : beginning
+                ? chooseDay
+                : chooseEndDay,
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.expand_more_rounded),
+            label: dateLabel,
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _durationLabel(int minutes) {
+    if (minutes < 12 * 60) return '时长 $minutes 分钟';
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    return '时长 $hours 小时${rest == 0 ? '' : ' $rest 分钟'}';
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('核对日历事项')),
@@ -257,14 +377,23 @@ class _CalendarFormState extends State<_CalendarForm> {
                 TextField(
                   controller: title,
                   readOnly: locked,
-                  maxLength: 200,
-                  decoration: const InputDecoration(labelText: '事项标题'),
+                  maxLength: CalendarEvent.fieldLimit,
+                  buildCounter: _counter(title),
+                  decoration: InputDecoration(
+                    labelText: '事项标题',
+                    helperText:
+                        widget.initialTitle.length > CalendarEvent.fieldLimit
+                        ? '原标题较长，已截取开头，请核对。'
+                        : null,
+                    helperMaxLines: 3,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: location,
                   readOnly: locked,
-                  maxLength: 200,
+                  maxLength: CalendarEvent.fieldLimit,
+                  buildCounter: _counter(location),
                   decoration: const InputDecoration(labelText: '地点（可选）'),
                 ),
               ],
@@ -275,44 +404,29 @@ class _CalendarFormState extends State<_CalendarForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('时间与提醒', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: locked ? null : chooseDay,
-                  icon: const Icon(Icons.calendar_today_outlined),
-                  label: Text(
-                    day == null
-                        ? '选择具体日期'
-                        : '${day!.year}年${day!.month}月${day!.day}日',
-                  ),
-                ),
-                const SizedBox(height: 12),
                 Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
-                    OutlinedButton(
-                      onPressed: locked ? null : () => chooseTime(true),
-                      child: Text(
-                        start == null ? '开始时间' : '开始 ${start!.format(context)}',
-                      ),
+                    Text(
+                      '时间与提醒',
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    OutlinedButton(
-                      onPressed: locked ? null : () => chooseTime(false),
-                      child: Text(
-                        end == null ? '结束时间' : '结束 ${end!.format(context)}',
+                    if (selectedDurationMinutes case final int minutes
+                        when minutes > 0)
+                      Text(
+                        _durationLabel(minutes),
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                if (selectedDurationMinutes case final int minutes
-                    when minutes > 0)
-                  Text(
-                    '时长 $minutes 分钟',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                _timeRow(true),
+                const SizedBox(height: 8),
+                _timeRow(false),
+                const SizedBox(height: 20),
                 DropdownButtonFormField<int>(
                   isExpanded: true,
                   isDense: false,

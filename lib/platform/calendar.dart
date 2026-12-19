@@ -25,6 +25,8 @@ DateTime? calendarLocalTime(DateTime day, int hour, int minute) {
 }
 
 class CalendarEvent {
+  static const fieldLimit = 200;
+
   const CalendarEvent({
     required this.title,
     required this.start,
@@ -36,8 +38,10 @@ class CalendarEvent {
   final DateTime start, end;
   final int? reminderMinutes;
   String? validate() {
-    if (title.trim().isEmpty || title.length > 200 || location.length > 200) {
-      return '请填写 1–200 字标题，地点不超过 200 字。';
+    if (title.trim().isEmpty ||
+        title.length > fieldLimit ||
+        location.length > fieldLimit) {
+      return '请填写 1–$fieldLimit 字标题，地点不超过 $fieldLimit 字。';
     }
     final durationMs =
         end.millisecondsSinceEpoch - start.millisecondsSinceEpoch;
