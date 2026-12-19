@@ -37,6 +37,30 @@ void main() {
   }
 
   test(
+    'a shared heating verb needs the subject in both search paths',
+    () async {
+      const text = '那批粗陶碗最后烧到多少度';
+      final expected = await add('碗沿上有气泡，烧到了 1150℃，开窑看看。');
+      final wrong = await add('热水器直接烧到 65 度，有人用水时才开。');
+      final exact = await add('查一下$text。');
+      await book.repository.waitForSearchIndex();
+      for (final range in [null, day]) {
+        final result = await book.searchPage(
+          SearchQuery(text: text, from: range, to: range),
+          embedder: vectors,
+        );
+        expect(result.entries.map((entry) => entry.id), [exact, expected]);
+        expect(result.knownTotal, 2);
+      }
+      final related = await book.searchPage(
+        SearchQuery(text: text, matchMode: SearchMatchMode.related),
+        embedder: vectors,
+      );
+      expect(related.entries.map((entry) => entry.id), contains(wrong));
+    },
+  );
+
+  test(
     'a weak score and a price by themselves cannot establish the topic',
     () async {
       const text = '上次在南城给儿童配眼镜总共收了多少？';

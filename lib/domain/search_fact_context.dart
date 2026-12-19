@@ -9,12 +9,19 @@ class SearchFactContext {
     this._pairs,
     this._aliases,
     this._purchase,
+    this._heat,
   );
 
   final Set<String> _characters;
   final Set<String> _pairs;
   final Set<SearchPriceSubject> _aliases;
   final _MerchantItem? _purchase;
+  final String? _heat;
+  // The same thermal action plus a subject clue can support a weak match.
+  // Do not count the action itself or the unit as the subject.
+  static final _thermalAction = RegExp(
+    r'(加热|预热|冷却|烧|烘|烤|煮|冻|升|降)(?:到|至)(?:多少|几)\s*(?:度(?!电)|℃|℉|°[cf])',
+  );
 
   // Calibrated on the pinned Chinese BGE search probes. This affects only
   // standard semantic matches, never literal or explicitly related results.
@@ -39,27 +46,39 @@ class SearchFactContext {
     if (query.length > 160 || !asksValue && !_question.hasMatch(query)) {
       return null;
     }
+    final heat = asksValue ? _thermalAction.firstMatch(query) : null;
+    final topic = heat == null
+        ? query
+        : query.replaceRange(heat.start, heat.end, ' ');
     final characters = <String>{};
     final pairs = <String>{};
-    for (final match in _han.allMatches(query.replaceAll(_filler, ' '))) {
+    for (final match in _han.allMatches(topic.replaceAll(_filler, ' '))) {
       final word = match[0]!;
       characters.addAll(word.split(''));
       for (var i = 1; i < word.length; i++) {
         pairs.add(word.substring(i - 1, i + 1));
       }
     }
-    if (characters.length < 5 || _identifier.hasMatch(query)) return null;
+    // The old five-character floor includes the verb and 度.
+    final minimum = heat == null ? 5 : 3;
+    if (characters.length < minimum || _identifier.hasMatch(query)) return null;
     return SearchFactContext._(
       characters,
       pairs,
       SearchPriceSubject.inText(query),
       _MerchantItem.forQuery(query),
+      heat?[1],
     );
   }
 
   bool permits(String body, double score) {
     if (_purchase?.permits(body, score) == false) return false;
     if (score >= _weakCeiling || body.length > 4096) return true;
+    final heat = _heat;
+    if (heat != null) {
+      if (body.contains(heat)) return _characters.any(body.contains);
+      if (_characters.length < 5) return true;
+    }
     if (_pairs.any(body.contains) ||
         _characters.where(body.contains).take(3).length == 3) {
       return true;

@@ -5,15 +5,36 @@ import 'search_field_evidence.dart';
 /// when the text separates that entry from the measured ones. Unnamed and
 /// shared measurements, narrative questions and aliases stay eligible.
 class SearchQuantityScope {
-  SearchQuantityScope._(this._measured, this._terms, this._target);
+  SearchQuantityScope._(
+    this._measured,
+    this._terms,
+    this._target,
+    this._temperature,
+    this._portion,
+  );
 
   final bool Function(String) _measured;
   final Set<String> _terms;
   final String? _target;
+  final bool _temperature;
+  final bool _portion;
   static const _number = r'(?:[0-9０-９]{1,12}|[零〇一二三四五六七八九十百千万两半]{1,12})';
+  static const _spoon = r'(?:小|大|满|茶|汤|平|量)?(?:勺|匙)';
+  static final _spoons = RegExp('$_number\\s*$_spoon');
+  static final _cups = RegExp('$_number\\s*(?:小|大|量)?杯');
+  static final _portionUnit = RegExp('^(?:$_spoon|杯)');
+  static final _portionFollowup = RegExp(
+    r'^\s*(?:先|再)?(?:倒|放|加|舀|取|用)?(?:了|入)?\s*'
+    '$_number',
+  );
+  static final _configured = RegExp(
+    r'(?:调|设定?|预热|加热|降|升|烤|保持|控制|恒温)(?:成|到|为|至|在)',
+  );
+  static final _separate = RegExp(r'另[设算用一]|各自|分开|不同|独立控温|再调');
   static final _ask = RegExp(
     r'(?<![哪前头这那近好第])(?:几|多少)\s*(个人|个?点位|人(?!民币)|位|名|组|批|个(?!钱|月|小时|钟头|像素)|'
-    r'片|袋|份|支|条|枚|箱|本|把|张|只|件|盒|套|处|滴|颗|对|根|台|双|段|瓶|卷|辆|包)',
+    r'片|袋|份|支|条|枚|箱|本|把|张|只|件|盒|套|处|滴|颗|对|根|台|双|段|瓶|卷|辆|包|'
+    '$_spoon|杯(?!子))',
   );
   // For an unqualified ingredient amount, accept a rough measure, a
   // ratio or explicit omission. A cooking time is not a quantity of salt.
@@ -90,6 +111,13 @@ class SearchQuantityScope {
   }) {
     if (question.length > 200) return null;
     bool Function(String) measured;
+    final request = _ask.allMatches(question).singleOrNull;
+    final unit = request?[1];
+    final portion =
+        unit != null &&
+        _portionUnit.hasMatch(unit) &&
+        shape == null &&
+        field == null;
     if (shape != null && shape != SearchAnswerEvidence.totalCount) {
       if (shape == SearchAnswerEvidence.telephone ||
           shape == SearchAnswerEvidence.duration ||
@@ -102,13 +130,15 @@ class SearchQuantityScope {
       measured = field.permits;
     } else {
       if (_other.hasMatch(question)) return null;
-      if (_ingredient.hasMatch(question)) {
+      if (portion) {
+        final form = unit == '杯' ? _cups : _spoons;
+        measured = (part) => form.hasMatch(part) || _zero.hasMatch(part);
+      } else if (_ingredient.hasMatch(question)) {
         measured = (part) =>
             SearchAnswerEvidence.volume.hasValue(part) ||
             SearchAnswerEvidence.mass.hasValue(part) ||
             _recipeAmount.hasMatch(part);
       } else {
-        final unit = _ask.allMatches(question).singleOrNull?[1];
         if (unit == null) return null;
         final form = switch (unit) {
           '个人' || '人' || '位' || '名' => _people,
@@ -130,11 +160,16 @@ class SearchQuantityScope {
         terms.add(cleaned.substring(i - 1, i + 1));
       }
     }
-    final request = _ask.allMatches(question).singleOrNull;
     final target = request == null || shape != null || field != null
         ? null
         : _noun.firstMatch(question.substring(request.end))?[1];
-    return SearchQuantityScope._(measured, terms, target);
+    return SearchQuantityScope._(
+      measured,
+      terms,
+      target,
+      shape == SearchAnswerEvidence.temperature,
+      portion,
+    );
   }
 
   bool permits(String body) {
@@ -148,6 +183,20 @@ class SearchQuantityScope {
     if (target != null) {
       final named = clauses.where((c) => c.contains(target));
       if (named.any(_measured)) return true;
+      // A named ingredient may be followed by a bare instruction. A spoon
+      // explicitly attributed to another ingredient cannot serve as one.
+      if (_portion &&
+          named.isNotEmpty &&
+          !clauses.any(_continuation.hasMatch)) {
+        for (var i = 0; i < last; i++) {
+          if (clauses[i].contains(target) &&
+              _portionFollowup.hasMatch(clauses[i + 1]) &&
+              _measured(clauses[i + 1])) {
+            return true;
+          }
+        }
+        return false;
+      }
       // In an inventory, avoid assigning a quantity explicitly labeled
       // for another item to an uncounted row between two measured rows.
       if (named.isNotEmpty &&
@@ -173,6 +222,10 @@ class SearchQuantityScope {
     // A number alone can introduce a note about what it measured.
     if (!_words.hasMatch(clauses[last]) && last == 0) return true;
     if (_pending.hasMatch(later)) return false;
+    if (_temperature && _configured.hasMatch(clauses[last])) {
+      if (_separate.hasMatch(later)) return false;
+      if (!clauses.take(last).any(_measured)) return true;
+    }
     final namesEarlier = _terms.any(clauses[last].contains);
     return namesEarlier ||
         onlyLater.length == 1 && !clauses.take(last).any(_measured);
