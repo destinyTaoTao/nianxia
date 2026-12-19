@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/domain/ports.dart';
+import 'package:nianxia/domain/search_fact_context.dart';
 import 'package:nianxia/domain/search_page.dart';
 
 class _AtScore implements Embedder {
@@ -59,6 +60,27 @@ void main() {
       expect(related.entries.map((hit) => hit.id), contains(wrong));
     },
   );
+
+  test('shared measures and payment language do not identify a weak match', () {
+    for (final (q, bad, good) in [
+      ('工厂水位下去时，记录仪隔几秒测一回？', '玻璃针孔仪第二轮记录，曝光降到37毫秒，回来再看。', '工厂水位下降时设成12秒。'),
+      ('书房百叶帘换掉拉绳连件加人工花多少钱？', '花剪换新，估人工三十二块。', '书房那扇窗帘换拉绳，配件加人工80元。'),
+      (
+        '江亭针织外套开线的地方补好付了四十二块八吗？',
+        '柜子膨胀的地方刨掉一点，小票写三十四点八。',
+        '江亭那件外套拿回来了，微信付42.8。',
+      ),
+      ('啄木厂的棕色棉布标签一卷12块5？', '北岸材料店报价，青灰色布纹窗纸29元一卷。', '啄木厂做的那批标签卷，12.5元。'),
+      ('什么时候打开工业传感器才能提前几分钟预热', '我出门的时候再等五分钟。', '传感器上电提前3分钟。'),
+    ]) {
+      final context = SearchFactContext.forQuery(q, asksValue: true)!;
+      expect(context.permits(bad, .61), isFalse, reason: q);
+      expect(context.permits(good, .61), isTrue, reason: q);
+      expect(context.permits(bad, .78), isTrue, reason: q);
+    }
+    final ai = SearchFactContext.forQuery('上次讨论人工智能课程报销多少？', asksValue: true)!;
+    expect(ai.permits('人工智能培训，报账280元。', .61), isTrue);
+  });
 
   test(
     'known aliases, short questions, and strong paraphrases still work',

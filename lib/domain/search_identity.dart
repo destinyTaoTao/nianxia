@@ -5,9 +5,10 @@ typedef SearchModelLabel = ({String code, String? variant});
 /// Titles and variants can disambiguate two close semantic matches.
 /// Missing or ambiguous identifiers are not evidence of a conflict.
 class SearchIdentity {
-  const SearchIdentity._(this._code, this._title);
+  const SearchIdentity._(this._code, this._title, this._reference);
   final SearchModelLabel? _code;
   final String? _title;
+  final ({String kind, String value})? _reference;
 
   static final _modelCode = RegExp(
     r'(?<![a-z0-9-])([a-z]{1,8}[ -]?[0-9]{1,8}|(?<=型号|机型)\s*[0-9]{2,8})'
@@ -27,8 +28,11 @@ class SearchIdentity {
     '三代': 'iii',
     '四代': 'iv',
   };
-  static Set<SearchModelLabel> modelsIn(String text) => {
-    for (final match in _modelCode.allMatches(foldSearchText(text)))
+  static Set<SearchModelLabel> modelsIn(String text) =>
+      _models(foldSearchText(text));
+
+  static Set<SearchModelLabel> _models(String folded) => {
+    for (final match in _modelCode.allMatches(folded))
       (
         code: match[1]!.replaceAll(_modelSeparation, ''),
         variant: normalizedVariant(match[2]),
@@ -57,20 +61,52 @@ class SearchIdentity {
   );
   static String _clean(String text) => text.replaceAll(_punctuation, '');
 
+  // Compare identifiers only under the same explicit label. In particular,
+  // "工单 120 元" is an amount and "工单 2026-05-04" may be a date.
+  static final _referencePattern = RegExp(
+    r'(工单|订单|发票|运单|快递单|合同|资产|货单|入藏|登记|批次)'
+    r'(?:单号|编号|号码?)?\s*(?:为|是|[:#])?\s*'
+    r'([a-z0-9]{1,20}(?:[-_][a-z0-9]{1,20}){0,3})'
+    r'(?![a-z0-9_-]|\s*(?:[年月日元块点时天周个张件份台号楼层]|分钟|小时|[.,:/]\d))',
+  );
+  static final _date = RegExp(r'^[12]\d{3}-\d{1,2}(-\d{1,2})?$');
+  static final _digits = RegExp(r'\d');
+  static final _separator = RegExp(r'[-_]');
+
+  static Iterable<({String kind, String value})> _references(
+    String folded,
+  ) sync* {
+    for (final m in _referencePattern.allMatches(folded)) {
+      final code = m[2]!;
+      if (code.length < 2 || !_digits.hasMatch(code) || _date.hasMatch(code)) {
+        continue;
+      }
+      yield (kind: m[1]!, value: code.replaceAll(_separator, ''));
+    }
+  }
+
   static SearchIdentity? forQuery(String query) {
     if (query.length > 256 || _comparison.hasMatch(query)) return null;
-    final code = modelsIn(query).singleOrNull;
-    final title = _titlePattern.allMatches(query).singleOrNull?[1];
-    if (code?.variant == null && title == null) return null;
+    final folded = foldSearchText(query);
+    final code = _models(folded).singleOrNull;
+    final title = _titlePattern.allMatches(folded).singleOrNull?[1];
+    final reference = _references(folded).singleOrNull;
+    if (code?.variant == null && title == null && reference == null) {
+      return null;
+    }
     return SearchIdentity._(
       code,
-      title == null ? null : _clean(foldSearchText(title)),
+      title == null ? null : _clean(title),
+      reference,
     );
   }
 
   static bool conflictingVariants(SearchModelLabel? requested, String text) {
     if (requested == null || requested.variant == null) return false;
-    final named = modelsIn(text).singleOrNull;
+    return _different(requested, modelsIn(text).singleOrNull);
+  }
+
+  static bool _different(SearchModelLabel requested, SearchModelLabel? named) {
     return named != null &&
         named.code == requested.code &&
         named.variant != null &&
@@ -79,10 +115,22 @@ class SearchIdentity {
 
   bool permits(String body) {
     if (body.length > 4096 || _comparison.hasMatch(body)) return true;
-    if (conflictingVariants(_code, body)) return false;
+    late final folded = foldSearchText(body);
+    final code = _code;
+    if (code != null &&
+        code.variant != null &&
+        _different(code, _models(folded).singleOrNull)) {
+      return false;
+    }
+    final reference = _reference;
+    if (reference != null && body.contains(reference.kind)) {
+      final other = _references(folded)
+          .where((v) => v.kind == reference.kind)
+          .singleOrNull;
+      if (other != null && other.value != reference.value) return false;
+    }
     final title = _title;
     if (title == null || !body.contains('《')) return true;
-    final folded = foldSearchText(body);
     final other = _titlePattern.allMatches(folded).singleOrNull?[1];
     if (other == null || _clean(folded).contains(title)) return true;
     // A shortened title is not an explicit contradiction.
