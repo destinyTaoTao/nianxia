@@ -1,0 +1,66 @@
+{
+  "platform": "android",
+  "abi": "arm64-v8a",
+  "applicationId": "app.nianxia.nianxia.test",
+  "formalPackagePaths": "absent-before-and-after",
+  "commit": "444ebc9c8136f79f3fb1b69a22b3a00141f11902",
+  "results": [
+    {
+      "api": 36,
+      "case": "offline-end-to-end",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "6a54c49beae5174256ab6f0b17f4cbe487c478c38ed75d8a5d4cd28267d3388c",
+      "metrics": {
+        "fixturePcmBytesVerified": 128876,
+        "fixtureAsrMs": 842,
+        "pendingBackupSkippedAfterAsr": 1,
+        "nativeAsr": 1,
+        "nativeSemanticSearch": 1,
+        "relatedRealModelQueries": 1,
+        "nativePlaybackCompleted": 1,
+        "lateEditPreserved": 1,
+        "lateDeleteNotResurrected": 1,
+        "dartNetworkAttempts": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "explicit-search",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "ce0d7b75250142e3f954e8f48351c29b8e2cb590e8cc8729e431b610c47bc786",
+      "metrics": {
+        "screenshots": 26,
+        "explicitSubmission": 1,
+        "dateShortcuts": 1,
+        "oldResultsDuringLoading": 1,
+        "failureAndRetry": 1,
+        "detailReturn": 1,
+        "queryCreatedNoRecords": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "continuous-workflow",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "31162808151b152933c32e2a2fb143a72c91429e0b9fe37abdbea579129db0dc",
+      "metrics": {
+        "screenshots": 8,
+        "actualASR": 2,
+        "actualBGE": 1,
+        "networkAttempts": 0,
+        "textVoiceAppend": 1,
+        "failureRetry": 1,
+        "confirmedScopeDelete": 1
+      }
+    }
+  ]
+}

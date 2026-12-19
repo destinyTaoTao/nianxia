@@ -1,6 +1,6 @@
 # 念下 0.1.0 试用验收
 
-产品对应 [dc2b67f](https://github.com/destinyTaoTao/nianxia/commit/dc2b67f5fc3466a37648e1f0e54f7053ac2af7cd)。Android ARM64 已生成独立体验包。正式签名、完整 iOS 构建和目标手机验收尚未完成。以下内容均为测试样例。
+产品对应 [444ebc9](https://github.com/destinyTaoTao/nianxia/commit/444ebc9c8136f79f3fb1b69a22b3a00141f11902)。Android ARM64 已生成独立体验包。正式签名、完整 iOS 构建和目标手机验收尚未完成。以下内容均为测试样例。
 
 ## 从记录到回听
 
@@ -22,7 +22,7 @@
 
 ## 断网录音、确认查找和回放
 
-下列 5 张为 Android API 36 ARM64 模拟器中的普通体验包截图。应用 ID 为 `app.nianxia.nianxia.trial`，入口为 `lib/main.dart`。离线模型已就绪，飞行模式开启，Wi-Fi 关闭，无默认网络。电脑麦克风关闭，Android 模拟器的 `injectAudio` 接口输入 48 kHz 单声道合成中文。未替换应用内的录音、转写、检索、SQLite 或播放实现。
+下列 5 张截图与操作演示取自较早的 [dc2b67f](https://github.com/destinyTaoTao/nianxia/commit/dc2b67f5fc3466a37648e1f0e54f7053ac2af7cd) 普通体验包，使用 Android API 36 ARM64 模拟器。新版的模型整包导入和搜索提示见[交付 APK 复核](#交付-apk-复核)。应用 ID 为 `app.nianxia.nianxia.trial`，入口为 `lib/main.dart`。离线模型已就绪，飞行模式开启，Wi-Fi 关闭，无默认网络。电脑麦克风关闭，Android 模拟器的 `injectAudio` 接口输入 48 kHz 单声道合成中文。未替换应用内的录音、转写、检索、SQLite 或播放实现。
 
 1. 点按录音，说「今天沿河走了一圈」。下滑收起，暂停，再继续说「傍晚再带相机去拍一张照片」。停止后先看到音频已保存，随后本地转写补齐正文。
 2. 从顶部查找入口按住说「沿河走了一圈」。识别结果可编辑。点「查找」后只返回前一步的记录，结果标作近似匹配。点开回听，两段声音先后播放。
@@ -39,23 +39,26 @@
   <img src="speech-query-result.png" width="32%" alt="确认查找后命中一条原始记录">
 </p>
 
+交付目录中的 49.2 秒演示保留原始录屏画面。音轨按画面时间后期同步，使用了备份中导出的 WAV 和输入查询时的合成语句。拖动波形期间静音。录音质量应以导出的文件为准。
+
 ### 输入环境及限制
 
 原版 API 36 模拟器出现过 `pcm_readi` 超时补静音，部分注入时序还触发模拟器进程退出。上面的有声演示采用[已有工具](../../../tool/emulator_microphone.py)中的镜像摘要验证和私有副本准备逻辑，仅将虚拟音频缓冲倍数从 2 调到 8。没有改写 SDK 镜像，没有启用宿主收音。仅在回环地址使用需要鉴权的模拟器接口，应用开始采集后才输入合成语音。这个结果适用于该模拟器配置。真人口述、外部噪声、真机麦克风和扬声器音质仍需单独实测。
 
 ## 主机与交付产物
 
-在与远程提交一致的工作树中运行 `bash tool/check.sh`。107 项 Python 用例通过，静态分析无问题，Flutter 主套件 830 项通过。主套件中跳过的堆保留检查在独立 VM service 进程通过，48 个已完成查询对象剩余 0 个。Android 原生 JVM 单测 24 项通过。三种产物均检查 ZIP 完整性和 7 个 ARM64 ELF 库的 16 KiB 加载段对齐。
+在与远程提交一致的工作树中运行 `bash tool/check.sh`。112 项 Python 用例通过，静态分析无问题，Flutter 主套件 839 项通过。主套件中跳过的堆保留检查在独立 VM service 进程通过，48 个已完成查询对象剩余 0 个。Android 原生 JVM 单测 24 项通过。另用交付的 ZIP 运行[完整模型导入测试](../../../test/model_bundle_test.dart)，验证导入、重开和文件校验。两份 APK 和一份 AAB 均检查 ZIP 完整性和 7 个 ARM64 ELF 库的 16 KiB 加载段对齐。
 
 | 产物 | 字节 | SHA-256 |
 | --- | ---: | --- |
-| 体验 APK，独立 ID，调试签名 | 52,253,913 | `fbd666fc45510715ce7621cb71c7d689cf2cf99cf714abb5c5102d01e56d7172` |
-| 正式 ID，未签名 APK | 52,245,705 | `48cd164c68ef2f694ae2a0a60c51633f2d31e2f0734e5e1f962569f1ce1a7d28` |
-| 正式 ID，未签名 AAB | 43,306,545 | `e904a98218b9d0b97a63297ca9d586e43cbb1f0a4d21bd92510b88ab2e5a891b` |
+| 体验 APK，独立 ID，调试签名 | 52,253,913 | `2c3e917959005a0c57ed196d5c9618bbd9a29f616ce510cfb8ca2e8f1efd7ac8` |
+| 正式 ID，未签名 APK | 52,245,705 | `e8fc156b235a4bf8e0742bd6317faede2eeff5b69d8bbfbc6f0032eed379d1a3` |
+| 正式 ID，未签名 AAB | 43,313,468 | `28809339a178810072601bb599f86567d9a3ab84e5bbcdd39e7f96405178b12d` |
+| 离线模型 ZIP，无需解压 | 263,573,888 | `1ea4d3438d847dba6987658541f8dc161acf2b072dd079b7932885a99580ab92` |
 
-为排除用户主目录路径，交付脚本在独立临时目录重建了这三个包。逐项解包扫描通过。未签名 AAB 通过 bundletool 1.18.1 的 `validate`、配置及清单核验。另用一次性测试证书在临时副本走完 APK 和 AAB 签名流程，验证了错误指纹、已签名文件冒充未签名包及新增未签名条目均被拒绝。测试证书和对应包在验证后移除，未使用正式密钥。
+为排除用户主目录路径，交付脚本在独立临时目录重建了 Android 安装包与应用包。逐项解包扫描通过。未签名 AAB 通过 bundletool 1.18.1 的 `validate`、配置及清单核验。另用一次性测试证书在临时副本走完 APK 和 AAB 签名流程，验证了错误指纹、已签名文件冒充未签名包及新增未签名条目均被拒绝。测试证书和对应包在验证后移除，未使用正式密钥。
 
-有声演示使用同一产品代码的前一次构建。在原版 API 36 模拟器上将表中体验 APK 覆盖更新到该独立体验包，确认安装后摘要匹配。断网冷启动后，外观与两套模型的就绪状态保留，能从时间线回听。更新前后分别通过 Android 文件选择器导出备份，20 条记录的全部字段和 11 个 WAV 的摘要逐一相同。
+[模型打包工具](../../../tool/package_offline_models.py)从固定目录读取四份权重与词表文件，附带导入说明、模型清单和许可。两次打包的 ZIP 摘要相同。将整包留在本机，从「设置 → 离线模型 → 从文件导入」选择。在 Android 文件选择器中可长按该 ZIP 后点「打开」。
 
 以上摘要只对应本次构建。安装试用仅选体验 APK。构建与签名方式见 [Android 交付](../../../README.md#android-交付)，模型文件单独下载或导入。体验包、自动测试包和正式包各有独立数据。普通入口使用兼容录音与未加密备份，原生后台采集和密码备份仍受验证开关控制。
 
@@ -63,15 +66,28 @@
 
 Android 7、15 和 16 均为隔离 ARM64 模拟器，未连接实体手机。三个环境都从安装位置读回 APK 计算 SHA-256，与上表中的体验包一致。以下普通入口的手动操作与后面的自动用例分开统计。测试资料均为合成样本。只更改专用模拟器的网络设置，结束后核对已还原。
 
-- Android 15（API 35，16 KiB）全新安装。飞行模式下，在手机上解压离线模型包，通过系统文件选择器分两次选取权重和词表，两个模型均显示已就绪。使用的模型 ZIP 为 263,573,670 字节，SHA-256 为 `a72a1653499075f184de9933bb80fd3007f45091c80e997203f657f0095a043b`。
-- 通过文件选择器恢复 API 36 导出的同一份 ZIP 两次。第一次新增 20 条、跳过 0 条、冲突 0 条。第二次新增 0 条、跳过 20 条、冲突 0 条。再次导出时，[恢复过程](../../../lib/data/restore_store.dart)为 11 个 WAV 分配了新的本地文件名。按记录 ID 对照，除内部音频名外，全部字段和父子关系一致，每个 WAV 的字节、长度和摘要都相符。回听两段录音、重新转写和查找均完成，整句转写与原文相同。
-- Android 7（API 24）由 [6d4f850](https://github.com/destinyTaoTao/nianxia/commit/6d4f850c1e729c2ac7259aa4c9c44907a15ebf4c) 的体验包覆盖升级。飞行模式下冷启动，原有两个模型均就绪。通过系统文件选择器重新导出，14 条记录全部字段及 7 个 WAV 的 SHA-256 与升级前逐项一致。时间线可切到 1.25 倍速播放，在详情页重新转写得到「给数据库建立索引，可以加快查询速度。」
+- Android 15（API 35，16 KiB）全新安装。飞行模式下，先误选一份笔记备份，应用拒绝并提示选择完整模型包。再从「按意思查找 → 从文件导入」选择配套 ZIP，未解压即可导入两套模型。重启后两套模型均就绪。旧的分组导入和上一版 ZIP 也已验证。
+- 仍在 Android 15 断网状态，通过文件选择器恢复 API 36 导出的同一份笔记备份两次。第一次新增 20 条、跳过 0 条、冲突 0 条。第二次新增 0 条、跳过 20 条、冲突 0 条。再次导出时，[恢复过程](../../../lib/data/restore_store.dart)为 11 个 WAV 分配了新的本地文件名。按记录 ID 对照，除内部音频名外，全部字段和父子关系一致，每个 WAV 的字节、长度和摘要都相符。回听、重新转写两段语音，整句与原文一致。
+- 在同一资料库中，查「Offline」直接命中正文，查「Offline testing」通过语义模型找到同一条记录。仅后者提示「近似匹配 1 条，请核对原文」。开启模型本身不会给直接命中的关键词加上近似匹配提示。
+- Android 7（API 24）体验包从 [6d4f850](https://github.com/destinyTaoTao/nianxia/commit/6d4f850c1e729c2ac7259aa4c9c44907a15ebf4c) 经 dc2b67f 升级至表中版本。飞行模式下冷启动，原有两个模型均就绪。最后一次升级前后分别通过系统文件选择器导出，14 条记录全部字段及 7 个 WAV 的 SHA-256 逐项一致。时间线可切到 1.25 倍速播放，在详情页重新转写得到「给数据库建立索引，可以加快查询速度。」
+- Android 16（API 36 原版镜像）从 dc2b67f 的体验包覆盖升级。断网冷启动后，冰川浅色外观、两个已就绪的模型和暂停续录的样本都已保留，可从时间线回听。升级前后分别经系统文件选择器导出，20 条记录全部字段和 11 个 WAV 的摘要逐项一致。
 
 <p>
-  <img src="api35-models.png" width="30%" alt="Android 15 断网从文件导入后，两套模型均已就绪">
-  <img src="api35-repeat-restore.png" width="30%" alt="Android 15 重复恢复 20 条全部跳过">
-  <img src="api24-after-update.png" width="35%" alt="Android 7 体验包升级后回听与重新转写">
+  <img src="api35-import.png" width="31%" alt="Android 15 在选择文件前提示长按整包">
+  <img src="api35-models.png" width="31%" alt="Android 15 断网从文件导入后，两套模型均已就绪">
+  <img src="api35-repeat-restore.png" width="31%" alt="Android 15 重复恢复 20 条全部跳过">
 </p>
+
+<p>
+  <img src="api35-keyword.png" width="31%" alt="关键词命中时展示命中原文">
+  <img src="api35-similar.png" width="31%" alt="语义近似时提醒核对原文">
+  <img src="api36-after-update.png" width="31%" alt="Android 16 升级后回放暂停续录的同一条手记">
+</p>
+
+<details>
+<summary>Android 7 升级后的回听与重新转写</summary>
+<img src="api24-after-update.png" width="35%" alt="Android 7 中的倍速与原始转写">
+</details>
 
 ### 大备份回归
 
@@ -79,11 +95,13 @@ Android 7、15 和 16 均为隔离 ARM64 模拟器，未连接实体手机。三
 
 ## Android 自动验收
 
-[43 份回执的选定指标](android-results.json) 按用例保留模式、测试 APK 摘要、断网条件和数值。全部使用 ARM64 独立包 `app.nianxia.nianxia.test`，测试前后均核对正式包不存在。每条回执的测试入口和运行标识独立，APK 摘要与体验包不同。只在要求断网的场景检验网络状态。
+[444ebc9 的三份复测回执](android-latest.json) 均为 API 36 Release。断网端到端场景完成本地转写、语义查找、回放、延迟编辑和删除检查。连续操作场景完成语音和文字追加、失败重试与删除确认。两者 Dart 网络尝试均为 0，运行器已恢复网络设置。单独的搜索交互场景检查确认查找、日期范围、重试及查询不写入手记，未要求断网。
+
+[此前 43 份回执的选定指标](android-results.json) 按用例保留模式、测试 APK 摘要、断网条件和数值。全部使用 ARM64 独立包 `app.nianxia.nianxia.test`，测试前后均核对正式包不存在。每条回执的测试入口和运行标识独立，APK 摘要与体验包不同。只在要求断网的场景检验网络状态。
 
 | 环境 | 覆盖 | 范围 |
 | --- | ---: | --- |
-| API 36 原版镜像，当前产品代码 | 30 Release + 6 Profile | 18 条 Release 交互及离线场景，外观切换，录音生命周期，进程终止，导出恢复与受控备份 |
+| API 36 原版镜像，整包导入前 | 30 Release + 6 Profile | 18 条 Release 交互及离线场景，外观切换，录音生命周期，进程终止，导出恢复与受控备份 |
 | API 35，页大小 16,384 字节 | 5 Release | 本轮兼容性阶段验证录音计时、离线记查、详情与回放 |
 | API 24 | 2 Release | 本轮兼容性阶段验证离线记查和连续操作，预置并复核断网 |
 
@@ -121,7 +139,7 @@ set -e
 results="$(mktemp -d)"
 python3 docs/validation/2026-11-28-android-offline/stage_fixtures.py \
   "$MODEL_FIXTURES" --device "$ANDROID_SERIAL" --evidence "$results/fixtures.json"
-for scenario in memo-capture offline-end-to-end offline-latency continuous-workflow detail-edit
+for scenario in memo-capture offline-end-to-end offline-latency explicit-search continuous-workflow detail-edit
 do
   python3 tool/run_isolated_validation.py --platform android \
     --device "$ANDROID_SERIAL" --target acceptance --mode release \
@@ -134,6 +152,25 @@ done
 - 在本轮较早的体验构建上，用无账号、断网的 API 36 模拟器和 [Etar 1.0.57](https://f-droid.org/en/packages/ws.xsoh.etar/) 本地日历核对取消、保存和提醒。核对后手动在编辑器将提醒调到事件开始时，21:10 事件在息屏时收到系统通知。Android 交给系统编辑器后仍显示需要核对保存结果。不同日历应用可能调整默认提醒。
 - 在 TalkBack 16.0 上使用触摸探索、滑动焦点与双击，检查录音、暂停、继续、保存和时间线内播放、调速、定位、收起。修复了展开播放时的焦点丢失。此处验证焦点与操作反馈，没有评价合成朗读音质。
 - iOS 的 Swift 源码解析、Info.plist、隐私清单、工程配置及 CocoaPods 锁定依赖预检通过。Swift Package Manager 开启状态在临时副本中模拟。正式与隔离入口均尝试无签名构建，当前开发目录仅有 Command Line Tools，缺少 `xcodebuild` 和 `iphoneos` SDK。尚未完成 iOS 编译、链接、签名或设备运行。
+
+## 离线识别与检索质量
+
+在 macOS ARM64 主机复测应用调用的 SenseVoice 和 BGE，使用这次交付包里的权重与词表。两类探针都记录到 0 次 Dart HTTP 客户端创建尝试。[逐组结果与固定输入摘要](quality-results.json) 不包含音频、逐条转写或用户数据。此次复测时的应用基线为 [f3d7742](https://github.com/destinyTaoTao/nianxia/commit/f3d77424aeaaf456bb9ca60ee748f99747b2aeef)。
+
+**语音转写**　复用 [AISHELL-1 公开朗读基线](../2026-11-28-mandarin-asr/README.md) 的 60 条普通话样本，共 20 位说话人、317.69 秒。运行前核对清单和音频摘要，60 条规范化转写摘要与基线一致。904 个参考字符有 59 次编辑，字符错误率 6.53%。40 条完全一致，0 条为空。首次识别 777 毫秒，其余 59 次的 P95 为 1,257 毫秒。安静环境的朗读没有覆盖自然口述、环境噪声、技术术语和改口。涉及数字或金额应回听原音核对。
+
+**检索**　用 [手记检索探针](../2026-11-29-notebook-retrieval/notebook_probe_test.dart) 逐组新建资料库，覆盖仓库已有的 26 组合成样本，共 1,021 条手记、1,519 条查询。普通查找和覆盖全部样本日期的查找逐条核对了前三条和结果数，全部一致。扩大查找一栏按每次查询都由用户主动点「查找相近手记」测量。
+
+| 指标 | 默认查找 | 主动扩大 |
+| --- | ---: | ---: |
+| 单答案，目标进入前三 | 708 / 760 | 755 / 760 |
+| 两条原文，均进入前三 | 93 / 98 | 98 / 98 |
+| 主题相关但缺少所问事实，仍有候选 | 314 / 476 | 473 / 476 |
+| 主题无关，仍有候选 | 6 / 185 | 112 / 185 |
+
+后两项越低越好。样本包含多组价格、同工序不同物件及时间归属的难例，部分已用于开发。一次离线对照将最高未筛分数低于 0.65 的整组候选隐藏，单答案命中降至 632，双记录命中降至 90，近主题和无关误返回分别降至 265 和 0。该对照没有进入产品。当前保留默认检索规则，按实际命中提示近似匹配，显示原文和来源。以上数据只衡量已有样本的回归表现，仍需独立人工标注和目标机试用。
+
+**复验范围**　识别沿用公开基线的命令与计分方法。检索沿用手记检索探针，指定 `NIANXIA_BGE_FIXTURE` 和 `NIANXIA_BGE_DYLIB`。将 `NIANXIA_MEASURE_ANSWER_EVIDENCE`、`NIANXIA_VERIFY_DEFAULT_CONFIRMATION`、`NIANXIA_VALIDATE_RELATED_FOR_ALL`、`NIANXIA_VALIDATE_RELATED_BGE` 都设置为 `true`。每组用 `NIANXIA_NOTEBOOK_PROBE_INPUT` 指定输入，`NIANXIA_NOTEBOOK_PROBE_OUT` 指定新的输出文件。结果摘要的 `file` 以 `docs/validation` 为根。物件付款首组需先套用[冻结的五个编号映射](../2026-11-30-search-workpiece-payment/blind-freeze.json)，保持问题和标注内容不变。首轮直接使用原编号时，探针因答案条数与编号类别不符而中止。修正输入后核对了映射前后的两份固定摘要并重跑通过。按 `confirmedUnfiltered` 和 `related` 计分，分别要求单条或两条标注都在前三。无答案按是否返回任意候选计数，分组边界见逐组结果。
 
 ## 公开发布前
 
