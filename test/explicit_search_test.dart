@@ -199,6 +199,83 @@ void main() {
     expect(find.textContaining('近似'), findsNothing);
   });
 
+  testWidgets('只看原词保留日期，资料变化后重新过滤，清空时可以恢复默认', (tester) async {
+    final runtime = SearchRuntime(holdQueries: false);
+    final capture = CaptureSessionController(
+      UiCaptureEndpoint(book),
+      book,
+      runtime,
+    );
+    addTearDown(() {
+      capture.dispose();
+      runtime.dispose();
+    });
+    late String actual;
+    await storageRead(tester, () async {
+      await book.setSearchModelVersion('exact-ui-v1');
+      now = DateTime(2026, 11, 18, 10);
+      await book.saveText('昨天拿了保温杯');
+      now = DateTime(2026, 11, 19, 10);
+      actual = (await book.saveText('今天拿了保温杯')).id;
+      final nearby = await book.saveText('双层水壶还在桌上');
+      await book.repository.embedding(nearby.id, nearby.revision, [1, 0]);
+      await book.repository.waitForSearchIndex();
+    });
+    await launch(tester, capture: capture);
+    await tester.tap(find.text('今天'));
+    await tester.enterText(input, '保温杯');
+    await submit(tester);
+    await until(
+      tester,
+      () => find.text('找到 2 条记录，含 1 条近似匹配').evaluate().isNotEmpty,
+    );
+    final narrow = find.widgetWithText(TextButton, '只看原词');
+    expect(narrow, findsOneWidget);
+    runtime.holdQueries = true;
+    await tester.ensureVisible(narrow);
+    await tester.tap(narrow);
+    await until(
+      tester,
+      () => find.text('只看原词 · 找到 1 条记录').evaluate().isNotEmpty,
+    );
+    expect(find.text('今天拿了保温杯'), findsOneWidget);
+    expect(find.text('昨天拿了保温杯'), findsNothing);
+    expect(find.text('双层水壶还在桌上'), findsNothing);
+    expect(find.widgetWithText(TextButton, '查找相近手记'), findsNothing);
+    await tester.tap(find.text('全部'));
+    await until(
+      tester,
+      () => find.text('只看原词 · 找到 2 条记录').evaluate().isNotEmpty,
+    );
+    await tester.tap(find.text('今天'));
+    await until(
+      tester,
+      () => find.text('只看原词 · 找到 1 条记录').evaluate().isNotEmpty,
+    );
+    await storageRead(tester, () async {
+      await book.delete(actual);
+    });
+    await until(tester, () => find.text('没有找到包含原词的记录').evaluate().isNotEmpty);
+    expect(runtime.pending, isEmpty);
+    expect(find.text('今天拿了保温杯'), findsNothing);
+    runtime.holdQueries = false;
+    final restore = find.widgetWithText(OutlinedButton, '恢复默认查找');
+    await tester.ensureVisible(restore);
+    await tester.tap(restore);
+    await until(tester, () => find.text('双层水壶还在桌上').evaluate().isNotEmpty);
+    expect(find.text('昨天拿了保温杯'), findsNothing);
+    expect(narrow, findsOneWidget);
+    await tester.ensureVisible(narrow);
+    await tester.tap(narrow);
+    await until(tester, () => find.text('没有找到包含原词的记录').evaluate().isNotEmpty);
+    await submit(tester);
+    await until(tester, () => find.text('双层水壶还在桌上').evaluate().isNotEmpty);
+    await tester.enterText(input, '改了查找内容');
+    await tester.pump();
+    expect(narrow, findsNothing);
+    expect(find.text('恢复默认查找'), findsNothing);
+  });
+
   testWidgets('多页混合结果只统计已显示的近似记录，重新提交会清零', (tester) async {
     final runtime = SearchRuntime(holdQueries: false);
     final capture = CaptureSessionController(
@@ -237,6 +314,20 @@ void main() {
     await until(
       tester,
       () => find.text('找到 42 条记录，含 3 条近似匹配').evaluate().isNotEmpty,
+    );
+    final narrow = find.widgetWithText(TextButton, '只看原词');
+    await tester.ensureVisible(narrow);
+    await tester.tap(narrow);
+    await until(
+      tester,
+      () => find.text('只看原词 · 找到 39 条记录').evaluate().isNotEmpty,
+    );
+    final restore = find.widgetWithText(TextButton, '恢复默认查找');
+    await tester.ensureVisible(restore);
+    await tester.tap(restore);
+    await until(
+      tester,
+      () => find.text('已显示 40 条记录，含 1 条近似匹配').evaluate().isNotEmpty,
     );
     await tester.enterText(input, '测试');
     await submit(tester);

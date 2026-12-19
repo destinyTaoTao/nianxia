@@ -56,7 +56,11 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   int resultEpoch = 0;
   bool noticeAnnounced = false;
 
-  paging.SearchQuery query(String value) => paging.SearchQuery(
+  paging.SearchQuery query(
+    String value, {
+    paging.SearchMatchMode mode = paging.SearchMatchMode.standard,
+  }) => paging.SearchQuery(
+    matchMode: mode,
     text: value.trim(),
     from: range?.start,
     to: range?.end,
@@ -75,14 +79,19 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
       matchesDraft(confirmed!);
   bool get stale =>
       resultQuery != null && (resultsOutdated || !matchesDraft(resultQuery!));
-  bool get canSearchRelated =>
-      semantic &&
-      resultUsedSemantic &&
-      resultQuery?.matchMode == paging.SearchMatchMode.standard &&
-      !busy &&
-      !stale &&
-      !reviewVoice &&
-      error == null;
+  List<paging.SearchMatchMode> get availableScopes {
+    final current = resultQuery?.matchMode;
+    if (current == null || busy || stale || reviewVoice || error != null) {
+      return const [];
+    }
+    return [
+      if (semanticHits > 0) paging.SearchMatchMode.keyword,
+      if (current != paging.SearchMatchMode.standard)
+        paging.SearchMatchMode.standard
+      else if (semantic && resultUsedSemantic)
+        paging.SearchMatchMode.related,
+    ];
+  }
 
   @override
   void initState() {
@@ -206,19 +215,10 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
     await run(requested, toTop: true);
   }
 
-  Future<void> searchRelated() async {
-    final previous = resultQuery;
-    if (previous == null || !canSearchRelated) return;
+  Future<void> changeScope(paging.SearchMatchMode mode) async {
+    if (!availableScopes.contains(mode)) return;
     FocusScope.of(context).unfocus();
-    await run(
-      paging.SearchQuery(
-        text: previous.text,
-        from: previous.from,
-        to: previous.to,
-        matchMode: paging.SearchMatchMode.related,
-      ),
-      toTop: true,
-    );
+    await run(query(resultQuery!.text, mode: mode), toTop: true);
   }
 
   void scrolled() {
@@ -484,7 +484,11 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
       range = value;
     });
     if (previous != null && !reviewVoice) {
-      run(query(previous.text), toTop: true);
+      // Keep a deliberate text-only selection across date refinements.
+      final mode = previous.matchMode == paging.SearchMatchMode.keyword
+          ? paging.SearchMatchMode.keyword
+          : paging.SearchMatchMode.standard;
+      run(query(previous.text, mode: mode), toTop: true);
     }
   }
 
@@ -528,6 +532,9 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   String get countText {
     final complete = next == null && knownTotal != null;
     final count = complete ? '找到 $knownTotal 条记录' : '已显示 ${hits.length} 条记录';
+    if (resultQuery?.matchMode == paging.SearchMatchMode.keyword) {
+      return '只看原词 · $count';
+    }
     if (semanticHits == 0 ||
         resultQuery?.matchMode == paging.SearchMatchMode.related) {
       return count;
@@ -538,22 +545,35 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
     return '$count，含 $semanticHits 条近似匹配';
   }
 
-  Widget? emptySearchActions() {
-    if (!canSearchRelated) {
-      return range == null
-          ? null
-          : OutlinedButton(
+  Widget scopeButton(paging.SearchMatchMode mode) {
+    final title = Text(switch (mode) {
+      paging.SearchMatchMode.keyword => '只看原词',
+      paging.SearchMatchMode.standard => '恢复默认查找',
+      paging.SearchMatchMode.related => '查找相近手记',
+    });
+    return hits.isEmpty
+        ? OutlinedButton(onPressed: () => changeScope(mode), child: title)
+        : TextButton(onPressed: () => changeScope(mode), child: title);
+  }
+
+  Widget? scopeActions() {
+    final modes = availableScopes;
+    final clearDate = hits.isEmpty && range != null;
+    if (modes.isEmpty) {
+      return clearDate
+          ? OutlinedButton(
               onPressed: () => applyDates('all', null),
               child: const Text('清除日期条件'),
-            );
+            )
+          : null;
     }
     return Wrap(
-      alignment: WrapAlignment.center,
+      alignment: hits.isEmpty ? WrapAlignment.center : WrapAlignment.start,
       spacing: 8,
-      runSpacing: 8,
+      runSpacing: hits.isEmpty ? 8 : 0,
       children: [
-        OutlinedButton(onPressed: searchRelated, child: const Text('查找相近手记')),
-        if (range != null)
+        for (final mode in modes) scopeButton(mode),
+        if (clearDate)
           TextButton(
             onPressed: () => applyDates('all', null),
             child: const Text('清除日期条件'),
@@ -761,11 +781,8 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
-                      if (hits.isNotEmpty && canSearchRelated)
-                        TextButton(
-                          onPressed: searchRelated,
-                          child: const Text('查找相近手记'),
-                        ),
+                      if (hits.isNotEmpty)
+                        scopeActions() ?? const SizedBox.shrink(),
                       if (resultQuery!.matchMode ==
                               paging.SearchMatchMode.related &&
                           hits.isNotEmpty)
@@ -823,15 +840,19 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
                 child: resultQuery != null && !stale
                     ? EmptyState(
                         icon: Icons.search_off_rounded,
-                        title:
+                        title: switch (resultQuery!.matchMode) {
+                          paging.SearchMatchMode.keyword => '没有找到包含原词的记录',
+                          paging.SearchMatchMode.related => '没有找到相近手记',
+                          paging.SearchMatchMode.standard => '没有找到相关记录',
+                        },
+                        detail:
                             resultQuery!.matchMode ==
-                                paging.SearchMatchMode.related
-                            ? '没有找到相近手记'
-                            : '没有找到相关记录',
-                        detail: range == null
+                                paging.SearchMatchMode.keyword
+                            ? '正在匹配整段输入。试试缩短关键词，或恢复默认查找。'
+                            : range == null
                             ? '换个关键词，再试一次。'
                             : '试试其他关键词，或放宽日期范围。',
-                        action: emptySearchActions(),
+                        action: scopeActions(),
                       )
                     : EmptyState(
                         icon: Icons.search_rounded,

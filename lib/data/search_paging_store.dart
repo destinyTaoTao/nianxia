@@ -369,17 +369,18 @@ class SearchPagingStore {
     bool confirmEmpty = false,
   }) async {
     try {
+      final literal = query.matchMode == SearchMatchMode.keyword;
       return await _page(
         query,
         requestId: requestId,
         after: after,
-        vector: vector,
+        vector: literal ? null : vector,
         model: model,
-        fallback: fallback,
-        semanticRequested: semanticRequested,
+        fallback: literal ? null : fallback,
+        semanticRequested: !literal && semanticRequested,
         limit: limit,
-        collectConfirmation: collectConfirmation,
-        confirmEmpty: confirmEmpty,
+        collectConfirmation: !literal && collectConfirmation,
+        confirmEmpty: !literal && confirmEmpty,
       );
     } on SqliteException catch (error) {
       throw _sqliteFailure(error);

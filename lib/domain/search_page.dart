@@ -10,7 +10,11 @@ int searchDayKey(DateTime date) =>
 
 enum SearchMatchMode {
   standard(0.60),
-  related(0.50);
+  related(0.50),
+
+  /// Skip embeddings and return only normalized text matches. Its cursor
+  /// cannot be reused for a semantic search, even with identical text.
+  keyword(double.infinity);
 
   const SearchMatchMode(this.minimumCosine);
   final double minimumCosine;

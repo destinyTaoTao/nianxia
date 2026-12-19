@@ -69,8 +69,26 @@ Future<Map<String, int>> measureCrowdedSearch(
       expect(all.knownTotal, 1000);
       expect(all.entries, hasLength(40));
       expect(all.next, isNotNull);
+      // The keyword scope must still return both literal job variants
+      // without pulling in the other 998 near-duplicates.
+      final original = await book.searchPage(
+        SearchQuery(text: '工单240', matchMode: SearchMatchMode.keyword),
+        embedder: models,
+      );
+      expect(original.semanticUsed, isFalse);
+      expect(original.fallbackReason, isNull);
+      expect(original.knownTotal, 2);
+      expect(
+        original.entries.map((e) => e.id),
+        unorderedEquals(['work-240-Pro', 'work-240-Plus']),
+      );
+      expect(
+        original.entries.map((e) => e.kind),
+        everyElement(MatchKind.keyword),
+      );
       return {
         'crowdedSourceRows': 1000,
+        'crowdedKeyword': original.knownTotal!,
         'crowdedRelated': all.knownTotal!,
         'crowdedSamples': warm.length,
         'crowdedMissing': missing.knownTotal!,

@@ -21,6 +21,7 @@ void main() {
       expect(models.documents, 1000);
       expect(metrics['crowdedSamples'], 20);
       expect(metrics['crowdedMissing'], 0);
+      expect(metrics['crowdedKeyword'], 2);
       expect(metrics['crowdedRelated'], 1000);
       expect(metrics['warmCrowdedP95Us'], greaterThan(0));
     },

@@ -247,6 +247,68 @@ void main() {
     }
   });
 
+  test('原词模式从第一页起跳过模型，关键词可翻页且游标区分范围', () async {
+    await book.setSearchModelVersion('literal-only-v1');
+    final saved = [
+      await book.saveText('水杯蓝色'),
+      await book.saveText('水杯红色'),
+      await book.saveText('茶缸白色'),
+    ];
+    for (final row in saved) {
+      await book.repository.embedding(row.id, row.revision, [1, 0]);
+    }
+    await book.repository.waitForSearchIndex();
+    final model = PagingEmbedder();
+    final only = SearchQuery(text: '水杯', matchMode: SearchMatchMode.keyword);
+    final normal = SearchQuery(text: '水杯');
+    final first = await book.searchPage(only, embedder: model, limit: 1);
+    expect(first.knownTotal, 2);
+    expect(first.next, isNotNull);
+    final more = await book.searchPage(
+      only,
+      after: first.next,
+      embedder: model,
+      limit: 1,
+    );
+    expect(more.next, isNull);
+    expect([
+      first.entries.single.id,
+      more.entries.single.id,
+    ], unorderedEquals(saved.take(2).map((s) => s.id)));
+    for (final page in [first, more]) {
+      expect(page.entries.single.kind, MatchKind.keyword);
+      expect(page.fallbackReason, isNull);
+      expect(page.semanticUsed, isFalse);
+    }
+    expect(model.calls, 0);
+    // A stale vector or availability flag supplied by another caller must
+    // never broaden a text-only result or advertise a model failure.
+    final raw = await book.repository.searchPage(
+      only,
+      requestId: '75bcff18-beb6-428d-a771-841bbe859118',
+      vector: [1, 0],
+      model: 'literal-only-v1',
+      semanticRequested: true,
+      collectConfirmation: true,
+      fallback: '语义查找不可用',
+    );
+    expect(raw.entries.length, 2);
+    expect(raw.semanticUsed, isFalse);
+    expect(raw.canConfirmEmpty, isFalse);
+    expect(raw.fallbackReason, isNull);
+    final standard = await book.searchPage(normal, embedder: model, limit: 1);
+    expect(standard.knownTotal, 3);
+    expect(
+      (await book.searchPage(
+        only,
+        after: standard.next,
+        embedder: model,
+      )).reset,
+      isTrue,
+    );
+    expect(model.calls, 1);
+  });
+
   test('相近查找分数有界，续页不能混用默认查找的范围', () async {
     await book.setSearchModelVersion('related-page-v1');
     final records = [

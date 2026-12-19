@@ -26,13 +26,15 @@ class RecordSearch {
   }) async {
     cancellation?.throwIfRequested();
     if (isClosed() || normalize(query.text).isEmpty) return SearchPage([]);
+    final useSemantic =
+        query.matchMode != SearchMatchMode.keyword && embedder != null;
     List<double>? vector;
     String? fallback, model;
     if (after == null) {
       model = await repository.indexModelVersion;
       cancellation?.throwIfRequested();
       if (isClosed()) return SearchPage([]);
-      if (embedder != null) {
+      if (useSemantic) {
         try {
           vector = unitVector(
             await _embedQuery(embedder, query.text, cancellation),
@@ -59,7 +61,7 @@ class RecordSearch {
       vector: vector,
       model: model,
       fallback: fallback,
-      semanticRequested: embedder != null,
+      semanticRequested: useSemantic,
       limit: limit,
       collectConfirmation: canConfirm,
     );
