@@ -14,8 +14,8 @@ class DataPrivacyPage extends StatelessWidget {
     ),
     (
       Icons.file_download_outlined,
-      '下载离线模型',
-      '点“下载模型”后，念下会连接 Hugging Face 获取并校验模型文件。下载请求不包含记录、录音或查找词。未下载时仍能录音、写文字和按关键词查找。',
+      '准备离线模型',
+      '你可以从 Hugging Face 下载模型，也可以选择本机文件导入。念下在本机校验文件，不会随下载请求发送笔记、录音或查找词。选择云盘文件可能需要联网。模型未就绪时仍能录音、写文字和按关键词查找。',
     ),
     (
       Icons.auto_awesome_outlined,

@@ -70,12 +70,12 @@ class ModelSpec {
 
 class ModelStore extends ChangeNotifier {
   ModelStore(this.home, this.models);
-  static final _downloadTails = <String, Future<void>>{};
+  static final _installTails = <String, Future<void>>{};
   final Directory home;
   final List<ModelSpec> models;
   final Map<String, double> progress = {};
   final Map<String, String> errors = {};
-  final Map<String, _ModelDownload> _downloads = {};
+  final Map<String, _ModelTransfer> _transfers = {};
   final Map<String, _FileStamp> _verified = {};
   bool _disposed = false;
   void _notify() {
@@ -107,36 +107,50 @@ class ModelStore extends ChangeNotifier {
     return true;
   }
 
-  void cancel(String id) => _downloads[id]?.cancel();
+  void cancel(String id) => _transfers[id]?.cancel();
 
-  Future<void> download(String id) async {
+  bool importing(String id) => _transfers[id]?.localFiles != null;
+
+  Future<void> download(String id) => _install(id);
+
+  /// Files chosen in the system picker are untrusted. They supply bytes only.
+  /// The destination, exact sizes and hashes always come from the bundled spec.
+  Future<void> importFiles(String id, List<File> files) =>
+      _install(id, localFiles: List.unmodifiable(files));
+
+  Future<void> _install(String id, {List<File>? localFiles}) async {
     if (_disposed) throw StateError('model store is closed');
-    final active = _downloads[id];
-    if (active != null) return active.done;
+    final active = _transfers[id];
+    if (active != null) {
+      if (localFiles != null || active.localFiles != null) {
+        throw const NotebookException('这个模型正在准备，请稍后重试。');
+      }
+      return active.done;
+    }
     final m = spec(id);
     final path = p.normalize(p.absolute(directory(m).path));
-    final predecessor = _downloadTails[path];
-    final transfer = _ModelDownload();
-    _downloads[id] = transfer;
+    final predecessor = _installTails[path];
+    final transfer = _ModelTransfer(localFiles);
+    _transfers[id] = transfer;
     // A replacement store can open while its predecessor is still disposing.
     // Retain ownership of the version's stage through cleanup.
     final done =
         Future<void>.microtask(() async {
           await predecessor?.catchError((Object _) {});
-          await _download(m, Directory(path), transfer);
+          await _stageAndPublish(m, Directory(path), transfer);
         }).whenComplete(() {
-          if (identical(_downloadTails[path], transfer.done)) {
-            _downloadTails.remove(path);
+          if (identical(_installTails[path], transfer.done)) {
+            _installTails.remove(path);
           }
         });
-    _downloadTails[path] = done;
+    _installTails[path] = done;
     return transfer.done = done;
   }
 
-  Future<void> _download(
+  Future<void> _stageAndPublish(
     ModelSpec m,
     Directory target,
-    _ModelDownload transfer,
+    _ModelTransfer transfer,
   ) async {
     final id = m.id;
     final stage = Directory('${target.path}.partial');
@@ -152,16 +166,13 @@ class ModelStore extends ChangeNotifier {
       await _removeStage(stage);
       transfer.requireActive();
       await stage.create(recursive: true);
+      final local = await transfer.localSources(m);
       var total = 0;
       for (final asset in m.files) {
         transfer.requireActive();
-        final req = await transfer.client.getUrl(asset.url);
-        // Only model weights are downloaded. There is no user content or auth
-        // header here; HF redirects to its signed weight CDN are allowed.
-        final response = await req.close().timeout(const Duration(seconds: 45));
-        if (response.statusCode != 200) {
-          throw const HttpException('model download failed');
-        }
+        final response = local == null
+            ? await transfer.request(asset)
+            : local[asset.bytes]!.openRead();
         final f = File(p.join(stage.path, asset.name));
         final sink = f.openWrite();
         var received = 0;
@@ -222,16 +233,19 @@ class ModelStore extends ChangeNotifier {
         _verified[p.join(directory(m).path, entry.key)] = entry.value;
       }
     } catch (_) {
-      errors[id] = transfer.cancelled
-          ? '下载已取消，可重新下载。'
-          : '下载或校验失败。检查网络与剩余空间后重试，原有模型保持可用。';
+      errors[id] = switch ((transfer.localFiles != null, transfer.cancelled)) {
+        (true, true) => '导入已取消，可重新选择文件。',
+        (true, false) => '未能导入，请核对文件版本、完整性和可用空间。原有模型保持不变。',
+        (false, true) => '下载已取消，可重新下载。',
+        (false, false) => '下载或校验失败。检查网络与剩余空间后重试，原有模型保持可用。',
+      };
       rethrow;
     } finally {
-      transfer.client.close(force: true);
+      transfer.closeClient();
       try {
         await _removeStage(stage);
       } finally {
-        _downloads.remove(id);
+        _transfers.remove(id);
         progress.remove(id);
         _notify();
       }
@@ -243,7 +257,7 @@ class ModelStore extends ChangeNotifier {
     // Download callers receive their own cancellation/failure. Close waits
     // for cleanup so a replacement session can reuse the model directory.
     await Future.wait(
-      _downloads.values.map(
+      _transfers.values.map(
         (transfer) => transfer.done.catchError((Object _) {}),
       ),
     );
@@ -253,25 +267,70 @@ class ModelStore extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    for (final transfer in _downloads.values) {
+    for (final transfer in _transfers.values) {
       transfer.cancel();
     }
     super.dispose();
   }
 }
 
-class _ModelDownload {
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+class _ModelTransfer {
+  _ModelTransfer(this.localFiles);
+  final List<File>? localFiles;
+  HttpClient? _client;
   late final Future<void> done;
   bool cancelled = false;
 
+  Future<Map<int, File>?> localSources(ModelSpec model) async {
+    final files = localFiles;
+    if (files == null) return null;
+    const mismatch = NotebookException('请选择此版本的全部模型文件。');
+    // Each of the two files in a pinned model has a distinct length. Use it
+    // only for ordering, never as a substitute for the subsequent SHA-256.
+    final expected = model.files.map((asset) => asset.bytes).toSet();
+    if (files.isEmpty ||
+        files.length != model.files.length ||
+        files.length != expected.length) {
+      throw mismatch;
+    }
+    final inputs = <int, File>{};
+    for (final file in files) {
+      requireActive();
+      if (await FileSystemEntity.type(file.path, followLinks: false) !=
+          FileSystemEntityType.file) {
+        throw mismatch;
+      }
+      final size = await file.length();
+      if (!expected.remove(size)) throw mismatch;
+      inputs[size] = file;
+    }
+    return inputs;
+  }
+
+  Future<HttpClientResponse> request(ModelFile asset) async {
+    requireActive();
+    final http = _client ??= HttpClient()
+      ..connectionTimeout = const Duration(seconds: 30);
+    final req = await http.getUrl(asset.url);
+    // Only public, pinned model assets are requested. No user data or auth.
+    final response = await req.close().timeout(const Duration(seconds: 45));
+    if (response.statusCode != 200) {
+      throw const HttpException('model download failed');
+    }
+    return response;
+  }
+
+  void closeClient() => _client?.close(force: true);
+
   void cancel() {
     cancelled = true;
-    client.close(force: true);
+    closeClient();
   }
 
   void requireActive() {
-    if (cancelled) throw const NotebookException('下载已取消。');
+    if (cancelled) {
+      throw NotebookException(localFiles == null ? '下载已取消。' : '导入已取消。');
+    }
   }
 }
 

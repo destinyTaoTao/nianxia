@@ -1,16 +1,57 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
+import 'package:nianxia/data/model_store.dart';
+import 'package:nianxia/platform/local_models.dart';
 import 'package:nianxia/ui/app.dart';
+import 'package:nianxia/ui/settings.dart';
+import 'package:share_plus/share_plus.dart' show XFile;
 
 import 'support/async_storage_tester.dart';
 
+final class _ModelInput extends PlatformFile {
+  _ModelInput(this.file);
+  final File file;
+  @override
+  String get name => file.uri.pathSegments.last;
+  @override
+  Uri get uri => file.uri;
+  @override
+  XFile get xFile => XFile(file.path);
+  @override
+  int? lengthSync() => file.lengthSync();
+  @override
+  Future<int?> length() => file.length();
+  @override
+  Future<Uint8List> readAsBytes() => throw StateError('不可一次读入整个模型');
+  @override
+  Stream<Uint8List> readAsByteStream() =>
+      file.openRead().map(Uint8List.fromList);
+}
+
 class ControlledPicker extends FilePickerPlatform {
+  Future<List<PlatformFile>> Function() selectMany = () async => [];
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) => selectMany();
+
   Future<PlatformFile?> Function() select = () async => null;
   @override
   Future<PlatformFile?> pickFile({
@@ -47,6 +88,88 @@ void main() {
       await book.close();
       await home.delete(recursive: true);
     });
+  });
+
+  testWidgets('本地模型可先取消、拒绝不完整选择，再导入全部文件，笔记不变', (tester) async {
+    ModelFile entry(String name, List<int> bytes) => ModelFile(
+      name: name,
+      url: Uri.parse('https://huggingface.co/test/$name'),
+      bytes: bytes.length,
+      sha256: sha256.convert(bytes).toString(),
+    );
+    final model = ModelSpec(
+      id: 'sensevoice',
+      version: 'pinned',
+      label: '离线语音',
+      files: [
+        entry('model.onnx', [1, 2, 3]),
+        entry('tokens.txt', [4]),
+      ],
+    );
+    final store = ModelStore(Directory('${home.path}/models'), [model]);
+    final runtime = LocalModels(store);
+    addTearDown(runtime.dispose);
+    final weights = _ModelInput(
+      await storageRead(
+        tester,
+        () => File('${home.path}/renamed.onnx').writeAsBytes([1, 2, 3]),
+      ),
+    );
+    final tokens = _ModelInput(
+      await storageRead(
+        tester,
+        () => File('${home.path}/words.txt').writeAsBytes([4]),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          book: book,
+          models: runtime,
+          themeMode: ThemeMode.light,
+          onTheme: (_) => true,
+          modelsFirst: true,
+        ),
+      ),
+    );
+    await pumpStorageAndSettle(tester);
+    Future<void> choose() async {
+      await tester.tap(find.text('从文件导入'));
+      await pumpStorageAndSettle(tester);
+      expect(find.textContaining('model.onnx'), findsOneWidget);
+      expect(find.textContaining('tokens.txt'), findsOneWidget);
+      await tester.tap(find.text('选择文件'));
+      await pumpStorageAndSettle(tester);
+    }
+
+    await choose();
+    expect(find.text('下载模型'), findsOneWidget);
+    expect(store.errors, isEmpty);
+    picker.selectMany = () async => [weights];
+    await choose();
+    expect(find.textContaining('请选择完整'), findsOneWidget);
+    final selecting = Completer<List<PlatformFile>>();
+    picker.selectMany = () => selecting.future;
+    await choose();
+    expect(find.text('正在读取模型文件…'), findsOneWidget);
+    selecting.complete([weights, weights]);
+    for (var i = 0; i < 80 && store.errors[model.id] == null; i++) {
+      await pumpStorageAndSettle(tester);
+    }
+    await pumpStorageAndSettle(tester);
+    expect(store.errors[model.id], contains('未能导入'));
+    expect(find.textContaining('未能导入'), findsOneWidget);
+    picker.selectMany = () async => [tokens, weights];
+    await choose();
+    for (var i = 0; i < 80 && find.text('已就绪，可离线使用').evaluate().isEmpty; i++) {
+      await pumpStorageAndSettle(tester);
+    }
+    expect(find.text('已就绪，可离线使用'), findsOneWidget);
+    expect(find.text('从文件导入'), findsNothing);
+    expect(
+      (await storageRead(tester, () => book.records)).single.body,
+      '必须保留的内容',
+    );
   });
 
   Future<void> openRestore(WidgetTester tester) async {

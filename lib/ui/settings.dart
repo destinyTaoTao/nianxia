@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app/notebook.dart';
+import '../data/model_store.dart';
 import '../platform/local_models.dart';
 import '../platform/organizer.dart';
 import '../app/backup.dart';
@@ -68,11 +70,15 @@ class _SettingsPageState extends State<SettingsPage> {
 
   double? progress;
   String? status;
-  final Set<String> downloading = {};
+  final Set<String> preparing = {};
+  Set<String> activeModels = {};
+  String? pickingModel;
+  int readinessCheck = 0;
   @override
   void initState() {
     super.initState();
     loadKey();
+    activeModels = {...?widget.models?.store.progress.keys};
     loadModels();
     widget.models?.store.addListener(modelChanged);
   }
@@ -119,9 +125,12 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void modelChanged() {
-    if (mounted) {
-      setState(() {});
-    }
+    if (!mounted) return;
+    final active = widget.models!.store.progress.keys.toSet();
+    final finished = activeModels.difference(active);
+    setState(() => activeModels = active);
+    // A transfer can finish after closing and reopening this page.
+    if (finished.isNotEmpty) unawaited(loadModels());
   }
 
   Future<void> loadModels() async {
@@ -129,32 +138,52 @@ class _SettingsPageState extends State<SettingsPage> {
     if (models == null) {
       return;
     }
+    final generation = ++readinessCheck;
     for (final m in models.store.models) {
       final value = await models.store.ready(m.id);
-      if (mounted) {
-        setState(() => ready[m.id] = value);
-      }
+      if (!mounted || generation != readinessCheck) return;
+      setState(() => ready[m.id] = value);
     }
   }
 
-  Future<void> download(String id) async {
-    if (!downloading.add(id)) {
-      return;
-    }
+  Future<void> prepareModel(ModelSpec model, {bool local = false}) async {
+    final id = model.id;
+    if (!preparing.add(id)) return;
+    final store = widget.models!.store;
     setState(() {});
     try {
-      await widget.models!.store.download(id);
-      await loadModels();
-      widget.book.changed();
+      if (local) {
+        final select = await showDialog<bool>(
+          context: context,
+          builder: (context) => _ImportModelDialog(model: model),
+        );
+        if (!mounted || select != true) return;
+        setState(() => pickingModel = id);
+        final files = await FilePicker.pickFiles(type: FileType.any);
+        if (!mounted) return;
+        setState(() => pickingModel = null);
+        if (files.isEmpty) return;
+        if (files.length != model.files.length ||
+            files.any((file) => file.path == null)) {
+          notice(context, '请选择完整的 ${model.files.length} 个本地模型文件。');
+          return;
+        }
+        await store.importFiles(id, [
+          for (final file in files) File(file.path!),
+        ]);
+      } else {
+        await store.download(id);
+      }
+      if (mounted) widget.book.changed();
     } catch (_) {
-      if (mounted) {
-        notice(context, widget.models!.store.errors[id] ?? '模型下载失败，请重试。');
+      // The store already shows verification and transfer errors inline.
+      if (mounted && (pickingModel == id || store.errors[id] == null)) {
+        notice(context, local ? '无法读取模型文件，请重新选择。' : '模型下载失败，请重试。');
       }
     } finally {
-      downloading.remove(id);
-      if (mounted) {
-        setState(() {});
-      }
+      if (pickingModel == id) pickingModel = null;
+      preparing.remove(id);
+      if (mounted) setState(() {});
     }
   }
 
@@ -413,7 +442,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Text('离线模型', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
-            '首次从 Hugging Face 下载，建议使用无线网络。下载时不发送你的录音或文字。',
+            '可从 Hugging Face 下载，或导入已下载的文件。准备模型时不会上传录音和文字。',
             style: TextStyle(fontSize: 14, height: 1.6),
           ),
           if (widget.models == null)
@@ -433,34 +462,55 @@ class _SettingsPageState extends State<SettingsPage> {
                     _ => m.label,
                   }, style: Theme.of(context).textTheme.titleMedium),
                   Text(
-                    '下载约 ${(m.bytes / 1000000).toStringAsFixed(1)} MB',
+                    '约 ${(m.bytes / 1000000).toStringAsFixed(1)} MB',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
-                  if (widget.models!.store.progress.containsKey(m.id)) ...[
+                  if (pickingModel == m.id)
+                    const Text('正在读取模型文件…')
+                  else if (widget.models!.store.progress.containsKey(m.id)) ...[
                     LinearProgressIndicator(
                       value: widget.models!.store.progress[m.id],
                     ),
                     TextButton(
                       onPressed: () => widget.models!.store.cancel(m.id),
-                      child: const Text('取消下载'),
+                      child: Text(
+                        widget.models!.store.importing(m.id) ? '取消导入' : '取消下载',
+                      ),
                     ),
                   ] else if (ready[m.id] == true)
                     const Text('已就绪，可离线使用')
                   else if (!ready.containsKey(m.id))
                     const Text('正在检查本地模型…')
                   else
-                    OutlinedButton.icon(
-                      onPressed: downloading.contains(m.id)
-                          ? null
-                          : () => download(m.id),
-                      icon: const Icon(Icons.download_outlined),
-                      label: Text(downloading.contains(m.id) ? '正在校验' : '下载模型'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: preparing.contains(m.id)
+                              ? null
+                              : () => prepareModel(m),
+                          icon: const Icon(Icons.download_outlined),
+                          label: const Text('下载模型'),
+                        ),
+                        TextButton.icon(
+                          onPressed: busy || preparing.isNotEmpty
+                              ? null
+                              : () => prepareModel(m, local: true),
+                          icon: const Icon(Icons.folder_open_rounded),
+                          label: const Text('从文件导入'),
+                        ),
+                      ],
                     ),
-                  if (widget.models!.store.errors[m.id] != null)
-                    Text(
-                      widget.models!.store.errors[m.id]!,
-                      style: Theme.of(context).textTheme.bodySmall,
+                  if (pickingModel != m.id &&
+                      widget.models!.store.errors[m.id] != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        widget.models!.store.errors[m.id]!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                 ],
               ),
@@ -763,6 +813,72 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ),
   );
+}
+
+class _ImportModelDialog extends StatefulWidget {
+  const _ImportModelDialog({required this.model});
+  final ModelSpec model;
+
+  @override
+  State<_ImportModelDialog> createState() => _ImportModelDialogState();
+}
+
+class _ImportModelDialogState extends State<_ImportModelDialog> {
+  String? feedback;
+
+  Future<void> copyLinks() async {
+    try {
+      final urls = widget.model.files.map((file) => file.url.toString());
+      await Clipboard.setData(ClipboardData(text: urls.join('\n')));
+      if (mounted) setState(() => feedback = '已复制下载链接');
+    } catch (_) {
+      if (mounted) setState(() => feedback = '无法复制，请稍后重试。');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final model = widget.model;
+    return AlertDialog(
+      scrollable: true,
+      title: Text('导入${model.label}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            defaultTargetPlatform == TargetPlatform.android
+                ? '把下列文件放在同一文件夹。长按第一个，再点选另一个，应用会在本机校验。'
+                : '把下列文件放在同一文件夹，然后一起选中。应用会在本机校验。',
+          ),
+          const SizedBox(height: 16),
+          for (final file in model.files)
+            Text(
+              file.url.pathSegments.last,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: copyLinks,
+            icon: const Icon(Icons.link_rounded),
+            label: const Text('复制下载链接'),
+          ),
+          if (feedback != null)
+            Semantics(liveRegion: true, child: Text(feedback!)),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('选择文件'),
+        ),
+      ],
+    );
+  }
 }
 
 class _PaletteChoice extends StatelessWidget {

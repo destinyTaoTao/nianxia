@@ -65,6 +65,126 @@ void main() {
     expect(await store.ready('test'), isFalse);
   });
 
+  group('从本机准备离线模型', () {
+    late Directory home;
+    late ModelSpec model;
+    late ModelStore store;
+    late File weights, tokens;
+
+    setUp(() async {
+      home = await Directory.systemTemp.createTemp('nianxia-model-import-');
+      weights = await File('${home.path}/renamed.dat').writeAsString('weights');
+      tokens = await File('${home.path}/extra.txt').writeAsString('abc');
+      model = ModelSpec(
+        id: 'test',
+        version: 'v1',
+        label: '测试模型',
+        files: [
+          fixtureModel(Uri()).files.single,
+          ModelFile(
+            name: 'tokens.txt',
+            url: Uri(),
+            bytes: 3,
+            sha256: sha256.convert(utf8.encode('abc')).toString(),
+          ),
+        ],
+      );
+      store = ModelStore(Directory('${home.path}/models'), [model]);
+    });
+    tearDown(() async {
+      await store.close();
+      await home.delete(recursive: true);
+    });
+
+    test('允许乱序和改名，全程不建网络客户端，只按内置清单发布', () async {
+      await HttpOverrides.runZoned(
+        () => store.importFiles('test', [tokens, weights]),
+        createHttpClient: (_) => throw StateError('不应联网'),
+      );
+      expect(await store.ready('test'), isTrue);
+      expect(
+        await File(store.file('test', 'model.onnx')).readAsString(),
+        'weights',
+      );
+      expect(
+        await File(store.file('test', 'tokens.txt')).readAsString(),
+        'abc',
+      );
+      expect(await tokens.exists(), isTrue);
+      expect(await weights.exists(), isTrue);
+      expect(store.progress, isEmpty);
+      expect(store.errors, isEmpty);
+    });
+
+    test('漏选、重复、多选和同大小错误内容均不发布，也不替换已用版本', () async {
+      final bad = await File('${home.path}/invalid.txt').writeAsString('xyz');
+      for (final files in [
+        [weights],
+        [tokens, tokens],
+        [tokens, weights, bad],
+        [weights, bad],
+      ]) {
+        await expectLater(
+          store.importFiles('test', files),
+          throwsA(isA<NotebookException>()),
+        );
+        expect(await store.ready('test'), isFalse);
+        expect(
+          await Directory('${store.directory(model).path}.partial').exists(),
+          isFalse,
+        );
+        expect(store.errors['test'], isNot(contains(home.path)));
+        expect(store.errors['test'], contains('文件'));
+      }
+      await store.importFiles('test', [weights, tokens]);
+      await expectLater(
+        store.importFiles('test', [weights, bad]),
+        throwsA(isA<NotebookException>()),
+      );
+      expect(await store.ready('test'), isTrue);
+      expect(
+        await File(store.file('test', 'tokens.txt')).readAsString(),
+        'abc',
+      );
+    });
+
+    test('校验前取消会清除暂存，可重试，来源文件不受影响', () async {
+      void cancelAtEnd() {
+        if (store.progress['test'] == 1) store.cancel('test');
+      }
+
+      store.addListener(cancelAtEnd);
+      await expectLater(
+        store.importFiles('test', [weights, tokens]),
+        throwsA(isA<NotebookException>()),
+      );
+      store.removeListener(cancelAtEnd);
+      expect(store.errors['test'], contains('导入已取消'));
+      expect(await store.ready('test'), isFalse);
+      expect(
+        await Directory('${store.directory(model).path}.partial').exists(),
+        isFalse,
+      );
+      await store.importFiles('test', [weights, tokens]);
+      expect(await store.ready('test'), isTrue);
+      expect(store.errors, isEmpty);
+    });
+
+    test('导入和下载不能共享来自不同来源的成功结果', () async {
+      final pending = store.importFiles('test', [weights, tokens]);
+      await expectLater(
+        store.download('test'),
+        throwsA(isA<NotebookException>()),
+      );
+      await expectLater(
+        store.importFiles('test', [tokens]),
+        throwsA(isA<NotebookException>()),
+      );
+      await pending;
+      expect(await store.ready('test'), isTrue);
+    });
+  });
+
   test('并发下载共享同一次校验与启用结果', () async {
     final home = await Directory.systemTemp.createTemp('nianxia-model-share-');
     addTearDown(() => home.delete(recursive: true));

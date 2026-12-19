@@ -234,6 +234,8 @@ Android 采用已通过配置阶段的 Gradle **8.14.3** / AGP **8.13.1** / Kotl
 
 模型文件不进入安装包，清单在 `assets/models.json`，使用固定 Hugging Face revision。SenseVoice INT8 与 tokens 约 **239.55 MB**；BGE INT8 与 vocab 约 **24.01 MB**；无需解压，内存占用不能据此推断。下载会访问模型分发服务；转写、查询和索引不上传内容。
 
+无法直连时，可在「设置 → 离线模型 → 从文件导入」复制该版本的两个下载链接。在网络可用的设备上下载，把同一组文件放到手机的同一文件夹，再一起选中。语音转写用 `model.int8.onnx` 和 `tokens.txt`，语义查找用 `model_int8.onnx` 和 `vocab.txt`。Android 文件选择器通常可长按第一项后点选第二项。文件选择器可能先复制临时文件，请预留空间。导入按内置清单核对字节数和 SHA-256，校验完整后才启用，取消或失败可重试。选择云盘文件时系统文件服务可能需要联网。
+
 Android 语音和 embedding 使用 sherpa 携带的 ORT 1.28.2；embedding 通过 `onnxruntime` Dart 包的稳定 C API 调用，排除其旧 Android 二进制。iOS 的 sherpa 框架隐藏了通用 ORT 符号，embedding 由该 Dart 包的独立 ORT 1.15.1 依赖提供；双端均串行执行并在任务结束释放模型。iOS 组合仍须实际构建及真机核验。BGE 使用固定 Xenova INT8 转换、区分大小写的 BERT WordPiece、CLS pooling、L2 归一化及中文 query 指令；长正文分窗聚合。模型版本变化使用不同目录，索引绑定当前正文修订。
 
 内容位于应用私有目录。Android 禁用自动备份并配置 cloud/device-transfer 排除；iOS 启动时配置并核验目录排除。Key 存 Keychain/Keystore 支持的安全存储，iOS 使用 this-device-only 可访问级别；无账号、遥测或共享服务密钥。**本地文件及导出文件不宣称已加密。** 导出选择云盘、使用同步日历或主动确认云端整理，会使对应内容离开设备。
