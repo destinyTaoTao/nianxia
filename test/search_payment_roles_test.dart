@@ -2,6 +2,63 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
+  test(
+    'amounts marked for parts, travel and labour cannot pay for one another',
+    () {
+      for (final (q, yes, no) in [
+        ('滨江的露营车一天租金要多少钱？', '露营车日租60，保证金压了两百。', '滨江借露营车，保证金压了两百。日租等选好车型再定。'),
+        ('木门换锁芯的人工费有多少', '换锁芯工钱是60，材料费另算。', '木门上门费四十块，换锁芯的零件缺货，人工还没开单。'),
+        ('修纱窗上门费是多少？', '纱窗师傅说不用收上门费。', '纱窗的材料费五十元，送到门口。上门费后算。'),
+        ('修相机的配件费多少钱', '相机收据上写了配件费一百二十元。', '修相机开单是120元人工费，镜片缺货。'),
+        ('做衣架工钱多少', '做衣架收80元工费，包送。', '做衣架先付材料费38块，工钱未定。'),
+        ('装水管材料费要多少？', '装水管的材料费是九十，定位后再去买。', '装水管收了90元上门费，管子钱还在比价。'),
+        ('台灯的运费多少钱？', '台灯收据里写了邮费是15元。', '台灯修理人工费是15元，回寄到付。'),
+      ]) {
+        final filter = semanticEvidenceFor(q);
+        expect(filter?.call(no, .9), isFalse, reason: '$q — $no');
+        expect(filter?.call(yes, .8), isTrue, reason: '$q — $yes');
+      }
+    },
+  );
+
+  test(
+    'keep the same charge, combined bills, split payments and exemptions',
+    () {
+      for (final (q, yes) in [
+        ('装窗帘工钱多少', '装窗帘先付订金 100，尾款 60。'),
+        ('装窗帘工钱多少', '装窗帘人工费和材料费合计200，不拆。'),
+        ('装窗帘工钱多少', '窗帘材料费两百，工钱免了。'),
+        ('装窗帘人工费多少', '窗帘师傅说人工钱 120，来回跑了三趟。'),
+        ('水槽工钱多少', '水槽材料费六十，另收三十。'),
+        ('修电扇上门费多少', '上门费三十，工费十二。'),
+        ('买琴凳的运费多少钱', '琴凳免运费，指定款限购。'),
+        ('鸡蛋托的运费多少', '鸡蛋托的邮费不用付。'),
+        ('换台面给多少定金', '台面的材料费定金先付 300 元。'),
+        ('钢琴房押金多少', '钢琴房保证金压了五百，其他费用另收。'),
+        ('修改衣服工费是多少', '改衣摊上说来改不用钱。'),
+        ('手工课材料费多少', '上次交了二十五，收据还在。'),
+      ]) {
+        expect(
+          semanticEvidenceFor(q)?.call(yes, .83),
+          isTrue,
+          reason: '$q — $yes',
+        );
+      }
+    },
+  );
+
+  test('a repeated unit is not stronger than a different product on the next stall', () {
+    for (final (q, wrong, yes) in [
+      ('边上那摊小荔枝多少钱一斤？', '菜场买杨梅，摊上写着二十二一斤，讲到二十拿下。旁边的荔枝个头小。', '今天小荔枝每斤二十二，杨梅没买。'),
+      ('市场紫薯多少钱一公斤', '市场地瓜八元一公斤，旁边的紫薯等补货。', '紫薯八元一公斤，市场人很多。'),
+      ('那家铺子的鸭脖每斤卖多少钱', '卤味铺的鸡爪每斤收二十，隔壁鸭脖卖完了。', '那家铺子鸭脖一斤二十。'),
+    ]) {
+      final filter = semanticEvidenceFor(q);
+      expect(filter?.call(wrong, .88), isFalse, reason: q);
+      expect(filter?.call(yes, .8), isTrue, reason: yes);
+    }
+  });
+
   test('refundable charge and advance are distinct from rent or balance', () {
     for (final (question, covered, other) in [
       ('租那套画具押金多少？', '画具交了 120 块押金，租金要等退的时候结。', '画具租金 120 块，押金退的时候再算。'),
@@ -24,6 +81,9 @@ void main() {
 
   test('an unrelated free item or another deposit does not settle the requested amount', () {
     for (final (q, body) in [
+      ('骑车租金多少钱', '取车时出车费三十元，租金按归还时间另算。'),
+      ('借手表押金多少钱', '手表邮费二十元，押金还没问。'),
+      ('租相机运费多少钱', '出租相机押金是500元，回头安排快递。'),
       ('借汽油灯押金是多少？', '汽油灯租金二十元，营地免运费。押金要单独问。'),
       ('借汽油灯押金是多少？', '汽油灯可免费用，押金还没有定。'),
       ('汽油灯押金多少钱？', '玻璃灯免押金，汽油灯下次再问。'),
@@ -48,6 +108,7 @@ void main() {
       ('订凉席定金多少钱', '定金 50，剩下的到货再交。'),
       ('做书套尾款是多少', '做书套预付三十。另外还要给 50。'),
       ('录音棚的押金多少', '录音棚日租四百，押金同价。'),
+      ('修钟表工费多少钱', '修理费是50元，已经付掉。'),
       ('滑雪板押金几块钱', '租金是 60。押金是 300。'),
     ]) {
       expect(

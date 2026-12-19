@@ -22,8 +22,12 @@ SearchEvidenceFilter? semanticEvidenceFor(String normalized) {
   final claim = SearchValueClaim.forQuery(normalized);
   final price = SearchPriceOwnership.forQuery(normalized);
   final payment = SearchPaymentEvidence.forQuery(normalized);
-  // A date in a price question may identify a purchase, not request a date.
-  final event = price == null && payment == null
+  // In a price or count question the date may identify a shipment.
+  // A trailing question mark alone must not turn it into a date check.
+  final event =
+      price == null &&
+          payment == null &&
+          (shape != null || !SearchQuantityScope.asksForCount(normalized))
       ? SearchEventTime.forQuery(normalized, shape: shape)
       : null;
   final field =

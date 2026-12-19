@@ -2,6 +2,48 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
+  test('a trailing question mark cannot turn a count into a date check', () {
+    for (final topic in ['五号仓库', '4月8号', '周三', '春节后']) {
+      for (final suffix in ['', '？', '?']) {
+        final q = '$topic到货几件$suffix';
+        final filter = semanticEvidenceFor(q);
+        expect(filter?.call('$topic师傅已经去检查，没写件数。', .83), isFalse, reason: q);
+        expect(filter?.call('$topic收到了六件样品。', .85), isTrue, reason: q);
+      }
+    }
+    expect(semanticEvidenceFor('周三到货吗？')?.call('周三收到六个。', .84), isTrue);
+    expect(semanticEvidenceFor('安排在几号到货？')?.call('收到五件。', .84), isFalse);
+  });
+
+  test('a consignment count does not assign a number to a separate uncounted subset', () {
+    for (final (q, wrong, right) in [
+      ('图书角这周挑出了几本破损的书', '图书角这周收了 48 本，破损的挑出来放门口箱子里。', '图书角收了48本，破损的挑出了三本。'),
+      ('五号仓线缆里不合格的数量有几捆？', '五号仓今天共送来26捆线缆，质检拿了两捆，瑕疵数还在核。', '五号仓验出两捆线缆不合格。'),
+      ('工具箱查出几件次品', '工具箱到货二十件，次品另外装箱，改天再数。', '上周工具箱有四件瑕疵品，数量已登记。'),
+      ('市场收来的破损鸡蛋有几个', '市场拿货一百个鸡蛋，破损的已挑出。', '市场一百个鸡蛋，挑出来的破损蛋有六枚。'),
+      ('餐厅退回几只损坏的盘子', '餐厅收货12只盘子，磕坏的先单独放。', '这次退回两只盘子，盘沿磕坏了。'),
+    ]) {
+      final match = semanticEvidenceFor(q);
+      expect(match?.call(wrong, .83), isFalse, reason: wrong);
+      expect(match?.call(right, .79), isTrue, reason: right);
+    }
+  });
+
+  test('a known fraction, zero, a bare follow-up count or a total still supplies evidence', () {
+    for (final (q, right) in [
+      ('筛掉了几个次品', '共进了一百个，次品占一半，另外装箱退回。'),
+      ('损坏的杯子有几只？', '杯子无一损坏，包装非常好。'),
+      ('破损的样书有几本', '全部完好，没看到破损。'),
+      ('坏掉的花盆有几个？', '花盆12个，破损的挑出了另放，一共三个。'),
+      ('线缆瑕疵品几捆', '线缆里筛出四捆，都是次品。'),
+      ('线缆总共到货几捆？', '总共送来26捆，瑕疵数另算。'),
+      ('破损画册到了几本？', '收到的二十本画册，全部破损，挑出来放门口。'),
+      ('缺货之后发来几件衣服', '总共来了五件衣服，瑕疵的挑出来。'),
+    ]) {
+      expect(semanticEvidenceFor(q)?.call(right, .86), isTrue, reason: right);
+    }
+  });
+
   test(
     'an earlier measurement does not carry over to a different unfinished item',
     () {

@@ -34,7 +34,7 @@ class SearchPaymentEvidence {
   static final _one = RegExp(r'单(?:独|是|算)?(?:这|那)?一?[件项笔个]|这一件单独|只算');
   static final _free = RegExp(
     r'免费|全免|没花钱|免单|免票|免(?:收|了|去).{0,4}费|免运费|不收费|不收钱|不花钱|'
-    r'没(?:有)?(?:要钱|收钱|收费|收款)|不要钱|分文未收|无需付|不用付|无偿|赠品|赠送|白送',
+    r'没(?:有)?(?:要钱|收钱|收费|收款)|不要钱|不用钱|分文未收|无需付|不用付|无偿|赠品|赠送|白送',
   );
   static final _quote = RegExp(r'报价|报了价|预估|估价|预算|估算|预计|起步价');
   static final _pending = RegExp(
@@ -76,12 +76,12 @@ class SearchPaymentEvidence {
     r'收据|小票|付的|买的是|实际是|(?:这|那)(?:一)?(?:款|项|行|格|单)|^是',
   );
   static final _separate = RegExp(
-    r'另|还看|顺便|没记|待定|也|旁边|先试|试着|放回|拿回|看看|下次|再问|登记|看了|只记|再去|再定|另算',
+    r'另|还看|顺便|没记|待定|也|旁边|隔壁|先试|试着|放回|拿回|看看|下次|再问|登记|看了|只记|再去|再定|另算',
   );
   static final _several = RegExp(r'和|与|跟|及|、|合起来|分别');
   static final _topicBreak = RegExp(
     r'多少钱|多少|哪个|工钱|金额|费用|价格|单价|师傅|怎么|那[只个把款项件笔]|'
-    r'一[个份件杯次条袋幅只笔]|还是|当时|最后|上次|周末|之前|一共|'
+    r'[每一](?:公斤|斤|千克|公升|小时|分钟)|一[个份件杯次条袋幅只笔]|还是|当时|最后|上次|周末|之前|一共|'
     r'[^㐀-鿿]|[的是了那这我给把也要收付吗]',
   );
 
@@ -179,7 +179,7 @@ class SearchPaymentEvidence {
       if (!_possibleAmount(body, match)) continue;
       if (!relevant) {
         final label = _Charge.forAmount(body, match);
-        relevant = label == null || label == charge;
+        relevant = label == null || !charge!.conflictsWith(label);
       }
       first ??= match;
       last = match;
@@ -203,10 +203,23 @@ enum _Charge {
   deposit(r'押金|保证金|抵押|押了'),
   rent(r'租金|租费|租钱|日租|月租|年租|房租'),
   advance(r'订金|定金|预付(?:款|金)?|首付'),
-  remainder(r'尾款|余款|剩余款');
+  remainder(r'尾款|余款|剩余款'),
+  labour(r'人工费|人工钱|工钱|工费|劳务费', item: true),
+  materials(r'材料费|配件费|零件费|物料费', item: true),
+  visit(r'上门费|出车费|出诊费', item: true),
+  shipping(r'运费|邮费|快递费|配送费|送货费', item: true);
 
-  const _Charge(this.words);
+  const _Charge(this.words, {this.item = false});
   final String words;
+  final bool item;
+
+  // A down payment or balance can pay for a service or materials. A
+  // deposit or rental fee does not cover a separately named line item.
+  bool conflictsWith(_Charge other) {
+    if (item == other.item) return this != other;
+    final payment = item ? other : this;
+    return payment != advance && payment != remainder;
+  }
 
   static final _names = RegExp(values.map((kind) => kind.words).join('|'));
   static final _patterns = {
@@ -219,15 +232,15 @@ enum _Charge {
   static final _waivers = {
     for (final kind in values)
       kind: RegExp(
-        '(?:免[收交付]?|不用交|不收|无需缴纳)(?:${kind.words})|'
-        '(?:${kind.words})(?:免了|免费|全免|不收|不用交|没收钱)',
+        '(?:免[收交付]?|不用[交收付]|不收|无需缴纳)(?:${kind.words})|'
+        '(?:${kind.words})(?:免了|免费|全免|不收|不用[交付]|没收钱)',
       ),
   };
   Match? waiver(String body) => _waivers[this]!.firstMatch(body);
 
   static final _before = RegExp(
     '(${_names.pattern})'
-    r'(?:要|为|是|交|收|给|付|压|交了|给了|付了|收了|一共|总共|每月|每天|每晚|每小时|一天|一晚|一个月|:|：|\s){0,4}[¥￥]?$',
+    r'(?:要|为|是|交|收|给|付|压|压了|交了|给了|付了|收了|一共|总共|每月|每天|每晚|每小时|一天|一晚|一个月|:|：|\s){0,4}[¥￥]?$',
   );
   static final _after = RegExp(
     r'^\s*(?:块钱?|元|圆)?\s*(?:的)?'

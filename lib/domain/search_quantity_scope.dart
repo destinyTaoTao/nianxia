@@ -11,6 +11,7 @@ class SearchQuantityScope {
     this._target,
     this._temperature,
     this._portion,
+    this._defectCount,
   );
 
   final bool Function(String) _measured;
@@ -18,6 +19,7 @@ class SearchQuantityScope {
   final String? _target;
   final bool _temperature;
   final bool _portion;
+  final bool _defectCount;
   static const _number = r'(?:[0-9０-９]{1,12}|[零〇一二三四五六七八九十百千万两半]{1,12})';
   static const _spoon = r'(?:小|大|满|茶|汤|平|量)?(?:勺|匙)';
   static final _spoons = RegExp('$_number\\s*$_spoon');
@@ -33,7 +35,7 @@ class SearchQuantityScope {
   static final _separate = RegExp(r'另[设算用一]|各自|分开|不同|独立控温|再调');
   static final _ask = RegExp(
     r'(?<![哪前头这那近好第])(?:几|多少)\s*(个人|个?点位|人(?!民币)|位|名|组|批|个(?!钱|月|小时|钟头|像素)|'
-    r'片|袋|份|支|条|枚|箱|本|把|张|只|件|盒|套|处|滴|颗|对|根|台|双|段|瓶|卷|辆|包|'
+    r'片|袋|份|支|条|枚|箱|本|把|张|只|件|盒|套|处|滴|颗|对|根|台|双|段|瓶|卷|辆|包|捆|'
     '$_spoon|杯(?!子))',
   );
   // For an unqualified ingredient amount, accept a rough measure, a
@@ -81,6 +83,14 @@ class SearchQuantityScope {
   static final _zero = RegExp(
     r'一个也没|都没|(?<!还)(?:不|没|没有|无需|不用)(?:再)?(?:领|拿|借|用|买|带|发|放|查|加|贴|剩)|全[都部]?(?:没了|用完)|零个',
   );
+  static const _defectName = r'(?:破损|损坏|坏掉|受损|磕坏|摔坏|瑕疵|不合格|残次|次品)';
+  static final _defect = RegExp(_defectName);
+  static final _intact = RegExp(
+    '(?:无一|没有|没看到|不存在|未发现|无)(?:任何|一个|一件)?$_defectName|'
+    r'全(?:都|部|部都)(?:完好|合格)',
+  );
+  static final _sorted = RegExp(r'挑出|筛出|分开|另[外放装存]|单独|再数|待核');
+  static final _fraction = RegExp(r'全[是都部]|都[是有]|一半|半数|占|百分之|其余|剩下|[％%]');
   static final _breaks = RegExp(r'[，；;。！？!?\n]|(?<![0-9０-９]),|,(?![0-9０-９])');
   static final _continuation = RegExp(
     r'一样|相同|同样|同量|同尺寸|相等|沿用|照旧|也按|也用|也是|都按|都用|'
@@ -103,6 +113,11 @@ class SearchQuantityScope {
   static final _week = RegExp(r'星期|礼拜');
   static String _normalize(String text) =>
       text.replaceAll(_week, '周').replaceAll('周天', '周日');
+
+  static bool asksForCount(String question) =>
+      question.length <= 200 &&
+      _ask.hasMatch(question) &&
+      !_other.hasMatch(question);
 
   static SearchQuantityScope? forQuery(
     String question, {
@@ -169,6 +184,7 @@ class SearchQuantityScope {
       target,
       shape == SearchAnswerEvidence.temperature,
       portion,
+      unit != null && !portion && _defect.hasMatch(question),
     );
   }
 
@@ -176,6 +192,7 @@ class SearchQuantityScope {
     if (body.length > 2048) return true;
     final clauses = _normalize(body).split(_breaks);
     if (clauses.length > 48) return true;
+    if (_defectCount && _intact.hasMatch(body)) return true;
     final last = clauses.lastIndexWhere(_measured);
     if (last < 0) return _measured(body);
     if (_terms.isEmpty) return true;
@@ -215,6 +232,12 @@ class SearchQuantityScope {
     final later = clauses.skip(last + 1).join('，');
     if (later.isEmpty || _continuation.hasMatch(later)) return true;
     final earlier = clauses.take(last + 1).join('，');
+    // A shipment count does not measure separate rejects that still need
+    // counting. Preserve stated fractions, zero, and counts given later.
+    if (_defectCount && _defect.hasMatch(later) && !_defect.hasMatch(earlier)) {
+      if (_fraction.hasMatch(later)) return true;
+      if (_sorted.hasMatch(later) || _pending.hasMatch(later)) return false;
+    }
     final onlyLater = _terms.where(
       (t) => later.contains(t) && !earlier.contains(t),
     );
