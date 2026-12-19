@@ -171,10 +171,14 @@ class SearchEventTime {
     r'(?:什么时候|何时).{0,6}(?:开始|结束|签收|开门|关门|开会|开工|发车|集合|开场|到达|到期|失效|截止|终止|过期|作废)',
   );
   static final _expiry = RegExp(r'有效期|到期|截止|失效|终止|过期|作废');
+  // A term tied to activation or delivery can answer an expiry question
+  // even when the note doesn't spell out the calendar date.
+  static const _term = '$_number\\s*个?(?:年(?!级|龄)|月|周|天|日)';
   static final _validity = RegExp(
     r'永久|终身|长期有效|无期限|不限期|不过期|不失效|没有到期|自动续期|'
-    '$_number\\s*个?(?:年|月|周|天|日)(?:后|内|有效|到期|失效|截止)|'
-    '(?:有效期|保修期|保质期|期限|期满|满)\\s*(?:是|为|[:：])?\\s*$_number\\s*个?(?:年|月|周|天|日)',
+    '(?<!打算|计划)$_term(?:后|内|有效|到期|失效|截止|保修|质保|保质)|'
+    '(?:有效期?|保修期?|保质期?|质保期?|期限|期满|满|起算|起可用|'
+    '从[^，,。；;!?！？\\n]{1,10}算)\\s*(?:是|为|[:：])?\\s*$_term',
   );
   static final _askDay = RegExp(
     r'哪(?:一)?天|哪(?:一)?日|礼拜几|星期几|周几|几月|哪月|'

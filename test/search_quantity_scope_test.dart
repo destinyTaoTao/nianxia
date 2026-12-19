@@ -3,6 +3,25 @@ import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
   test(
+    'spoken approximate business and household counts still carry a value',
+    () {
+      for (final (question, values) in [
+        ('小吃街有多少家摊贩？', ['十几家', '二十来家', '好几十家', '百余家', '若干家', '有 20 几家']),
+        ('村里有几户？', ['十几户', '一两户', '几十户', '一百零几户', '几百个家庭']),
+      ]) {
+        final evidence = semanticEvidenceFor(question);
+        expect(evidence, isNotNull);
+        for (final value in values) {
+          expect(evidence!.call('听说是$value。', .85), isTrue, reason: value);
+        }
+        for (final body in ['商家还没填。', '有几家？', '有几户？', '店里展出了两件家用电器。']) {
+          expect(evidence!.call(body, .85), isFalse, reason: body);
+        }
+      }
+    },
+  );
+
+  test(
     'rate and household queries ignore unrelated codes, dates and headcounts',
     () {
       for (final (query, wrong, source) in [

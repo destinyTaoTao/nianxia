@@ -26,6 +26,29 @@ void main() {
     expect(evidence!.permits(source), expected, reason: '$query — $source');
   }
 
+  test('expiry accepts declared warranty lengths and anchored periods', () {
+    const query = '暖气保修什么时候到期？';
+    for (final fact in [
+      '暖气保修从装完算两年，记得留好凭证。',
+      '保修从收货起算三年。',
+      '自签收之日起算18个月。',
+      '整机两年保修。',
+      '厂家承诺质保 36 个月。',
+      '保修是三年。',
+    ]) {
+      check(query, fact, true);
+    }
+    check('健身房次卡什么时候失效？', '次卡从开通起可用十个月。', true);
+    for (final unrelated in [
+      '暖气装完已经用了两年。',
+      '我打算两年后把暖气换掉。',
+      '孩子满三年级才搬家。',
+      '暖气的保修期没定，等通知。',
+    ]) {
+      check(query, unrelated, false);
+    }
+  });
+
   test(
     'calendar years and expiration dates require a time clue, grades do not',
     () {

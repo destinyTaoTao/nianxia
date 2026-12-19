@@ -68,11 +68,14 @@ class SearchQuantityScope {
   static final _group = RegExp(
     '(?<![第上下])$_number\\s*(?:组|批|轮|趟)|(?:组数|批次).{0,4}$_number|不分组',
   );
+  // 十几家 and 若干户 are approximate answers. Bare 几家/几户
+  // may just repeat the question and do not qualify.
+  static const _approximateCount = '(?:$_number(?:来|多|余|\\s*几)?|若干)';
   static final _household = RegExp(
-    '$_number(?:来|多|余)?\\s*(?:户|家人|个?家庭|个?住户)|户数\\s*[:：是为]?\\s*$_number',
+    '$_approximateCount\\s*(?:户|家人|个?家庭|个?住户)|户数\\s*[:：是为]?\\s*$_number',
   );
   static final _business = RegExp(
-    '$_number(?:来|多|余)?\\s*(?:家(?!庭|人|具)|间|个?(?:网点|门店|摊位|店铺|商户)|户商户)|'
+    '$_approximateCount\\s*(?:家(?!庭|人|具)|间|个?(?:网点|门店|摊位|店铺|商户)|户商户)|'
     r'没有一家|一家也没',
   );
   static final _slices = RegExp('$_number\\s*(?:片|张|对|个|瓣|枚|块)|半片|单片|双片');
