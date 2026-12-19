@@ -21,7 +21,7 @@
 
 Android ARM64 体验包使用独立应用 ID 和调试签名。构建见 [Android 交付](#android-交付)。正式签名、完整 iOS 构建与双端真机验收仍待完成。录音前无需下载模型，备份默认可直接读取，请妥善保存。
 
-主机检查运行 `bash tool/check.sh`。查看 [本轮界面与验收结果](docs/validation/2026-12-19-voice-memos/README.md)、[交互设计](docs/mvp-design.md) 或 [数据与模型说明](#模型与隐私)。
+主机检查运行 `bash tool/check.sh`。查看 [查找误匹配与语音复验](docs/validation/2026-12-20-retrieval/README.md)、[界面与验收结果](docs/validation/2026-12-19-voice-memos/README.md)、[交互设计](docs/mvp-design.md) 或 [数据与模型说明](#模型与隐私)。
 
 <details>
 <summary>历史验收与架构记录（2026 年 11 月）</summary>

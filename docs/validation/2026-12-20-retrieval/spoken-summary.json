@@ -1,0 +1,370 @@
+{
+  "synthesis": {
+    "corpusSha256": "e43da6550dabf0fbbe6ad35fa3f4ab40c737b734fdf365f6230f42abfde35617",
+    "voice": "Tingting",
+    "rate": 185,
+    "samples": 171,
+    "framesAt16k": 11102476,
+    "manifestSha256": "bc5cad3fb59acaeb0e8a45af4314e01575d13637f5ee4789c88b4e4a7c4c1e55"
+  },
+  "recognition": {
+    "manifestSha256": "bc5cad3fb59acaeb0e8a45af4314e01575d13637f5ee4789c88b4e4a7c4c1e55",
+    "model": "2365baeacb507f821a0c8120fcee3d484dba7a07",
+    "modelFiles": {
+      "model.int8.onnx": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51",
+      "tokens.txt": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+    },
+    "sherpaLibrarySha256": "657b7aa686b9a162a1821c39b09232d6ec5ca9fc37a26d479f6573175450b32d",
+    "dartHttpAttempts": 0,
+    "normalized": {
+      "notes": {
+        "count": 58,
+        "exactNormalized": 12,
+        "referenceChars": 1470,
+        "characterEdits": 105
+      },
+      "queries": {
+        "count": 113,
+        "exactNormalized": 80,
+        "referenceChars": 1428,
+        "characterEdits": 47
+      }
+    },
+    "resultSha256": "b73a6c6bdbcd2c79c537efb32a54fb2e453b8325022c9b4fd09550782051cfe2"
+  },
+  "results": [
+    {
+      "file": "spoken-queries.json",
+      "sourceSha256": "cc9f41709e069a01eb6585ae4b9902213a7db53b6feefef23e103e48e3b947e1",
+      "receiptSha256": [
+        "c22a91d70363837d7a5c83aff817ce544b44d0d2ff74916574a055bd06ff2493",
+        "7fa8e5df321218da6215e07a5d9d15f53434476e22e431e0f9980bde21075b22"
+      ],
+      "cases": [
+        48,
+        5,
+        48,
+        12
+      ],
+      "before": [
+        34,
+        2,
+        27,
+        0
+      ],
+      "after": [
+        32,
+        2,
+        16,
+        0
+      ],
+      "related": [
+        45,
+        5,
+        45,
+        6
+      ],
+      "firstHitOnSingleAnswer": [
+        34,
+        32
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        0,
+        0
+      ],
+      "remaining": {
+        "singleMiss": [
+          "q03",
+          "q17",
+          "q20",
+          "q21",
+          "q22",
+          "q26",
+          "q28",
+          "q29",
+          "q34",
+          "q36",
+          "q37",
+          "q38",
+          "q39",
+          "q42",
+          "q46",
+          "q48"
+        ],
+        "versionMiss": [
+          "c03",
+          "c04",
+          "c05"
+        ],
+        "nearFalse": [
+          "n04",
+          "n06",
+          "n09",
+          "n10",
+          "n12",
+          "n14",
+          "n15",
+          "n17",
+          "n18",
+          "n19",
+          "n21",
+          "n22",
+          "n23",
+          "n25",
+          "n27",
+          "n30"
+        ],
+        "unrelatedFalse": []
+      },
+      "better": [
+        "q27",
+        "n03",
+        "n11",
+        "n13",
+        "n16",
+        "n24",
+        "n31",
+        "n32",
+        "n33",
+        "n39",
+        "n40",
+        "n42",
+        "n43"
+      ],
+      "worse": [
+        "q03",
+        "q22",
+        "q26",
+        "n30"
+      ],
+      "lostExpected": [
+        "q03",
+        "q22",
+        "q26"
+      ]
+    },
+    {
+      "file": "spoken-notes.json",
+      "sourceSha256": "f3731e4e88f5a3f273dfd46a23eb41a6179c9ed236458a5fd90b007d552460e3",
+      "receiptSha256": [
+        "91209a0bad6584aee4e7a0ff5e33e5f81e9de0eb03a6c1bbc3cb9e1b770ce9e9",
+        "130368773f85b1afaf27fbe1f96dfa4b2bddf05c28eb348dee9ed2ba1f06b044"
+      ],
+      "cases": [
+        48,
+        5,
+        48,
+        12
+      ],
+      "before": [
+        32,
+        2,
+        27,
+        0
+      ],
+      "after": [
+        30,
+        2,
+        17,
+        0
+      ],
+      "related": [
+        45,
+        5,
+        45,
+        2
+      ],
+      "firstHitOnSingleAnswer": [
+        32,
+        30
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        1,
+        1
+      ],
+      "remaining": {
+        "singleMiss": [
+          "q03",
+          "q04",
+          "q10",
+          "q17",
+          "q20",
+          "q21",
+          "q26",
+          "q28",
+          "q29",
+          "q34",
+          "q36",
+          "q37",
+          "q38",
+          "q39",
+          "q41",
+          "q42",
+          "q46",
+          "q48"
+        ],
+        "versionMiss": [
+          "c03",
+          "c04",
+          "c05"
+        ],
+        "nearFalse": [
+          "n06",
+          "n07",
+          "n08",
+          "n09",
+          "n10",
+          "n11",
+          "n12",
+          "n14",
+          "n15",
+          "n17",
+          "n18",
+          "n19",
+          "n21",
+          "n22",
+          "n23",
+          "n27",
+          "n30"
+        ],
+        "unrelatedFalse": []
+      },
+      "better": [
+        "q27",
+        "n04",
+        "n16",
+        "n24",
+        "n25",
+        "n31",
+        "n32",
+        "n33",
+        "n39",
+        "n40",
+        "n42",
+        "n43"
+      ],
+      "worse": [
+        "q03",
+        "q04",
+        "q26",
+        "n30"
+      ],
+      "lostExpected": [
+        "q03",
+        "q04",
+        "q26"
+      ]
+    },
+    {
+      "file": "both.json",
+      "sourceSha256": "3c8a2eaecb910abc07b7ac57efa12c90d138e879a9b13d32aa5d9839f79f428f",
+      "receiptSha256": [
+        "40c05128b5b670dd73a95a5758fa0c53fc22465a952552eae7fbd32cf5dd053d",
+        "eb1bb1f15afb1b6684023dfc2be098aaa45c12307e7295ccf9dec8406a66c238"
+      ],
+      "cases": [
+        48,
+        5,
+        48,
+        12
+      ],
+      "before": [
+        33,
+        3,
+        28,
+        0
+      ],
+      "after": [
+        31,
+        3,
+        18,
+        0
+      ],
+      "related": [
+        45,
+        5,
+        44,
+        4
+      ],
+      "firstHitOnSingleAnswer": [
+        32,
+        30
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        1,
+        1
+      ],
+      "remaining": {
+        "singleMiss": [
+          "q03",
+          "q04",
+          "q10",
+          "q17",
+          "q20",
+          "q21",
+          "q26",
+          "q28",
+          "q29",
+          "q34",
+          "q36",
+          "q37",
+          "q38",
+          "q39",
+          "q42",
+          "q46",
+          "q48"
+        ],
+        "versionMiss": [
+          "c03",
+          "c04"
+        ],
+        "nearFalse": [
+          "n06",
+          "n07",
+          "n08",
+          "n09",
+          "n10",
+          "n11",
+          "n12",
+          "n14",
+          "n15",
+          "n17",
+          "n18",
+          "n19",
+          "n21",
+          "n22",
+          "n23",
+          "n25",
+          "n27",
+          "n30"
+        ],
+        "unrelatedFalse": []
+      },
+      "better": [
+        "q27",
+        "n04",
+        "n13",
+        "n16",
+        "n24",
+        "n31",
+        "n32",
+        "n33",
+        "n39",
+        "n40",
+        "n42",
+        "n43"
+      ],
+      "worse": [
+        "q03",
+        "q04",
+        "q26",
+        "n30"
+      ],
+      "lostExpected": [
+        "q03",
+        "q04",
+        "q26"
+      ]
+    }
+  ]
+}
