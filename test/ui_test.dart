@@ -275,6 +275,21 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.textContaining('请在系统日历中手动设置提醒：开始时'), findsOneWidget);
+    await tester.ensureVisible(reminder);
+    await tester.tap(reminder);
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.text('不提醒').last);
+    await pumpStorageAndSettle(tester);
+    await tester.scrollUntilVisible(
+      find.textContaining('移除默认提醒'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('已选择不提醒'), findsOneWidget);
+    await tester.ensureVisible(reminder);
+    await pumpStorageAndSettle(tester);
+    expect(find.text('不提醒').hitTestable(), findsOneWidget);
+    expect(tester.state<FormFieldState<int>>(reminder).value, -1);
   });
   testWidgets('首页说明离线转写未准备，并直接进入可操作的模型下载区域', (tester) async {
     final store = ModelStore(Directory('${home.path}/models'), [

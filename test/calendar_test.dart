@@ -112,6 +112,77 @@ void main() {
     expect(find.textContaining('已复制事项'), findsNothing);
   });
 
+  testWidgets('小屏大字从日历返回时直接看见未确认提示，重新打开前仍需确认', (tester) async {
+    await openForm(tester);
+    await chooseDate(tester);
+    await chooseTime(tester, '开始时间', '09');
+    await chooseTime(tester, '结束时间', '10');
+    tester.view.physicalSize = const Size(360, 690);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    var calls = 0;
+    messenger.setMockMethodCallHandler(calendarChannel, (call) async {
+      calls++;
+      return 'unknown';
+    });
+    final send = find.text('打开系统日历核对');
+    await tester.scrollUntilVisible(send, 140, scrollable: formScroll());
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(tester.element(send), alignment: 1);
+    await tester.pumpAndSettle();
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    final result = find.text(CalendarOutcome.unknown.message);
+    expect(result.hitTestable(), findsOneWidget);
+    final viewport = tester.getRect(find.byType(ListView));
+    final feedback = tester.getRect(result);
+    expect(feedback.top, greaterThanOrEqualTo(viewport.top));
+    expect(feedback.bottom, lessThanOrEqualTo(viewport.bottom));
+    await tapAction(tester, '打开系统日历核对');
+    expect(calls, 1);
+    expect(find.text('再次打开日历？'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('复制事项明确区分开始时提醒与不提醒', () {
+    expect(event.copyText, endsWith('不提醒'));
+    final atStart = CalendarEvent(
+      title: event.title,
+      start: event.start,
+      end: event.end,
+      reminderMinutes: 0,
+    );
+    expect(atStart.copyText, endsWith('开始时提醒'));
+  });
+
+  testWidgets('不提醒在界面有明确选中值，传给平台仍不设置提醒', (tester) async {
+    await openForm(tester);
+    await chooseDate(tester);
+    await chooseTime(tester, '开始时间', '09');
+    await chooseTime(tester, '结束时间', '10');
+    final reminder = find.byType(DropdownButtonFormField<int>);
+    await tester.ensureVisible(reminder);
+    await tester.pumpAndSettle();
+    await tester.tap(reminder);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('不提醒').last);
+    await tester.pumpAndSettle();
+    expect(tester.state<FormFieldState<int>>(reminder).value, -1);
+    Map<Object?, Object?>? sent;
+    messenger.setMockMethodCallHandler(calendarChannel, (call) async {
+      sent = call.arguments as Map<Object?, Object?>;
+      return 'cancelled';
+    });
+    await tapAction(tester, '打开系统日历核对');
+    expect(sent, containsPair('reminderMinutes', null));
+    expect(tester.state<FormFieldState<int>>(reminder).value, -1);
+    expect(find.text(CalendarOutcome.cancelled.message), findsOneWidget);
+  });
+
   testWidgets('原生确认保存后，表单对应已发送的事项', (tester) async {
     await openForm(tester);
     await chooseDate(tester);

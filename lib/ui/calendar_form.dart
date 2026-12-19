@@ -49,6 +49,7 @@ class _CalendarFormState extends State<_CalendarForm> {
   bool busy = false;
   bool needsCalendarCheck = false;
   CalendarOutcome? outcome;
+  final feedbackKey = GlobalKey();
   final bridge = CalendarBridge();
   bool get locked => busy || outcome == CalendarOutcome.saved;
   String get plannedReminder => reminder == null
@@ -134,6 +135,7 @@ class _CalendarFormState extends State<_CalendarForm> {
     if (locked) return;
     final event = validatedEvent();
     if (event == null) return;
+    FocusScope.of(context).unfocus();
     setState(() => busy = true);
     try {
       if (needsCalendarCheck) {
@@ -151,6 +153,15 @@ class _CalendarFormState extends State<_CalendarForm> {
           outcome = result;
           if (result == CalendarOutcome.unknown) needsCalendarCheck = true;
         });
+        // The primary action can sit against the bottom of the screen. Make
+        // the native outcome visible before asking the user to act again.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final feedback = feedbackKey.currentContext;
+          if (feedback == null || ModalRoute.isCurrentOf(feedback) != true) {
+            return;
+          }
+          Scrollable.ensureVisible(feedback, alignment: .45);
+        });
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -166,6 +177,51 @@ class _CalendarFormState extends State<_CalendarForm> {
     } catch (_) {
       if (mounted) notice(context, '复制失败，请重试。');
     }
+  }
+
+  String calendarNotice(TargetPlatform platform) {
+    if (platform != TargetPlatform.android) {
+      return '接下来由你在系统日历中决定保存或取消。同步日历可能使事项离开设备。只传标题、地点、时间和提醒，请在系统页再次核对提醒。';
+    }
+    if (reminder == null) {
+      return '已选择不提醒。请在系统日历中检查并移除默认提醒，再决定保存或取消。同步日历可能使事项离开设备。';
+    }
+    return '请在系统日历中手动设置提醒：$plannedReminder。本页尚未设置提醒，由你在系统页决定保存或取消。同步日历可能使事项离开设备。';
+  }
+
+  Widget resultStatus(CalendarOutcome result) {
+    final icon = switch (result) {
+      CalendarOutcome.saved => Icons.check_circle_outline_rounded,
+      CalendarOutcome.unknown => Icons.event_note_rounded,
+      _ => Icons.info_outline_rounded,
+    };
+    return Padding(
+      key: feedbackKey,
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Semantics(
+        liveRegion: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(result.message),
+                  if (needsCalendarCheck &&
+                      result != CalendarOutcome.unknown) ...[
+                    const SizedBox(height: 8),
+                    const Text('先前一次保存仍未确认，请在日历中核对。'),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   int? get selectedDurationMinutes {
@@ -261,7 +317,7 @@ class _CalendarFormState extends State<_CalendarForm> {
                   isExpanded: true,
                   isDense: false,
                   itemHeight: null,
-                  initialValue: reminder,
+                  initialValue: reminder ?? -1,
                   decoration: InputDecoration(
                     labelText:
                         Theme.of(context).platform == TargetPlatform.android
@@ -285,36 +341,27 @@ class _CalendarFormState extends State<_CalendarForm> {
           ),
           const SizedBox(height: 24),
           Text(
-            Theme.of(context).platform == TargetPlatform.android
-                ? '请在系统日历中手动设置提醒：$plannedReminder。本页尚未设置提醒，由你在系统页决定保存或取消。同步日历可能使事项离开设备。'
-                : '接下来由你在系统日历中决定保存或取消。同步日历可能使事项离开设备。只传标题、地点、时间和提醒；请在系统页再次核对提醒。',
+            calendarNotice(Theme.of(context).platform),
             style: const TextStyle(fontSize: 14, height: 1.6),
           ),
           const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: locked ? null : send,
-            icon: const Icon(Icons.open_in_new_rounded),
-            label: Text(busy ? '正在打开' : '打开系统日历核对'),
-          ),
-          const SizedBox(height: 12),
-          TextButton.icon(
-            onPressed: busy ? null : copy,
-            icon: const Icon(Icons.copy_outlined),
-            label: const Text('复制事项信息'),
-          ),
-          if (outcome != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Semantics(liveRegion: true, child: Text(outcome!.message)),
-            ),
-          if (needsCalendarCheck && outcome != CalendarOutcome.unknown)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Semantics(
-                liveRegion: true,
-                child: const Text('先前一次保存仍未确认，请在日历中核对。'),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (outcome case final result?) resultStatus(result),
+              FilledButton.icon(
+                onPressed: locked ? null : send,
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: Text(busy ? '正在打开' : '打开系统日历核对'),
               ),
-            ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: busy ? null : copy,
+                icon: const Icon(Icons.copy_outlined),
+                label: const Text('复制事项信息'),
+              ),
+            ],
+          ),
         ],
       ),
     ),

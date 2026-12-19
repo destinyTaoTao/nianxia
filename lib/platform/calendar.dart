@@ -59,14 +59,25 @@ class CalendarEvent {
     'end': end.millisecondsSinceEpoch,
     'reminderMinutes': reminderMinutes,
   };
-  String get copyText =>
-      '${title.trim()}\n${start.toLocal()} 至 ${end.toLocal()}\n${location.trim()}\n${reminderMinutes == null ? '不提醒' : '开始前 $reminderMinutes 分钟提醒'}';
+  String get copyText {
+    final reminder = switch (reminderMinutes) {
+      null => '不提醒',
+      0 => '开始时提醒',
+      final minutes => '开始前 $minutes 分钟提醒',
+    };
+    return [
+      title.trim(),
+      '${start.toLocal()} 至 ${end.toLocal()}',
+      if (location.trim().isNotEmpty) location.trim(),
+      reminder,
+    ].join('\n');
+  }
 }
 
 enum CalendarOutcome {
   saved('已保存到系统日历'),
   cancelled('本次已取消'),
-  unknown('保存未确认，请在日历中核对；不要重复添加'),
+  unknown('保存未确认，请核对日历，避免重复添加。'),
   unavailable('本次未打开日历，可复制事项'),
   busy('系统日历有一个事项正在核对，请稍后再试');
 
