@@ -42,6 +42,13 @@ MIXED_VALUES = {
     "cases": [32, 2, 32, 8],
     "firstUnrelatedId": "n33",
 }
+EVERYDAY = {
+    "file": "2026-12-20-retrieval/everyday.json",
+    "sourceSha256": "8d3ddf1e4476afdf2f73b18b3de3dc9270ed5e38df6f93323851ed643fe66564",
+    "notes": 34,
+    "cases": [28, 3, 28, 7],
+    "firstUnrelatedId": "n29",
+}
 GROUPS = [*MANIFEST["corpora"], RESERVED]
 
 
@@ -232,15 +239,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     samples = parser.add_mutually_exclusive_group()
     samples.add_argument("--include-field", action="store_true", help="also replay the second sample")
-    samples.add_argument("--boundaries", action="store_true", help="only replay the third sample")
-    samples.add_argument("--mixed-values", action="store_true", help="only replay the fourth sample")
+    samples.add_argument("--boundaries", dest="sample", action="store_const", const=BOUNDARIES,
+                         help="only replay the third sample")
+    samples.add_argument("--mixed-values", dest="sample", action="store_const", const=MIXED_VALUES,
+                         help="only replay the fourth sample")
+    samples.add_argument("--everyday", dest="sample", action="store_const", const=EVERYDAY,
+                         help="only replay the fifth sample")
     commands = parser.add_subparsers(dest="operation", required=True)
     commands.add_parser("measure").add_argument("output", type=Path)
     diff = commands.add_parser("compare")
     diff.add_argument("baseline", type=Path)
     diff.add_argument("candidate", type=Path)
     args = parser.parse_args()
-    sample = BOUNDARIES if args.boundaries else (MIXED_VALUES if args.mixed_values else None)
+    sample = args.sample
     if args.operation == "measure":
         groups = [*GROUPS, FIELD_CHECK] if args.include_field else GROUPS
         measure(args.output, [sample] if sample else groups)

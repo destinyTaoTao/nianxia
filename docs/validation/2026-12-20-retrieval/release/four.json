@@ -1,0 +1,85 @@
+{
+  "file": "2026-12-20-retrieval/mixed-values.json",
+  "sourceSha256": "936c818705d5ac0c31d1c0d981f74707cf3617b01c8e7dd9e43d53366b4f5ee8",
+  "receiptSha256": [
+    "39d9f5a77487877123a4ca6b3df0a28f1491ca18d3c312f963bfe67787d3bd34",
+    "c2941acd19add0bff1d1408b3e24fc01416acc55e639b435097a5479322d44f8"
+  ],
+  "cases": [
+    32,
+    2,
+    32,
+    8
+  ],
+  "before": [
+    28,
+    2,
+    21,
+    0
+  ],
+  "after": [
+    26,
+    2,
+    11,
+    0
+  ],
+  "related": [
+    31,
+    2,
+    31,
+    0
+  ],
+  "firstHitOnSingleAnswer": [
+    28,
+    26
+  ],
+  "nonGoldEntriesOnKnownQueries": [
+    0,
+    0
+  ],
+  "remaining": {
+    "singleMiss": [
+      "q10",
+      "q12",
+      "q21",
+      "q22",
+      "q23",
+      "q30"
+    ],
+    "versionMiss": [],
+    "nearFalse": [
+      "n03",
+      "n04",
+      "n05",
+      "n06",
+      "n07",
+      "n11",
+      "n17",
+      "n19",
+      "n21",
+      "n26",
+      "n29"
+    ],
+    "unrelatedFalse": []
+  },
+  "better": [
+    "n01",
+    "n09",
+    "n10",
+    "n13",
+    "n14",
+    "n15",
+    "n16",
+    "n18",
+    "n24",
+    "n28"
+  ],
+  "worse": [
+    "q10",
+    "q21"
+  ],
+  "lostExpected": [
+    "q10",
+    "q21"
+  ]
+}
