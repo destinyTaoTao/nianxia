@@ -1,0 +1,157 @@
+import 'search_answer_evidence.dart';
+import 'search_price_workpiece.dart';
+
+/// Test whether a short note could supply the requested payment. A price can
+/// be written without a currency, but a room number, time or count is not one.
+class SearchPaymentEvidence {
+  const SearchPaymentEvidence._(this._settled, this._itemized, this._topics);
+
+  final bool _settled;
+  final bool _itemized;
+  final List<String> _topics;
+
+  static const _number =
+      r'[0-9０-９]{1,15}(?:[.．][0-9０-９]{1,6})?|[零〇一二三四五六七八九十百千万亿两半壹贰叁肆伍陆柒捌玖拾佰仟]{1,16}';
+  static final _ask = RegExp(
+    r'多少钱|多钱|怎么卖|怎么算钱|怎么收费|什么价|哪档价|'
+    r'(?:多少|几)(?:元|块钱|个钱|工钱|价款|[㐀-鿿]{0,4}费|租金|押金|滞纳金)|'
+    r'(?:单价|售价|要价|价格|价钱|报价|工钱|实付|实收|收费|费用|金额|费|租金|押金|房租|付款|退款|预算)'
+    r'[^，、。？！,?!\n]{0,8}?(?:多少(?=钱|元|块|来着|呢|[?？。]|$)|几块|有记)|'
+    r'(?:花|扣|收|卖|付|支付|交|结|转)(?:了|取)?(?:多少|几块)(?=呢|来着|[?？]|$)|'
+    '(?:$_number)\\s*(?:元|块钱|块)(?:[零一二三四五六七八九0-9](?:角|毛)?)?(?=吗|么|对|吧|[?？])',
+  );
+  static final _actual = RegExp(
+    r'(?:实际|最后|最终|到底).{0,6}(?:付|花|收|成交|支付)|实[付收]|买下来|结[算账]|到手价',
+  );
+  static final _one = RegExp(r'单(?:独|是|算)?(?:这|那)?一?[件项笔个]|这一件单独|只算');
+  static final _free = RegExp(
+    r'免费|全免|没花钱|免单|免票|免(?:收|了|去).{0,4}费|免运费|不收费|不收钱|不花钱|'
+    r'没(?:有)?(?:要钱|收钱|收费|收款)|不要钱|分文未收|无需付|不用付|无偿|赠品|赠送|白送',
+  );
+  static final _quote = RegExp(r'报价|报了价|预估|估价|预算|估算|预计|起步价');
+  static final _pending = RegExp(
+    r'(?:还|暂)?(?:没|尚未|未)(?:有)?(?:付|交钱|下单|成交|送修|结账)|还在考虑',
+  );
+  static final _paid = RegExp(r'实收|实付|成交价|实际支付|最终支付|到账|扣款成功|付了|交了钱|结清');
+  static final _bundle = RegExp(r'打包价|合在一张|合收|一批|总价|一起算|合计');
+  static final _numeric = RegExp(_number);
+  static final _currency = RegExp(
+    r'^(?:人民币|港币|美元|欧元|RMB|CNY|分钱|元(?!素|件|组|数据)|圆|块钱|块(?!布|板|砖|玻璃|木|地)|[毛角](?!巾|落|度))',
+  );
+  static final _countedPiece = RegExp(
+    r'(?:买|挑|拿|拎|捡|捎|带|放|切|吃|做)(?:了|来|到|过|了大约)?$',
+  );
+  static final _pieceWithName = RegExp(r'^块(?!钱|[零一二三四五六七八九十两])[㐀-鿿]');
+  static final _symbol = RegExp(r'[￥¥$]$');
+  static final _otherUnit = RegExp(
+    r'^(?:分钟|小时|秒|天|星期|周|公斤|公分|公里|毫[升秒米]|厘米|千[克米]|[大小][盒杯瓶罐箱袋份包]|'
+    r'[年月日时点分号层楼回次数升米克斤度档排班套片件只个双册条瓶份把场张扇袋碗支项杯位页批根节组轮段格步种串台棵趟笔本桶罐晚箱卷盒间颗枚]|'
+    r'不锈钢|上铺|下铺|[：:]\s*[0-9０-９]|[%％℃]|[a-zA-Z])',
+  );
+  static final _identifier = RegExp(
+    r'(?:房间|房号|编号|型号|序号|电话|号码|第|星期|礼拜|周|[点时]|[a-zA-Z][- ]?|[0-9０-９][：:])$',
+  );
+  static final _marked = RegExp(
+    r'(?:工钱|金额|价[格钱]?|付|收|花|费|押金|租金|结账|卖|计)(?:了|到|是|为|[：:])?$',
+  );
+
+  static final _break = RegExp(r'[，,：:；;。！？!?\n]');
+  static final _joint = RegExp(
+    r'一起算|打包|合[收计]|合在|合起来|前者|后者|同价|一个价|同样|分别|各是|单价一样|旧价|一样贵',
+  );
+  static final _refersBack = RegExp(
+    r'备注|回执|明细|项目|抬头|写的是|对应|更正|补记|说的是|指的是|原来是|是给|这是|这笔|那笔|包括|包含|含有|'
+    r'收据|小票|付的|买的是|实际是|(?:这|那)(?:一)?(?:款|项|行|格|单)|^是',
+  );
+  static final _separate = RegExp(
+    r'另|还看|顺便|也|旁边|先试|试着|放回|拿回|看看|下次|再问|登记|看了|只记|再去|再定|另算',
+  );
+  static final _several = RegExp(r'和|与|跟|及|、|合起来|分别');
+  static final _topicBreak = RegExp(
+    r'多少钱|多少|哪个|工钱|金额|费用|价格|单价|师傅|怎么|那[只个把款项件笔]|'
+    r'一[个份件杯次条袋幅只笔]|还是|当时|最后|上次|周末|之前|一共|'
+    r'[^㐀-鿿]|[的是了那这我给把也要收付吗]',
+  );
+
+  // Prefer the specific item near the price question over a shop name at
+  // the start. Never infer ownership just from the position of a number.
+  static List<String> _topicPairs(String query) => [
+    for (final word in query.split(_topicBreak))
+      for (var i = 1; i < word.length; i++) word.substring(i - 1, i + 1),
+  ];
+
+  bool _laterItem(String body, Match first, Match last) {
+    if (_topics.isEmpty ||
+        _joint.hasMatch(body) ||
+        SearchPriceWorkpiece.describesAlias(body)) {
+      return false;
+    }
+    final boundary = body.indexOf(_break, last.end);
+    if (boundary < 0) return false;
+    final later = body.substring(boundary + 1).trim();
+    if (later.isEmpty || _refersBack.hasMatch(later)) return false;
+    final list =
+        first.end < last.start &&
+        _break.hasMatch(body.substring(first.end, last.start));
+    if (!list && !_separate.hasMatch(later)) return false;
+    final earlier = body.substring(0, boundary);
+    for (final topic in _topics.reversed) {
+      if (earlier.contains(topic)) return false;
+      if (later.contains(topic)) return true;
+    }
+    return false;
+  }
+
+  static SearchPaymentEvidence? forQuery(String query) {
+    if (query.length > 200) return null;
+    final ask = _ask.firstMatch(query);
+    if (ask == null) return null;
+    // A note may answer just the non-monetary half of a mixed question.
+    final rest = query.replaceRange(ask.start, ask.end, '');
+    if (SearchAnswerEvidence.forQuery(rest) != null) return null;
+    return SearchPaymentEvidence._(
+      _actual.hasMatch(query),
+      _one.hasMatch(query),
+      _several.hasMatch(query) ? const [] : _topicPairs(query),
+    );
+  }
+
+  static bool _possibleAmount(String body, Match m) {
+    // Limit both sides even when a pasted receipt contains very long spaces.
+    final before = body
+        .substring((m.start - 12).clamp(0, m.start), m.start)
+        .trimRight();
+    final after = body
+        .substring(m.end, (m.end + 12).clamp(m.end, body.length))
+        .trimLeft();
+    if (_symbol.hasMatch(before)) return true;
+    if (_countedPiece.hasMatch(before) && _pieceWithName.hasMatch(after)) {
+      return false;
+    }
+    if (_currency.hasMatch(after)) return true;
+    if (_otherUnit.hasMatch(after) || _identifier.hasMatch(before)) {
+      return false;
+    }
+    return (m[0] != '一' && m[0] != '两' && m[0] != '半') ||
+        _marked.hasMatch(before);
+  }
+
+  bool permits(String body) {
+    if (body.length > 4096 || _free.hasMatch(body)) return true;
+    Match? first, last;
+    for (final match in _numeric.allMatches(body)) {
+      if (!_possibleAmount(body, match)) continue;
+      first ??= match;
+      last = match;
+    }
+    if (first == null || last == null) return false;
+    if (_settled &&
+        _quote.hasMatch(body) &&
+        _pending.hasMatch(body) &&
+        !_paid.hasMatch(body)) {
+      return false;
+    }
+    if (_itemized && _bundle.hasMatch(body) && first == last) return false;
+    return !_laterItem(body, first, last);
+  }
+}

@@ -10,6 +10,7 @@ import '../domain/record.dart';
 import '../domain/search_answer_evidence.dart';
 import '../domain/search_fact_context.dart';
 import '../domain/search_page.dart';
+import '../domain/search_payment_evidence.dart';
 import '../domain/search_price_ownership.dart';
 import '../domain/search_value_binding.dart';
 import '../domain/search_value_claim.dart';
@@ -365,8 +366,13 @@ class SearchPagingStore {
     final binding = SearchValueBinding.forQuery(normalized);
     final claim = SearchValueClaim.forQuery(normalized);
     final price = SearchPriceOwnership.forQuery(normalized);
+    final payment = SearchPaymentEvidence.forQuery(normalized);
     final asksValue =
-        shape != null || binding != null || claim != null || price != null;
+        shape != null ||
+        binding != null ||
+        claim != null ||
+        price != null ||
+        payment != null;
     final context = SearchFactContext.forQuery(
       normalized,
       asksValue: asksValue,
@@ -377,6 +383,7 @@ class SearchPagingStore {
         (shape == null || shape.hasValue(body, question: normalized)) &&
         (binding == null || binding.permits(body)) &&
         (claim == null || claim.permits(body)) &&
+        (payment == null || payment.permits(body)) &&
         (price == null || price.permits(body));
   }
 

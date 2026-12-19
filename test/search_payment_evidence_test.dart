@@ -1,0 +1,178 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nianxia/app/notebook.dart';
+import 'package:nianxia/domain/ports.dart';
+import 'package:nianxia/domain/search_page.dart';
+import 'package:nianxia/domain/search_payment_evidence.dart';
+
+class _ConstantVector implements Embedder {
+  @override
+  Future<List<double>> embed(String text, {required bool query}) async => [
+    1,
+    0,
+  ];
+}
+
+void main() {
+  test('money questions need payment evidence, not counts or identifiers', () {
+    for (final (query, body) in [
+      ('露营灯换支架花了多少钱？', '给 3 个露营灯换了支架。都能亮了。'),
+      ('客栈储物柜每小时怎么收费？', '住在 503 上铺，储物柜在三楼。'),
+      ('我给活动交多少报名费？', '周六上午八点半集合，十二月六日那场。'),
+      ('这副钢丝网一扇多少工钱？', '304 不锈钢网，阳台换了三扇。'),
+      ('竹筒的具体金额写的多少？', '收到了竹筒工坊寄过来的收据，编号 A-203。'),
+      ('那块泡棉一平米多少钱？', '灰色泡棉一块板，长 2 米宽 70 cm。'),
+      ('换烟道阀收了28元吗？', '烟道口 28 cm，周一换上的。'),
+      ('月票押金是几块钱来着？', '月票登记在东门，号码C120。'),
+      ('给猫买的冻干多少钱？', '这包写着 ２０ 克，里面还有 1 小袋干燥剂。'),
+      ('换点心礼盒外面的腰封收了多少？', '昨天买了一块花生糕，装礼盒要另问。'),
+      ('小区停车月租多少钱？', '车牌号 A-677，车位 32 号。'),
+      ('那回花生糕多少钱？', '昨天在摊子上买了一块花生糕，还给小孩拿了一包纸巾。'),
+      ('电表安装费多少？', '电表型号 Q-32，预设显示 384 度。'),
+      ('园区停车每小时收多少？', '停车入口17:30以后关门。'),
+      ('修拉链的费用有记下来吗？', '拉链更换长度 12.5 厘米。'),
+    ]) {
+      expect(
+        SearchPaymentEvidence.forQuery(query)?.permits(body),
+        isFalse,
+        reason: query,
+      );
+    }
+  });
+
+  test('cash shorthand, spoken amounts and explicit zero remain visible', () {
+    final price = SearchPaymentEvidence.forQuery('这个当时多少钱？')!;
+    for (final body in [
+      '材料自带，免费做。',
+      '小朋友免票。',
+      '费用全免。',
+      '没花钱。',
+      '按次算 5 分钱。',
+      '这次没收钱。',
+      '不要钱，活动赠品。',
+      '打车叁拾伍元。',
+      '四块五一碗。',
+      '每件七角五分。',
+      '两毛，没用券。',
+      '¥ ３２．５ ／ 件',
+      '按袋卖，零售六十。',
+      '保险杠修好服务费：315。',
+      'A6 彩页 8，A4 双面 5。',
+      '第一份是二百四，退了一半。',
+      '烘焙试做。\n蛋挞 17.50／个',
+      '买第二套，押一百，月底退。',
+      '最后报价一万五。',
+      '场地涨到二十二。',
+      '每份 8 一杯。',
+      '一把十八，打包带回。',
+      '发票 #12，实付零。',
+      '折后每周收5。',
+    ]) {
+      expect(price.permits(body), isTrue, reason: body);
+    }
+    for (final query in [
+      '收了多少份材料',
+      '电费单显示这个月用了多少度电',
+      '报名费交给谁，名单上有多少人',
+      '预算300元以内的礼品先看哪一个',
+      '多长时间花在整理上',
+      '几个小时能到',
+      '总结了几点',
+      '报销需要哪张发票',
+      '体验课几点开始、多少钱？',
+    ]) {
+      expect(SearchPaymentEvidence.forQuery(query), isNull, reason: query);
+    }
+  });
+
+  test(
+    'a follow-up item does not inherit the amounts from a finished list',
+    () {
+      for (final (question, note) in [
+        ('取景器去灰多少钱？', '价单：换卡扣 20，擦镜片 58。取景器去灰要等下周再问。'),
+        ('冬天那件羽绒服送去洗收多少？', '回单，羊绒衫 39，夹克 27。羽绒服也送去了，等电话。'),
+        ('小店的塑料收纳盒一个多少钱？', '储物架 148，带轮子再加 50。还看了塑料收纳盒，下周到货。'),
+        ('桌脚换螺丝多少钱？', '上门修换气扇花了五十五元。桌脚的螺丝也顺便看了下。'),
+        ('重新印胸牌多少钱？', '打字门店 桌牌 3 个 42，易拉宝 50，胸牌只登记了人数。'),
+      ]) {
+        expect(
+          SearchPaymentEvidence.forQuery(question)?.permits(note),
+          isFalse,
+          reason: question,
+        );
+      }
+      for (final (question, note) in [
+        ('羽绒服送洗多少钱？', '羽绒服 35，衬衫 18。刚取回的是羽绒服。'),
+        ('木凳喷漆实际付多少？', '柜台报账 88 元，票上项目是木凳喷漆。拿回去先晾干。'),
+        ('书柜补漆工钱是多少？', '补漆先付50，尾款60。备注写着书柜补漆。'),
+        ('塑料盒一个多少钱？', '货架标价 148。塑料盒拿了三个，实付 27。'),
+        ('酸奶多少钱？', '小面包四块，果汁7元。店里还说酸奶按果汁同价。'),
+        ('手套怎么收费？', '打包价 95，最后卖了82。里面也包括手套。'),
+        ('外套多少钱？', '买的两件标 90 和 45。后者是外套。'),
+        ('胸牌多少钱？', '先登记了姓名。10 元，是一枚胸牌的钱。'),
+        ('饺子多少钱？', '锅贴 20，饮料 8。回家才知道锅贴也叫煎饺子。'),
+        ('饭盒多少钱？', '饭盒 31，水杯 27。买饭盒时还试了手感。'),
+      ]) {
+        expect(
+          SearchPaymentEvidence.forQuery(question)?.permits(note),
+          isTrue,
+          reason: question,
+        );
+      }
+    },
+  );
+
+  test('an estimate alone is not an actual payment or an itemized bill', () {
+    final paid = SearchPaymentEvidence.forQuery('买窗帘实际付了多少钱？')!;
+    expect(paid.permits('商家先预估420元，还没下单。'), isFalse);
+    expect(paid.permits('先预估420元，昨天实际付了390元。'), isTrue);
+    expect(paid.permits('估计要330，后来免单了。'), isTrue);
+    expect(paid.permits('结账420。'), isTrue);
+    final one = SearchPaymentEvidence.forQuery('修窗帘单这一件收多少钱？')!;
+    expect(one.permits('窗帘和坐垫放在一张单里，打包价 130 元。'), isFalse);
+    expect(one.permits('打包价130元。明细里窗帘按100元算，坐垫30元。'), isTrue);
+    expect(one.permits('两个共90元，窗帘单价50。'), isTrue);
+  });
+
+  test(
+    'filter before pagination, while exact words and related remain available',
+    () async {
+      final home = await Directory.systemTemp.createTemp('nx-payment-');
+      final day = DateTime.utc(2026, 6, 8, 10);
+      final book = await Notebook.open(
+        home,
+        clock: () => day,
+        deferMaintenance: true,
+      );
+      final model = _ConstantVector();
+      try {
+        Future<String> add(String note) async {
+          final id = (await book.saveText(note)).id;
+          expect(await book.index(id, model), isTrue);
+          return id;
+        }
+
+        const text = '猫砂那次花了多少钱？';
+        final missing = await add('猫砂买了三袋，八升一袋。');
+        final paid = await add('猫砂小票：88。');
+        final literal = await add('待核实：$text');
+        await book.repository.waitForSearchIndex();
+        for (final boundary in [day, null]) {
+          final query = SearchQuery(text: text, from: boundary, to: boundary);
+          final hits = await book.searchPage(query, embedder: model);
+          expect(hits.knownTotal, 2);
+          expect(hits.entries.map((e) => e.id), [literal, paid]);
+        }
+        final all = await book.searchPage(
+          SearchQuery(text: text, matchMode: SearchMatchMode.related),
+          embedder: model,
+        );
+        expect(all.entries.map((e) => e.id), contains(missing));
+      } finally {
+        await book.close();
+        await home.delete(recursive: true);
+      }
+    },
+  );
+}
