@@ -570,14 +570,16 @@ class _SettingsPageState extends State<SettingsPage> {
                         : '下拉系统快捷设置，编辑并添加“记一下”磁贴，即可直接呼出录音胶囊。AI 键若支持应用快捷动作或打开链接，可绑定“记一下”；是否可选取决于手机系统。',
                   ),
                   const SizedBox(height: 8),
-                  const Text('只在主动呼出后录音。切换应用或锁屏会停止并尝试保存，不在后台持续监听。'),
+                  const Text(
+                    '通过外部链接打开时，点“开始录音”后才使用麦克风。查找链接先打开文字输入。切换应用或锁屏会停止并尝试保存。',
+                  ),
                   TextButton.icon(
                     onPressed: () async {
                       await Clipboard.setData(
                         const ClipboardData(text: 'nianxia://capture'),
                       );
                       if (context.mounted) {
-                        notice(context, '录音链接已复制，可用于系统快捷指令的“打开 URL”动作。');
+                        notice(context, '已复制录音链接，打开后还需点“开始录音”。');
                       }
                     },
                     icon: const Icon(Icons.link_rounded),

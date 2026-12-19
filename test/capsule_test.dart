@@ -6,9 +6,20 @@ import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/ui/app.dart';
+import 'package:nianxia/ui/search.dart';
+import 'package:nianxia/platform/launch_actions.dart';
 
 import 'capture_controller_test.dart' show TestMicrophone;
 import 'support/async_storage_tester.dart';
+
+class PermissionProbe extends TestMicrophone {
+  int requests = 0;
+  @override
+  Future<bool> allowed() async {
+    requests++;
+    return true;
+  }
+}
 
 class DeniedMicrophone extends TestMicrophone {
   @override
@@ -67,7 +78,93 @@ void main() {
     );
   }
 
-  testWidgets('外部呼出只显示录音胶囊，重复呼出不重启，保存后才可返回', (tester) async {
+  test('桌面入口仅接受已注册标识，Android 入口不能直接选择录音或语音查询', () {
+    expect(quickAction('capture', isIOS: false), 'reviewCapture');
+    expect(quickAction('search', isIOS: false), 'textSearch');
+    expect(quickAction('capture', isIOS: true), 'capsule');
+    expect(quickAction('search', isIOS: true), 'search');
+    for (final other in ['', 'capsule', 'home', 'voice', 'capture?start=1']) {
+      expect(quickAction(other, isIOS: false), isNull);
+      expect(quickAction(other, isIOS: true), isNull);
+    }
+  });
+
+  testWidgets('外部链接冷启动和重复呼出都要先点开始，后退不申请权限', (tester) async {
+    final action = ValueNotifier<String?>('reviewCapture');
+    final mic = PermissionProbe();
+    await tester.pumpWidget(
+      NianxiaApp(
+        book: book,
+        shortcut: action,
+        captureMicrophone: mic,
+        onCapsuleReturn: () async {},
+      ),
+    );
+    await pumpStorageAndSettle(tester);
+    expect(find.text('开始录音'), findsOneWidget);
+    expect(mic.requests, 0);
+    expect(book.captureActive, isFalse);
+    action.value = 'reviewCapture';
+    await pumpStorageAndSettle(tester);
+    expect(mic.requests, 0);
+    await tester.binding.handlePopRoute();
+    await pumpStorageAndSettle(tester);
+    expect(find.text('开始录音'), findsNothing);
+    expect(find.text('按住说话'), findsOneWidget);
+    expect(mic.requests, 0);
+    expect(await storageRead(tester, () => book.records), isEmpty);
+
+    action.value = 'reviewCapture';
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.text('开始录音'));
+    await untilVisible(tester, '停止并保存');
+    expect(mic.requests, 1);
+    mic.chunks.add(Uint8List(32000));
+    action.value = 'reviewCapture';
+    await tester.pump();
+    expect(mic.requests, 1);
+    expect(find.text('开始录音'), findsNothing);
+    await tester.tap(find.text('停止并保存'));
+    await untilVisible(tester, '音频已保存');
+    expect(
+      (await storageRead(tester, () => book.records)).single.durationMs,
+      1000,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpStorageAndSettle(tester);
+    action.dispose();
+  });
+
+  testWidgets('外部查询只打开文字查找，取消外部录音仍保留文字草稿', (tester) async {
+    final action = ValueNotifier<String?>(null);
+    final mic = PermissionProbe();
+    await tester.pumpWidget(
+      NianxiaApp(book: book, shortcut: action, captureMicrophone: mic),
+    );
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.text('写文字'));
+    await pumpStorageAndSettle(tester);
+    final field = find.byKey(const Key('body-editor'));
+    await tester.enterText(field, '保留的草稿');
+    action.value = 'reviewCapture';
+    await pumpStorageAndSettle(tester);
+    expect(field, findsNothing);
+    await tester.tap(find.text('取消'));
+    await pumpStorageAndSettle(tester);
+    expect(tester.widget<TextField>(field).controller!.text, '保留的草稿');
+    action.value = 'textSearch';
+    await pumpStorageAndSettle(tester);
+    expect(find.byKey(const Key('search-input')), findsOneWidget);
+    expect(tester.widget<SearchPage>(find.byType(SearchPage)).voice, isFalse);
+    expect(find.text('停止并保存'), findsNothing);
+    expect(mic.requests, 0);
+    expect(book.captureActive, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpStorageAndSettle(tester);
+    action.dispose();
+  });
+
+  testWidgets('可信快捷入口只显示录音胶囊，重复呼出不重启，保存后才可返回', (tester) async {
     final action = ValueNotifier<String?>('capsule');
     final mic = TestMicrophone();
     var returned = false;

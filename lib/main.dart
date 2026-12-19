@@ -6,10 +6,10 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:quick_actions/quick_actions.dart';
 
 import 'app/notebook.dart';
 import 'app/notebook_session.dart';
+import 'platform/launch_actions.dart';
 import 'platform/local_models.dart';
 import 'platform/capture_controller.dart';
 import 'ui/app.dart';
@@ -104,22 +104,7 @@ class _BootstrapState extends State<_Bootstrap> {
 
   Future<void> registerShortcuts() async {
     try {
-      const actions = QuickActions();
-      await actions.initialize(
-        (type) => shortcut.value = type == 'capture' ? 'capsule' : type,
-      );
-      await actions.setShortcutItems(const [
-        ShortcutItem(
-          type: 'capture',
-          localizedTitle: '记一下',
-          icon: 'shortcut_capture',
-        ),
-        ShortcutItem(
-          type: 'search',
-          localizedTitle: '找一下',
-          icon: 'shortcut_search',
-        ),
-      ]);
+      await registerNotebookShortcuts(shortcut);
     } on PlatformException {
       // Optional system shortcuts must not invalidate an opened notebook.
     } on MissingPluginException {

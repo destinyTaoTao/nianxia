@@ -14,7 +14,7 @@ import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/data/model_store.dart';
 import 'package:nianxia/platform/local_models.dart';
 import 'package:nianxia/platform/capture_controller.dart';
-import 'package:quick_actions/quick_actions.dart';
+import 'package:nianxia/platform/launch_actions.dart';
 import 'package:nianxia/ui/app.dart';
 
 import '../support/isolated_validation.dart';
@@ -110,22 +110,7 @@ Future<void> main() async {
       ),
     );
     try {
-      const actions = QuickActions();
-      await actions.initialize(
-        (type) => shortcut.value = type == 'capture' ? 'capsule' : type,
-      );
-      await actions.setShortcutItems(const [
-        ShortcutItem(
-          type: 'capture',
-          localizedTitle: '记一下',
-          icon: 'shortcut_capture',
-        ),
-        ShortcutItem(
-          type: 'search',
-          localizedTitle: '找一下',
-          icon: 'shortcut_search',
-        ),
-      ]);
+      await registerNotebookShortcuts(shortcut);
     } on PlatformException {
       // Optional shortcuts cannot prevent a usable private notebook.
     } on MissingPluginException {

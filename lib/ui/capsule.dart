@@ -8,6 +8,84 @@ import 'theme.dart';
 import '../app/capture_session_controller.dart';
 import '../domain/capture_session.dart';
 import 'native_recorder.dart';
+import 'recording_signal.dart';
+
+/// Public links cannot prove who opened the app. Don't mount either
+/// microphone implementation or request permission until the user taps.
+class CapturePrompt extends StatefulWidget {
+  const CapturePrompt({super.key, required this.onCancel, required this.child});
+
+  final VoidCallback onCancel;
+  final Widget child;
+
+  @override
+  State<CapturePrompt> createState() => _CapturePromptState();
+}
+
+class _CapturePromptState extends State<CapturePrompt> {
+  bool approved = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (approved) return widget.child;
+    final theme = Theme.of(context);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) widget.onCancel();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const NoteMark(size: 36),
+                  const SizedBox(height: 12),
+                  Text('念下 · 记一下', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 10),
+                  Text(
+                    '点按开始后才会使用麦克风。',
+                    style: theme.textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 28),
+                  TextButton(
+                    key: const Key('approve-recording'),
+                    onPressed: () {
+                      if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+                      final lifecycle = WidgetsBinding.instance.lifecycleState;
+                      if (lifecycle != null &&
+                          lifecycle != AppLifecycleState.resumed) {
+                        return;
+                      }
+                      setState(() => approved = true);
+                    },
+                    child: const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RecordingKey(),
+                        SizedBox(height: 10),
+                        Text('开始录音'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: widget.onCancel,
+                    child: const Text('取消'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// System quick entry selects the app's injected recording owner.
 class CaptureCapsule extends StatelessWidget {

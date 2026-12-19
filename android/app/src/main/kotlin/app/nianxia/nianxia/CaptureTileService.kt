@@ -3,6 +3,7 @@ package app.nianxia.nianxia
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.service.quicksettings.TileService
 
 class CaptureTileService : TileService() {
@@ -14,7 +15,8 @@ class CaptureTileService : TileService() {
 
     private fun launchCapture() {
         val intent = Intent(this, MainActivity::class.java).apply {
-            action = "app.nianxia.CAPTURE"
+            action = CaptureLaunch.ACTION
+            putExtra(CaptureLaunch.REQUEST, CaptureLaunch.fromTile(SystemClock.elapsedRealtime()))
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         if (Build.VERSION.SDK_INT >= 34) {

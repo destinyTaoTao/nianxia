@@ -25,11 +25,11 @@ enum LaunchActions {
     else { pending = action }
   }
   @discardableResult static func open(_ url: URL) -> Bool {
-    guard url.scheme == "nianxia", url.path.isEmpty, url.query == nil,
-          url.fragment == nil, url.user == nil, url.password == nil, url.port == nil else { return false }
-    switch url.host {
-    case "capture": send("capsule"); return true
-    case "search": send("search"); return true
+    // Any application can open a custom URL. Only the dedicated App Intents
+    // below may request direct capture or an automatic voice query.
+    switch url.absoluteString {
+    case "nianxia://capture": send("reviewCapture"); return true
+    case "nianxia://search": send("textSearch"); return true
     default: return false
     }
   }

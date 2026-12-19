@@ -323,21 +323,22 @@ class _HomePageState extends State<HomePage> {
 
   void _shortcut() {
     final action = widget.shortcut?.value;
-    if ((action != 'capture' && action != 'search') || !mounted) {
+    final search = action == 'search' || action == 'textSearch';
+    if ((action != 'capture' && !search) || !mounted) {
       return;
     }
     widget.shortcut!.value = null;
     if (holding) return;
     if (widget.book.captureActive &&
         !CaptureDeviceFence.canRetryRelease &&
-        (widget.captureSession == null || action == 'search')) {
+        (widget.captureSession == null || search)) {
       notice(context, '正在录音，请先停止保存或丢弃。');
       return;
     }
     if (action == 'capture') {
       record();
-    } else if (action == 'search') {
-      find(voice: true);
+    } else if (search) {
+      find(voice: action == 'search');
     }
   }
 

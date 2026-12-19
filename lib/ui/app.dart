@@ -62,7 +62,8 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
           .where((value) => value.name == widget.book.themeMode)
           .firstOrNull ??
       widget.initialTheme;
-  late bool capsule = widget.shortcut?.value == 'capsule';
+  late bool reviewCapture = widget.shortcut?.value == 'reviewCapture';
+  late bool capsule = reviewCapture || widget.shortcut?.value == 'capsule';
   late final appearance =
       widget.appearanceAdapter ?? PlatformAppearanceAdapter();
   void appearanceChanged() {
@@ -174,25 +175,29 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
 
   void externalAction() {
     final action = widget.shortcut?.value;
-    if (capsule && action == 'search') {
+    if (capsule && (action == 'search' || action == 'textSearch')) {
       widget.shortcut!.value = null;
       if (widget.book.captureActive && !CaptureDeviceFence.canRetryRelease) {
         return;
       }
       setState(() => capsule = false);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.shortcut!.value = 'search';
+        if (mounted) widget.shortcut!.value = action;
       });
       return;
     }
-    if (action != 'capsule' && action != 'home') return;
+    final recordingEntry = action == 'capsule' || action == 'reviewCapture';
+    if (!recordingEntry && action != 'home') return;
     widget.shortcut!.value = null;
     // One notebook and one microphone session, including repeated hardware keys.
     if (widget.book.captureActive && !CaptureDeviceFence.canRetryRelease ||
-        capsule && action == 'capsule') {
+        capsule && recordingEntry) {
       return;
     }
-    setState(() => capsule = action == 'capsule');
+    setState(() {
+      reviewCapture = action == 'reviewCapture';
+      capsule = recordingEntry;
+    });
   }
 
   Future<void> returnFromCapsule() async {
@@ -291,14 +296,21 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
                         opaque: false,
                         transitionDuration: Duration.zero,
                         reverseTransitionDuration: Duration.zero,
-                        pageBuilder: (_, _, _) => CaptureCapsule(
-                          book: widget.book,
-                          captureSession: widget.captureSession,
-                          models: widget.models,
-                          microphone: widget.captureMicrophone,
-                          onReturn: returnFromCapsule,
-                          onWrite: writeFromCapsule,
-                        ),
+                        pageBuilder: (_, _, _) {
+                          final recorder = CaptureCapsule(
+                            book: widget.book,
+                            captureSession: widget.captureSession,
+                            models: widget.models,
+                            microphone: widget.captureMicrophone,
+                            onReturn: returnFromCapsule,
+                            onWrite: writeFromCapsule,
+                          );
+                          if (!reviewCapture) return recorder;
+                          return CapturePrompt(
+                            onCancel: () => setState(() => capsule = false),
+                            child: recorder,
+                          );
+                        },
                       ),
                     ),
                   ),

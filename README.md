@@ -188,13 +188,13 @@ Android API36 / SQLite 3.54.1：独立 `.test` 包通过 2 个检索业务场景
 
 ## 快捷呼出录音
 
-Android 下拉快捷设置，编辑并添加“记一下”磁贴；也可长按桌面图标选择“记一下”。无需先进入记录列表，直接显示顶部录音胶囊。停止落盘成功才显示已保存，系统返回键也会停止保存；确认丢弃会删除未保存音频。完成后点击“返回原应用”。离开前保留尚未保存的文字编辑，后续查找也不清空编辑栈。
+Android 下拉快捷设置，编辑并添加“记一下”磁贴。解锁后点击磁贴可直接进入录音胶囊。磁贴请求只使用一次，超时或进程重启后需要点“开始录音”。Android 桌面长按图标时，“记一下”也先显示确认页，“找一下”先打开文字查找。停止落盘成功才显示已保存，系统返回键也会停止保存；确认丢弃会删除未保存音频。完成后点击“返回原应用”。离开前保留尚未保存的文字编辑，后续查找也不清空编辑栈。
 
 应用内录音失败且没有音频草稿时，可直接“写文字”；从详情追加语音发起时可“追加文字”，保存后仍属于原记录。有音频草稿的失败保留重试保存/丢弃，查询失败不进入笔记编辑器。新增四项公开操作回归验证权限拒绝、追加关系、查询边界及有效片段重试。 Android 实际拒绝权限后已核对[新建文字入口](docs/screenshots/android-recorder-text-fallback.png)和[追加文字入口](docs/screenshots/android-recorder-append-fallback.png)，检查进入对应编辑器并空白返回；权限与浅色首页已恢复。
 
-支持只含操作的 `nianxia://capture` / `nianxia://search` 链接；Android 还提供 `app.nianxia.CAPTURE` Intent。手机 AI 键若允许绑定应用快捷动作或 URL，可指向录音入口；不宣称所有厂商按键都可绑定。应用设置中提供说明及复制录音链接。没有新增悬浮窗、无障碍服务、后台麦克风或常驻监听权限；切换应用/锁屏停止保存，启动阶段退到后台也不继续开始采集。
+支持只含操作的 `nianxia://capture` / `nianxia://search` 链接。前者和 Android 的公开 `app.nianxia.CAPTURE` Intent 会在前台等待用户点“开始录音”，取消不申请权限。后者打开文字查找，语音查询由用户另行发起。手机 AI 键若允许绑定应用快捷动作或 URL，可指向录音入口；不宣称所有厂商按键都可绑定。应用设置中提供说明及复制录音链接。没有新增悬浮窗、无障碍服务、后台麦克风或常驻监听权限；切换应用/锁屏停止保存，启动阶段退到后台也不继续开始采集。
 
-iOS 接入“记一下/找一下”App Intents，可供系统快捷指令及操作按钮配置；也可用“打开 URL”动作。系统会将应用带到前台的胶囊界面，可能需要解锁，不是跨应用悬浮窗或 Dynamic Island Live Activity。iOS 不使用私有退后台 API，“完成”返回记录页。**这些 iOS 原生代码尚未通过完整 Xcode 构建或设备验证。**
+iOS 接入“记一下/找一下”App Intents，可供系统快捷指令及操作按钮配置。通过“记一下”进入前台录音胶囊可能需要解锁。使用“打开 URL”动作时仍需手动确认。iOS 不使用私有退后台 API，“完成”返回记录页。**这些 iOS 原生代码尚未通过完整 Xcode 构建或设备验证。**
 
 平台接口依据：[Android TileService](https://developer.android.com/reference/android/service/quicksettings/TileService)、[Flutter 透明 Activity](https://docs.flutter.dev/add-to-app/android/add-flutter-screen)、[Apple AppShortcutsProvider](https://developer.apple.com/documentation/appintents/appshortcutsprovider)。Android 14+ 磁贴使用 PendingIntent，旧系统使用对应旧 API；URL 交接保留冷启动 pending 动作，并禁用重复的 Flutter 默认深链处理。
 

@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.Bundle
 import android.os.StatFs
+import android.os.SystemClock
 import android.provider.CalendarContract
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
@@ -40,7 +41,7 @@ class MainActivity : FlutterActivity() {
     override fun getInitialRoute() = "/"
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        pendingLaunch = actionFor(intent)
+        pendingLaunch = if (savedInstanceState == null) actionFor(intent) else null
         super.onCreate(savedInstanceState)
         // SCREEN_OFF is a protected system broadcast. Unlike inactive, it
         // remains unambiguous if the screen wakes before onStop is dispatched.
@@ -63,15 +64,14 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun actionFor(intent: Intent): String? {
-        val uri = intent.data
-        if (uri != null) {
-            // No caller-supplied content, file paths, destinations or operations.
-            if (uri.scheme != "nianxia" || !uri.path.isNullOrEmpty() ||
-                uri.query != null || uri.fragment != null || uri.userInfo != null || uri.port != -1) return null
-            return when (uri.host) { "capture" -> "capsule"; "search" -> "search"; else -> null }
-        }
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        intent.dataString?.let { return CaptureLaunch.link(it) }
         return when (intent.action) {
-            "app.nianxia.CAPTURE" -> "capsule"
+            CaptureLaunch.ACTION -> {
+                val request = intent.getStringExtra(CaptureLaunch.REQUEST)
+                intent.removeExtra(CaptureLaunch.REQUEST)
+                CaptureLaunch.recordingAction(request, SystemClock.elapsedRealtime())
+            }
             Intent.ACTION_MAIN -> "home"
             else -> null
         }
