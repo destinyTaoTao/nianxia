@@ -41,6 +41,8 @@ class SearchPriceOwnership {
       r'单价|价格|价钱|报价|标价|收费|工钱|加工费|手工费|工费|售价|费用|租金|押金|运费|手续费|[价费]';
   static final _open = RegExp(
     '多钱|多少钱|怎么卖|怎么算钱|怎么收费|什么价(?:格)?|'
+    r'(?:工钱|收费|费用|价格|金额|工费|维修费|修理费|安装费)(?:给|记|写|算|收|付)(?:了|的)?(?:是|为)?(?:多少|几块)|'
+    r'(?:交了|付了|给了|收了|支出)多少(?:来着|呢)?[?？。]?$|'
     '零售价(?:是|为)?多少(?:钱)?|花多少(?!钱|元|块)|'
     '(?:小票|收据|账单)(?:金额)?(?:是|为)?多少|'
     '(?:多少|几)(?:块钱|元|工钱|工费|手工费|加工费|包工包料|费用)|'
@@ -134,7 +136,7 @@ class SearchPriceOwnership {
   static final _sharedAmount = RegExp(
     r'同价|同一(?:个)?(?:单|标)?价|一个价|一样(?:贵|价|钱)|'
     r'相同(?:的)?(?:价格|单价|标价)|(?:两|几)(?:种|款|件|样|笔).{0,8}一样|'
-    r'都(?:按|收|卖|是|一样)|买.{0,8}送|赠品|套餐|打包价|'
+    r'都(?:按|收(?!进|纳|好|起|到[柜箱盒袋包])|卖|是|一样)|实付一样|买.{0,8}送|赠品|套餐|打包价|'
     r'免费|免单|不收费|免(?:运费|租金)|前者|后者',
   );
   static final _ambiguousOwner = RegExp(
@@ -191,14 +193,15 @@ class SearchPriceOwnership {
     r'^(?:总共|一共|合计|合收|共|实付|实收|人工|工费|工钱|收了|要|是|为|\s)*$',
   );
   static const _paperwork =
-      r'小票|收据|账单|收款单|付款单|票据|回单|回执|凭条|收条|票上|票面|手写联|付(?:款|钱)明细';
+      r'小票|收据|账单|收款单|付款单|票据|回单|回执|凭条|收条|票上|票面|收费单|手写联|手写单|价格条|(?:商品|付款|付钱)?明细';
   static final _receiptLink = RegExp(
-    '$_paperwork|转账|转了|微信.{0,12}(?:付|转|那笔)|付款备注|另结|单结|这一项|这项|单独开了?票',
+    '$_paperwork|转账|转了|微信.{0,12}(?:付|转|那笔)|(?:付款|支付).{0,24}备注|项目名称|(?:这|那)(?:一)?笔(?:对应的?)?是|另结|单结|这一项|这项|单独开了?票',
   );
   static final _namedPaperwork = RegExp(_paperwork);
+  static final _receiptHeading = RegExp('^(?:$_paperwork)\$');
   static final _ownerWrittenOnReceipt = RegExp(
-    '(?:$_paperwork|(?:转账|付款)?备注|抬头)'
-    r'(?:上|里|背面)?(?:只|仅|设备|物件|房间|项目|归属|对象|名称|那栏|抬头){0,2}'
+    '(?:$_paperwork|(?:转账|付款)?备注|抬头|项目名称)'
+    r'(?:上|里|背面|最(?:[上下]面?|底下)一行)?(?:只|仅|设备|物件|房间|项目|归属|对象|名称|那栏|抬头){0,2}'
     r'(?:写|标|记|注明|填|列|是|为)(?:了|的|着)?(?:是|为)?\s*([^（）()，。]{2,34})$',
   );
   static final _receiptAfterPayment = RegExp(
@@ -225,7 +228,7 @@ class SearchPriceOwnership {
   );
   static final _countedObjects = RegExp(r'^[㐀-鿿]{1,16}(?:各|都|分别)');
   static final _bareTransfer = RegExp(
-    '(?:微信|支付宝)?(?:转了?|扫了|付了|实付|实收|那笔|这笔|有一笔)\\s*$_number'
+    '(?:微信|支付宝)?(?:转账了?|转了?|扫了|付了|实付|实收|那笔|这笔|有一笔)\\s*$_number'
     r'(?=\s*(?:$|[给的]|左右))',
   );
   static final _bareReceiptRow = RegExp(
@@ -326,9 +329,10 @@ class SearchPriceOwnership {
           .lastWhere((part) => part.trim().isNotEmpty, orElse: () => '');
       final label = _hanLabel.stringMatch(name);
       if (label == null || label.length < 2) continue;
-      if (_genericQuery.hasMatch(label) || _joinedQuery.hasMatch(name)) {
-        return null;
-      }
+      if (_joinedQuery.hasMatch(name)) return null;
+      // In "相机送去维修，师傅收了多少", the last clause names
+      // the cashier, while the preceding clause identifies the work.
+      if (_genericQuery.hasMatch(label)) continue;
       return SearchPriceOwnership._(
         label,
         _labor.hasMatch(prefix),
@@ -453,6 +457,7 @@ class SearchPriceOwnership {
     if (amounts.length != 1) return null;
     final owners = <({String name, bool modelNumber})>{};
     final work = <String>[];
+    final jointHeads = <int, String>{};
     final payment = amounts.single;
     var namesOperation = false;
     var jointWork = false;
@@ -489,7 +494,8 @@ class SearchPriceOwnership {
             i > 0 &&
             _namedPaperwork.hasMatch(clauses[i - 1]) &&
             !_receiptLink.hasMatch(context) &&
-            _receiptLabelBreak.hasMatch(context)) {
+            (_receiptLabelBreak.hasMatch(context) ||
+                _receiptHeading.hasMatch(clauses[i - 1]))) {
           owners.add((name: _receiptItemLabel(context), modelNumber: false));
           continue;
         }
@@ -506,11 +512,20 @@ class SearchPriceOwnership {
       if (namesWork ||
           describesSeveral ||
           money == null && _parallelWork.hasMatch(context)) {
-        for (final part in objects) {
+        for (final (position, part) in objects.indexed) {
           final description = describesSeveral
               ? part.split(_jointAction).first.trim()
               : part.trim();
-          if (description.length >= 2) work.add(description);
+          if (description.length < 2) continue;
+          // “柜子和桌子的抽屉都修了” shares a part. Keep the entire
+          // label to read a bill, but do not credit “抽屉” to the desk.
+          if (describesSeveral &&
+              position == objects.length - 1 &&
+              _jointAction.hasMatch(part)) {
+            final owner = SearchPriceWorkpiece.partOwner(description);
+            if (owner != null) jointHeads[work.length] = owner;
+          }
+          work.add(description);
         }
       }
     }
@@ -524,6 +539,14 @@ class SearchPriceOwnership {
     var billedObjects = {for (var i = 0; i < described.length; i++) i};
     var requestedOnReceipt = true;
     for (final owner in owners) {
+      // In "银色和黑色两台相机", a generic "相机" on the bill belongs
+      // to neither color exclusively, even though only the last item
+      // repeats the shared noun.
+      if (jointWork &&
+          !owner.modelNumber &&
+          described.any((item) => item.usesSharedNoun(owner.name))) {
+        return null;
+      }
       final scores = [
         for (final object in described)
           object.receiptMatchStrength(
@@ -547,13 +570,23 @@ class SearchPriceOwnership {
           ) >=
           8;
     }
+    if (jointWork && billedObjects.length == 1 && requested.asksForGroupTotal) {
+      return false;
+    }
+    var sharedPart = false;
     var billedMatch = 0;
     var otherMatch = 0;
     for (var i = 0; i < described.length; i++) {
+      final head = jointHeads[i];
       final matching = requested.matchStrength(
-        described[i],
+        head == null ? described[i] : SearchPriceWorkpiece(head, operation),
         allowShortName: jointWork,
       );
+      if (head != null &&
+          matching == 0 &&
+          requested.matchStrength(described[i], allowShortName: true) >= 2) {
+        sharedPart = true;
+      }
       if (billedObjects.contains(i)) {
         if (matching > billedMatch) billedMatch = matching;
       } else if (matching > otherMatch) {
@@ -561,14 +594,25 @@ class SearchPriceOwnership {
       }
     }
     if (namesOperation && requestedOnReceipt) return true;
-    if (billedMatch == otherMatch) return null;
+    if (billedMatch == otherMatch) {
+      if (billedMatch == 0 &&
+          sharedPart &&
+          operation == null &&
+          _attribute == null) {
+        return true;
+      }
+      return null;
+    }
     if (jointWork && otherMatch >= 5 && billedMatch <= 3) {
       return false;
     }
     // A weaker mention may describe the same item with a shorter name.
     if (billedMatch != 0 && otherMatch != 0) return null;
     if (otherMatch > 0) return false;
-    return namesOperation ? true : null;
+    return namesOperation ||
+            operation == null && _attribute == null && billedMatch >= 3
+        ? true
+        : null;
   }
 
   static String _receiptItemLabel(String text) {

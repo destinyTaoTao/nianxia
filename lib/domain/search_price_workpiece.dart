@@ -49,8 +49,10 @@ class SearchPriceWorkpiece {
     r'又叫|也叫|也称|简称|俗称|别名|管.{1,18}叫|同一[个件只台架扇条对]|就是那[个件只台架扇条对]',
   );
   static final _partOfObject = RegExp(
-    r'^([㐀-鿿]{2,14})的(?:锁胆|锁芯|把手|拉手|扶手|齿轮|轮胎|挂钩|镜片|灯罩|盖子|轴封|油封)',
+    r'^([㐀-鿿]{2,14})的(?:锁胆|锁芯|把手|拉手|扶手|齿轮|轮胎|挂钩|镜片|灯罩|盖子|轴封|油封|抽屉|电源线|充电线|接头|(?:管节)?软木|电池|屏幕|排水管)',
   );
+  static String? partOwner(String label) => _partOfObject.firstMatch(label)?[1];
+
   static final _plainShortName = RegExp(r'^[㐀-鿿]{3,6}$');
 
   static String? _only(RegExp pattern, String text) {
@@ -141,11 +143,23 @@ class SearchPriceWorkpiece {
     );
   }
 
+  static final _inkjet = RegExp(r'彩喷(?!纸|绘|涂|漆|墨|打印)');
+
   static String _normalize(String text) => text
       .toLowerCase()
       .replaceAll('银手镯', '银镯')
       .replaceAll('排风扇', '换气扇')
       .replaceAll('排气扇', '换气扇')
+      .replaceAll('抽湿机', '除湿机')
+      .replaceAll('除湿器', '除湿机')
+      .replaceAll('冷气机', '空调')
+      .replaceAll('墨镜', '太阳镜')
+      .replaceAll('老花眼镜', '老花镜')
+      .replaceAll('单簧管', '黑管')
+      .replaceAll('笔电', '笔记本')
+      .replaceAll('台式电脑', '台式机')
+      .replaceAll('扫描器', '扫描仪')
+      .replaceAll(_inkjet, '喷墨打印机')
       .replaceAll('坐垫', '车座')
       .replaceAll('柜子', '柜')
       .replaceAll('花园', '院子')
@@ -209,6 +223,21 @@ class SearchPriceWorkpiece {
       ? _sharedName(other) >= 3
       : SearchIdentity.sameModel(_model, other._model);
 
+  static final _multipleTotal = RegExp(
+    r'(?:两|俩|三|几|[2-9])[只台件把样张个本套架部扇份].{0,16}(?:一共|合计|总共|总计|总价)',
+  );
+  bool get asksForGroupTotal => _multipleTotal.hasMatch(_description);
+
+  bool usesSharedNoun(String label) {
+    final remainder = _name
+        .replaceAll(_colorWord, '')
+        .replaceAll(_sideWord, '')
+        .trim();
+    if (_hanWord.hasMatch(remainder)) return false;
+    return _color != null && !_colorWord.hasMatch(label) ||
+        _side != null && !_sideWord.hasMatch(label);
+  }
+
   int receiptMatchStrength(
     String label,
     SearchPriceAttribute? operation, {
@@ -235,7 +264,7 @@ class SearchPriceWorkpiece {
       return 0;
     }
     if (_description.contains(name)) return 10;
-    final describedObject = _partOfObject.firstMatch(label)?.group(1);
+    final describedObject = partOwner(label);
     if (describedObject != null &&
         _description.contains(_normalize(describedObject))) {
       return 9;
@@ -289,7 +318,14 @@ class SearchPriceWorkpiece {
       return 0;
     }
     final common = _sharedName(other);
-    if (common < 2) return 0;
+    if (common < 2) {
+      if (allowShortName &&
+          (_color != null && _color == other._color ||
+              _side != null && _side == other._side)) {
+        return 1;
+      }
+      return 0;
+    }
     if (_side != null && _side == other._side) return common + 3;
     if (_color != null && _color == other._color) return common + 2;
     return allowShortName || common >= 3 ? common : 0;
