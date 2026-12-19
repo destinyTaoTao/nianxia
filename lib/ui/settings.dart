@@ -11,6 +11,7 @@ import '../app/notebook.dart';
 import '../data/model_store.dart';
 import '../platform/local_models.dart';
 import '../platform/organizer.dart';
+import '../platform/picker_cache.dart';
 import '../app/backup.dart';
 import 'common.dart';
 import 'theme.dart';
@@ -150,6 +151,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final id = model.id;
     if (!preparing.add(id)) return;
     final store = widget.models!.store;
+    PickerCache? cache;
     setState(() {});
     try {
       if (local) {
@@ -160,17 +162,20 @@ class _SettingsPageState extends State<SettingsPage> {
         if (!mounted || select != true) return;
         setState(() => pickingModel = id);
         final files = await FilePicker.pickFiles(type: FileType.any);
+        final sources = [
+          for (final file in files)
+            if (file.path case final path?) File(path),
+        ];
+        cache = await PickerCache.capture(sources);
         if (!mounted) return;
         setState(() => pickingModel = null);
         if (files.isEmpty) return;
         if (files.length != model.files.length ||
-            files.any((file) => file.path == null)) {
+            sources.length != files.length) {
           notice(context, '请选择完整的 ${model.files.length} 个本地模型文件。');
           return;
         }
-        await store.importFiles(id, [
-          for (final file in files) File(file.path!),
-        ]);
+        await store.importFiles(id, sources);
       } else {
         await store.download(id);
       }
@@ -181,9 +186,16 @@ class _SettingsPageState extends State<SettingsPage> {
         notice(context, local ? '无法读取模型文件，请重新选择。' : '模型下载失败，请重试。');
       }
     } finally {
+      releasePickedCopies(cache);
       if (pickingModel == id) pickingModel = null;
       preparing.remove(id);
       if (mounted) setState(() {});
+    }
+  }
+
+  void releasePickedCopies(PickerCache? cache) {
+    if (cache != null && !cache.release() && mounted) {
+      notice(context, '有临时副本未清理，原始文件不受影响。');
     }
   }
 
@@ -379,8 +391,11 @@ class _SettingsPageState extends State<SettingsPage> {
       progress = null;
       status = '请选择备份文件';
     });
+    PickerCache? cache;
     try {
       final selected = await FilePicker.pickFile(type: FileType.any);
+      final path = selected?.path;
+      if (path != null) cache = await PickerCache.capture([File(path)]);
       if (!mounted) return;
       if (cancelRequested) {
         setState(() => status = '已取消恢复，原有记录保持不变。');
@@ -390,7 +405,7 @@ class _SettingsPageState extends State<SettingsPage> {
         setState(() => status = '已取消选择备份');
         return;
       }
-      if (selected.path == null) {
+      if (path == null) {
         throw const NotebookException('无法读取所选文件，请先将备份保存到设备后重试。');
       }
       setState(() {
@@ -398,7 +413,7 @@ class _SettingsPageState extends State<SettingsPage> {
         status = '正在校验备份';
       });
       final result = await backup.restore(
-        File(selected.path!),
+        File(path),
         progress: updateProgress,
         requestPassword: () async {
           if (!mounted || cancelRequested) return null;
@@ -416,6 +431,7 @@ class _SettingsPageState extends State<SettingsPage> {
         setState(() => status = backupError(e));
       }
     } finally {
+      releasePickedCopies(cache);
       if (mounted) {
         setState(() {
           busy = false;
