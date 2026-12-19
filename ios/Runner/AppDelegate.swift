@@ -119,10 +119,7 @@ import EventKitUI
 
   private func openCalendar(_ arguments: Any?, result: @escaping FlutterResult) {
     guard pendingCalendar == nil else { result("unknown"); return }
-    guard let args = arguments as? [String: Any], let title = args["title"] as? String,
-      !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, title.count <= 200,
-      let start = args["start"] as? NSNumber, let end = args["end"] as? NSNumber,
-      end.doubleValue > start.doubleValue else {
+    guard let draft = CalendarDraft(arguments) else {
       result(FlutterError(code: "invalid_event", message: "Invalid event fields", details: nil)); return
     }
     // iOS 17+ allows the system editor without reading calendars or requesting
@@ -136,12 +133,12 @@ import EventKitUI
     guard presenter.viewIfLoaded?.window != nil else { result("unavailable"); return }
     let store = EKEventStore()
     let event = EKEvent(eventStore: store)
-    event.title = title
-    event.location = args["location"] as? String
-    event.startDate = Date(timeIntervalSince1970: start.doubleValue / 1000)
-    event.endDate = Date(timeIntervalSince1970: end.doubleValue / 1000)
-    if let minutes = args["reminderMinutes"] as? NSNumber, minutes.intValue >= 0, minutes.intValue <= 10080 {
-      event.addAlarm(EKAlarm(relativeOffset: -minutes.doubleValue * 60))
+    event.title = draft.title
+    event.location = draft.location
+    event.startDate = draft.start
+    event.endDate = draft.end
+    if let offset = draft.alarmOffset {
+      event.addAlarm(EKAlarm(relativeOffset: offset))
     }
     let editor = EKEventEditViewController()
     editor.eventStore = store

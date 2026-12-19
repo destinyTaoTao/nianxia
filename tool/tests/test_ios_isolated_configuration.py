@@ -3,6 +3,8 @@ from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import sys
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -23,6 +25,26 @@ class IosIsolatedConfigurationTest(unittest.TestCase):
         self.runner = runner
         ids = objects[runner['buildConfigurationList']]['buildConfigurations']
         self.configs = {objects[i]['name']: objects[i] for i in ids}
+
+    def test_calendar_validation_has_the_same_source_in_app_and_tests(self):
+        for name in ('Runner', 'RunnerTests'):
+            target = next(v for v in self.objects.values()
+                          if v.get('isa') == 'PBXNativeTarget' and v.get('name') == name)
+            phase = next(self.objects[i] for i in target['buildPhases']
+                         if self.objects[i]['isa'] == 'PBXSourcesBuildPhase')
+            files = [self.objects[self.objects[i]['fileRef']]['path'] for i in phase['files']]
+            self.assertEqual(files.count('CalendarDraft.swift'), 1, name)
+
+    @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Swift compiler required')
+    def test_calendar_draft_without_event_store(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            binary = Path(scratch) / 'calendar-check'
+            subprocess.run([
+                'swiftc', '-swift-version', '5', '-parse-as-library', '-warnings-as-errors',
+                '-DNIANXIA_HOST_CHECK', ROOT / 'ios/Runner/CalendarDraft.swift',
+                ROOT / 'ios/RunnerTests/RunnerTests.swift', '-o', binary,
+            ], check=True, timeout=90)
+            subprocess.run([binary], check=True, timeout=10)
 
     def test_isolated_schemes_resolve_test_bundle_without_changing_runner_identity(self):
         configs = {name: config['buildSettings'] for name, config in self.configs.items()}

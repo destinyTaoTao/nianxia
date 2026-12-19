@@ -134,19 +134,17 @@ class MainActivity : FlutterActivity() {
                             result.success("unknown")
                             return@setMethodCallHandler
                         }
-                        val title = call.argument<String>("title")
-                        val start = call.argument<Number>("start")?.toLong()
-                        val end = call.argument<Number>("end")?.toLong()
-                        if (title.isNullOrBlank() || title.length > 200 || start == null || end == null || end <= start) {
+                        val draft = CalendarDraft.from(call.arguments)
+                        if (draft == null) {
                             result.error("invalid_event", "Invalid event fields", null)
                             return@setMethodCallHandler
                         }
                         val intent = Intent(Intent.ACTION_INSERT).apply {
                             data = CalendarContract.Events.CONTENT_URI
-                            putExtra(CalendarContract.Events.TITLE, title)
-                            putExtra(CalendarContract.Events.EVENT_LOCATION, call.argument<String>("location") ?: "")
-                            putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
-                            putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
+                            putExtra(CalendarContract.Events.TITLE, draft.title)
+                            putExtra(CalendarContract.Events.EVENT_LOCATION, draft.location)
+                            putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, draft.start)
+                            putExtra(CalendarContract.EXTRA_EVENT_END_TIME, draft.end)
                             // ACTION_INSERT has no standard reminder-minutes extra. The UI
                             // explicitly asks the user to verify it in their calendar app.
                         }
