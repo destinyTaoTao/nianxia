@@ -1,0 +1,116 @@
+{
+  "platform": "android",
+  "abi": "arm64-v8a",
+  "applicationId": "app.nianxia.nianxia.test",
+  "formalPackagePaths": "absent-before-and-after",
+  "commit": "500ffb12d3b13288c007804db65292fbb86b9820",
+  "results": [
+    {
+      "api": 36,
+      "case": "explicit-search",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "1f04f485c12dcae7a6e62fc0689bd163df37be55f87017b417376f7b9cae49aa",
+      "metrics": {
+        "screenshots": 26,
+        "explicitSubmission": 1,
+        "dateShortcuts": 1,
+        "oldResultsDuringLoading": 1,
+        "failureAndRetry": 1,
+        "detailReturn": 1,
+        "queryCreatedNoRecords": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "search-origin",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "4003ba9e6839588d5c0d9f27fcc8b3e92c96a5332e5bc6ad05741b70ca967307",
+      "metrics": {
+        "screenshots": 18,
+        "realPlayer": 1,
+        "lazySource": 1,
+        "sourceRemoved": 1,
+        "sourceRefresh": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "voice-query",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "1a35a7e7f933310a6f77a5f65440b72ed99a08043310bb86117371f78ac09694",
+      "metrics": {
+        "deviceMicrophone": 1,
+        "controlledTranscription": 1,
+        "screenshots": 12,
+        "confirmBeforeLookup": 1,
+        "cancelAndFailureCleaned": 1,
+        "queryCreatedNoRecords": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "search-paging",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "fb389161f0891a99ff85ca0eb649f5922af539d9c4be7b5088e9d52d2eca0e33",
+      "metrics": {
+        "records": 10001,
+        "pages": 251,
+        "originalExcerptChecked": 1,
+        "compatibilitySeparatorsChecked": 1,
+        "semanticExcerptChecked": 1,
+        "rankScratchRecoveryChecked": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "offline-end-to-end",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "498538b7b3888bbc330cec54e0cdfdd47232e83208b0788ff64393cf069d871b",
+      "metrics": {
+        "fixturePcmBytesVerified": 128876,
+        "fixtureAsrMs": 777,
+        "pendingBackupSkippedAfterAsr": 1,
+        "nativeAsr": 1,
+        "nativeSemanticSearch": 1,
+        "relatedRealModelQueries": 1,
+        "nativePlaybackCompleted": 1,
+        "lateEditPreserved": 1,
+        "lateDeleteNotResurrected": 1,
+        "dartNetworkAttempts": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "continuous-workflow",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "e42be155ad168f05621ebc15f7a375b0cc4539d5337e7bd7c11a5b9f447f594c",
+      "metrics": {
+        "screenshots": 8,
+        "actualASR": 2,
+        "actualBGE": 1,
+        "networkAttempts": 0,
+        "textVoiceAppend": 1,
+        "failureRetry": 1,
+        "confirmedScopeDelete": 1
+      }
+    }
+  ]
+}
