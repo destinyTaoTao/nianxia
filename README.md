@@ -17,6 +17,8 @@
   <img src="docs/validation/2026-12-19-voice-memos/home-glacier-light.png" width="23%" alt="冰川配色的连续手记">
 </p>
 
+如果拿到的是 [RC3 离线试用包](docs/validation/2026-12-19-voice-memos/README.md#离线试用包)，只解压外层。安装体验 APK 后，可以直接录音，也可以从「设置 → 恢复备份」导入可选的体验手记，试试回听与查找。模型 ZIP 请从「离线模型」导入。
+
 Android ARM64 体验包使用独立应用 ID 和调试签名。构建见 [Android 交付](#android-交付)。正式签名、完整 iOS 构建与双端真机验收仍待完成。录音前无需下载模型，备份默认可直接读取，请妥善保存。
 
 主机检查运行 `bash tool/check.sh`。查看 [本轮界面与验收结果](docs/validation/2026-12-19-voice-memos/README.md)、[交互设计](docs/mvp-design.md) 或 [数据与模型说明](#模型与隐私)。
