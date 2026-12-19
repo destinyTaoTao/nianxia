@@ -438,6 +438,11 @@ class _HomePageState extends State<HomePage> {
     final colors = theme.colorScheme;
     final visibleEntries = entries;
     final visibleBook = widget.book;
+    final screen = MediaQuery.sizeOf(context);
+    final compactIntro =
+        screen.width < 350 ||
+        screen.height < 640 ||
+        MediaQuery.textScalerOf(context).scale(16) > 22;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: theme.appBarTheme.systemOverlayStyle!,
       child: Scaffold(
@@ -659,13 +664,17 @@ class _HomePageState extends State<HomePage> {
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: EmptyState(
-                          icon: favorites
-                              ? Icons.bookmark_border_rounded
-                              : Icons.notes_rounded,
+                          compact: compactIntro,
+                          icon: Icons.bookmark_border_rounded,
+                          illustration: favorites
+                              ? null
+                              : EmptyNotebookMark(compact: compactIntro),
                           title: favorites ? '还没有收藏' : '还没有记录',
                           detail: favorites
                               ? '点记录右侧的书签，收藏想回看的内容。'
-                              : '轻点红色按钮录音，也可以按住说话或写文字。',
+                              : compactIntro
+                              ? '点按录音可暂停。\n按住说话松手保存。'
+                              : '点按录音可以暂停，按住说话则松手保存。',
                         ),
                       )
                     else

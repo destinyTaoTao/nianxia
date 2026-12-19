@@ -602,7 +602,7 @@ class _HoldRecorderState extends State<HoldRecorder>
         ),
       ),
     );
-    final hold = Semantics(
+    Widget hold(bool horizontal) => Semantics(
       button: true,
       label: widget.query
           ? '按住说出线索'
@@ -639,6 +639,7 @@ class _HoldRecorderState extends State<HoldRecorder>
           onPointerCancel: cancel,
           child: widget.onWrite != null
               ? _HoldKey(
+                  horizontal: horizontal,
                   label: buttonLabel,
                   focused: focused,
                   destructive: destructive,
@@ -734,7 +735,10 @@ class _HoldRecorderState extends State<HoldRecorder>
           Stack(
             clipBehavior: Clip.none,
             children: [
-              if (widget.onWrite == null) hold else _homeActions(context, hold),
+              if (widget.onWrite == null)
+                hold(false)
+              else
+                _homeActions(context, hold),
               if (active && phase != 'failed')
                 Positioned(
                   left: 0,
@@ -768,7 +772,10 @@ class _HoldRecorderState extends State<HoldRecorder>
     );
   }
 
-  Widget _homeActions(BuildContext context, Widget hold) {
+  Widget _homeActions(
+    BuildContext context,
+    Widget Function(bool horizontal) hold,
+  ) {
     final theme = Theme.of(context);
     final scaled = MediaQuery.textScalerOf(context).scale(14);
     final style = TextButton.styleFrom(
@@ -823,11 +830,11 @@ class _HoldRecorderState extends State<HoldRecorder>
           children: [
             const Divider(),
             const SizedBox(height: 6),
-            if (stacked) hold,
+            if (stacked) hold(true),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!stacked) Expanded(child: hold),
+                if (!stacked) Expanded(child: hold(false)),
                 Expanded(child: tap),
                 Expanded(child: write),
               ],
@@ -841,13 +848,14 @@ class _HoldRecorderState extends State<HoldRecorder>
 
 class _HoldKey extends StatelessWidget {
   const _HoldKey({
+    required this.horizontal,
     required this.label,
     required this.focused,
     required this.destructive,
     required this.active,
   });
   final String label;
-  final bool focused, destructive, active;
+  final bool horizontal, focused, destructive, active;
 
   @override
   Widget build(BuildContext context) {
@@ -857,6 +865,16 @@ class _HoldKey extends StatelessWidget {
         : active
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurface;
+    final glyph = Icon(
+      destructive ? Icons.close_rounded : Icons.graphic_eq_rounded,
+      size: 30,
+      color: ink,
+    );
+    final caption = Text(
+      label,
+      textAlign: TextAlign.center,
+      style: theme.textTheme.labelLarge!.copyWith(color: ink),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         border: focused ? Border.all(color: ink, width: 2) : null,
@@ -865,25 +883,23 @@ class _HoldKey extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              height: 60,
-              child: Icon(
-                destructive ? Icons.close_rounded : Icons.graphic_eq_rounded,
-                size: 30,
-                color: ink,
+        child: horizontal
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(height: 48, child: glyph),
+                  const SizedBox(width: 10),
+                  Flexible(child: caption),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(height: 60, child: glyph),
+                  const SizedBox(height: 6),
+                  caption,
+                ],
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelLarge!.copyWith(color: ink),
-            ),
-          ],
-        ),
       ),
     );
   }

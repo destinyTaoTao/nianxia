@@ -322,6 +322,66 @@ class NoteMark extends StatelessWidget {
   );
 }
 
+/// A static illustration, deliberately separate from live microphone levels.
+class EmptyNotebookMark extends StatelessWidget {
+  const EmptyNotebookMark({super.key, required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: CustomPaint(
+        key: const Key('empty-notebook-mark'),
+        size: compact ? const Size.square(40) : const Size(160, 96),
+        painter: compact
+            ? _MarkPainter(colors.primary)
+            : _OrbitPainter(
+                colors.primary,
+                colors.tertiary.withValues(
+                  alpha: MediaQuery.highContrastOf(context) ? .68 : .34,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _OrbitPainter extends CustomPainter {
+  const _OrbitPainter(this.ink, this.track);
+  final Color ink, track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.save();
+    canvas.rotate(-.31);
+    final outline = Paint()
+      ..color = track
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.25;
+    const orbit = Rect.fromLTRB(-74, -21, 74, 21);
+    canvas.drawArc(orbit, -1.10, 2.20, false, outline);
+    canvas.drawArc(orbit, 2.04, 2.20, false, outline);
+    canvas.drawCircle(const Offset(74, 0), 3.4, Paint()..color = ink);
+    canvas.drawCircle(const Offset(-74, 0), 2.3, Paint()..color = ink);
+    canvas.restore();
+    for (final point in const [Offset(-45, -24), Offset(44, 24)]) {
+      canvas.drawLine(point.translate(-3, 0), point.translate(3, 0), outline);
+      canvas.drawLine(point.translate(0, -3), point.translate(0, 3), outline);
+    }
+    canvas.translate(-27, -27);
+    _MarkPainter(ink).paint(canvas, const Size.square(54));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OrbitPainter old) => ink != old.ink || track != old.track;
+}
+
 class _MarkPainter extends CustomPainter {
   _MarkPainter(this.color);
   final Color color;

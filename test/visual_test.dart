@@ -12,6 +12,8 @@ import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/app/capture_session_controller.dart';
 import 'package:nianxia/domain/capture_session.dart';
 import 'package:nianxia/data/pcm_wave.dart';
+import 'package:nianxia/data/model_store.dart';
+import 'package:nianxia/platform/local_models.dart';
 import 'package:nianxia/platform/playback_coordinator.dart';
 import 'package:nianxia/ui/app.dart';
 import 'package:nianxia/ui/recorder.dart';
@@ -134,6 +136,77 @@ void main() {
   }
 
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('${mode.name} 首次打开直接展示录音方式，小屏收起装饰', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final store = ModelStore(Directory('${home.path}/models'), []);
+      final models = LocalModels(store);
+      final semantics = tester.ensureSemantics();
+      try {
+        await storageRead(tester, () async {
+          for (final record in await book.records) {
+            await book.delete(record.id);
+          }
+        });
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: const Key('capture-root'),
+            child: NianxiaApp(
+              book: book,
+              models: models,
+              initialTheme: mode,
+              fontFamily: fontPath.isEmpty ? null : 'ScreenshotFont',
+            ),
+          ),
+        );
+        await pumpStorageAndSettle(tester);
+        expect(find.text('还没有记录'), findsOneWidget);
+        expect(find.text('点按录音可以暂停，按住说话则松手保存。'), findsOneWidget);
+        expect(find.text('准备语音转写（录音照常保存）'), findsOneWidget);
+        expect(find.bySemanticsLabel('念下，语音灵感本'), findsOneWidget);
+        final art = find.byKey(const Key('empty-notebook-mark'));
+        expect(tester.getSize(art), const Size(160, 96));
+        await capture(tester, 'empty-${mode.name}');
+        await tester.tap(find.text('收藏'));
+        await pumpStorageAndSettle(tester);
+        expect(art, findsNothing);
+        expect(find.text('还没有收藏'), findsOneWidget);
+        await tester.tap(find.text('全部'));
+        await pumpStorageAndSettle(tester);
+        tester.view.physicalSize = const Size(320, 640);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        await pumpStorageAndSettle(tester);
+        expect(tester.getSize(art), const Size.square(40));
+        final title = find.text('还没有记录');
+        expect(title.hitTestable(), findsOneWidget);
+        final hint = find.text('点按录音可暂停。\n按住说话松手保存。');
+        final hold = find.byKey(const Key('hold-record'));
+        expect(
+          tester.getBottomLeft(hint).dy,
+          lessThan(tester.getTopLeft(hold).dy),
+        );
+        expect(tester.getSize(hold).height, greaterThanOrEqualTo(48));
+        expect(
+          tester.getCenter(title).dy,
+          closeTo(tester.getCenter(art).dy, 1),
+        );
+        expect(
+          find.byKey(const Key('home-mode-voice')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await capture(tester, 'empty-large-${mode.name}');
+      } finally {
+        semantics.dispose();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpStorageAndSettle(tester);
+        await tester.runAsync(models.close);
+        store.dispose();
+      }
+    });
     testWidgets('${mode.name} 320宽双倍字体的临近截止反馈保持按住位置', (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;

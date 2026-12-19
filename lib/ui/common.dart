@@ -152,40 +152,58 @@ class EmptyState extends StatelessWidget {
     required this.title,
     required this.detail,
     this.icon = Icons.notes_rounded,
+    this.illustration,
+    this.compact = false,
     this.action,
   });
   final String title, detail;
   final IconData icon;
-  final Widget? action;
+  final Widget? illustration, action;
+  final bool compact;
+
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 40,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            detail,
-            style: Theme.of(context).textTheme.bodySmall,
-            textAlign: TextAlign.center,
-          ),
-          if (action != null) ...[const SizedBox(height: 16), action!],
-        ],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final mark =
+        illustration ??
+        Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant);
+    final headline = Text(
+      title,
+      style: theme.textTheme.titleMedium,
+      textAlign: TextAlign.center,
+    );
+    return Center(
+      child: Padding(
+        padding: compact
+            ? const EdgeInsets.symmetric(horizontal: 20, vertical: 8)
+            : const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (compact)
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                children: [mark, headline],
+              )
+            else ...[
+              mark,
+              const SizedBox(height: 24),
+              headline,
+            ],
+            const SizedBox(height: 8),
+            Text(
+              detail,
+              style: theme.textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+            if (action != null) ...[const SizedBox(height: 16), action!],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 Future<bool> confirm(
