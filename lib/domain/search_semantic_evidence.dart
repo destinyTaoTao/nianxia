@@ -2,6 +2,7 @@ import 'search_answer_evidence.dart';
 import 'search_event_time.dart';
 import 'search_fact_context.dart';
 import 'search_field_evidence.dart';
+import 'search_identity.dart';
 import 'search_payment_evidence.dart';
 import 'search_price_ownership.dart';
 import 'search_quantity_scope.dart';
@@ -15,6 +16,7 @@ typedef SearchEvidenceFilter = bool Function(String body, double? score);
 /// skip source reads altogether for open-ended questions. Literal and explicitly
 /// related searches do not use this filter.
 SearchEvidenceFilter? semanticEvidenceFor(String normalized) {
+  final identity = SearchIdentity.forQuery(normalized);
   final shape = SearchAnswerEvidence.forQuery(normalized);
   final binding = SearchValueBinding.forQuery(normalized);
   final claim = SearchValueClaim.forQuery(normalized);
@@ -41,8 +43,9 @@ SearchEvidenceFilter? semanticEvidenceFor(String normalized) {
       field != null ||
       quantity != null;
   final context = SearchFactContext.forQuery(normalized, asksValue: asksValue);
-  if (!asksValue && context == null) return null;
+  if (!asksValue && context == null && identity == null) return null;
   return (body, score) =>
+      (identity == null || identity.permits(body)) &&
       (score == null || context == null || context.permits(body, score)) &&
       (shape == null || shape.hasValue(body, question: normalized)) &&
       (event == null || event.permits(body)) &&

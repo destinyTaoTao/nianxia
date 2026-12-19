@@ -81,6 +81,25 @@ class SearchFieldEvidence {
         caseSensitive: false,
       ),
     ),
+    (
+      RegExp(
+        r'第几列(?!车)|(?:表[格头单里]?|字段|数据|csv|excel).{0,10}哪一?列(?!车)',
+        caseSensitive: false,
+      ),
+      RegExp(r'(?:[a-zA-Z]{1,3}|[0-9０-９一二三四五六七八九十]{1,5})\s*列|首列|末列|最后列|列名|列号'),
+    ),
+    (
+      RegExp('(?:座位号|座号|座次).{0,6}$_ask|$_ask.{0,3}座位号'),
+      RegExp(
+        '$_n\\s*(?:[a-zA-Z]|排|座|号[座位])|[a-zA-Z]\\s*$_n|'
+        '(?:座位|座号|座次|座席|座椅|票上).{0,4}$_n|'
+        r'无座|站票|站席|靠窗|过道|随便坐|自由入座|没有选座',
+      ),
+    ),
+    (
+      RegExp(r'(?:几|多少)\s*(?:分贝|dB\b)', caseSensitive: false),
+      RegExp('$_n\\s*(?:分贝|db[am]?\\b)', caseSensitive: false),
+    ),
     (RegExp(r'第几排|坐几排'), RegExp('$_n\\s*排|前排|后排|末排|最后一排|不分排|随便坐|自由入座')),
     (
       RegExp(r'几号[柜针桌座岗]|针.{0,6}几号'),

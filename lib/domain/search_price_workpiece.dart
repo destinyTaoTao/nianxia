@@ -1,6 +1,5 @@
+import 'search_identity.dart';
 import 'search_price_attribute.dart';
-
-typedef _ModelIdentity = ({String code, String? variant});
 
 /// Compares identifying details in a work description and a priced clause.
 /// A missing detail alone cannot distinguish two objects.
@@ -8,7 +7,7 @@ class SearchPriceWorkpiece {
   SearchPriceWorkpiece(String description, SearchPriceAttribute? operation)
     : _name = _nameOf(description, operation),
       _description = _normalize(description),
-      _model = _modelsIn(description).singleOrNull,
+      _model = SearchIdentity.modelsIn(description).singleOrNull,
       _color = _only(_colorWord, description),
       _side = _only(_sideWord, description),
       _end = _only(_endWord, description),
@@ -16,27 +15,12 @@ class SearchPriceWorkpiece {
 
   final String _name;
   final String _description;
-  final _ModelIdentity? _model;
+  final SearchModelLabel? _model;
   final String? _color;
   final String? _side;
   final String? _end;
   final String? _floor;
 
-  static final _modelCode = RegExp(
-    r'(?<![a-z0-9-])([a-z]{1,8}[ -]?[0-9]{1,8}|(?<=型号|机型)\s*[0-9]{2,8})'
-    r'(?:[ -]*(pro[ -]*max|pro|plus|max|ultra|mini|lite|air|se|neo|basic|standard|compact|'
-    r'mk[ -]?[234]|iii|ii|iv|[a-z][0-9]{0,2}|[二三四]代|旗舰版|标准版|轻量版|'
-    r'[0-9]{1,4}(?=\s*号)))?(?![a-z0-9-])',
-  );
-  static final _modelSeparation = RegExp(r'[-\s]+');
-  static const _modelVariantAliases = {
-    'mk2': 'ii',
-    'mk3': 'iii',
-    'mk4': 'iv',
-    '二代': 'ii',
-    '三代': 'iii',
-    '四代': 'iv',
-  };
   static final _colorWord = RegExp(
     r'(?:深|浅|淡|米|藏|墨|苔|雪|枣|酒|天|靛|湖|海|鹅|漆|宝|雾|橄榄|姜|亮|哑)([红蓝绿黄白紫黑灰粉橙青褐棕])'
     r'|([红蓝绿黄白紫黑灰粉橙青褐棕银])(?:色|(?=车座|车身|机身|轮子|伞|衣|裙|布|门|包|箱|杯|碟|碗|披肩|机))',
@@ -77,37 +61,11 @@ class SearchPriceWorkpiece {
     return values.length == 1 ? values.single : null;
   }
 
-  static Set<_ModelIdentity> _modelsIn(String text) => {
-    for (final match in _modelCode.allMatches(text.toLowerCase()))
-      (
-        code: match[1]!.replaceAll(_modelSeparation, ''),
-        variant: _normalizedVariant(match[2]),
-      ),
-  };
-
-  static String? _normalizedVariant(String? label) {
-    final text = label?.replaceAll(_modelSeparation, '');
-    return _modelVariantAliases[text] ?? text;
-  }
-
-  static bool _sameModel(_ModelIdentity own, _ModelIdentity other) =>
-      own.code == other.code &&
-      (own.variant == null ||
-          other.variant == null ||
-          own.variant == other.variant);
-
   static String? modelAtStart(String label) =>
-      _modelCode.matchAsPrefix(label.toLowerCase())?[0];
+      SearchIdentity.modelAtStart(label);
 
-  bool conflictsWithOnlyVariantIn(String body) {
-    final requested = _model;
-    if (requested == null || requested.variant == null) return false;
-    final named = _modelsIn(body).singleOrNull;
-    return named != null &&
-        named.code == requested.code &&
-        named.variant != null &&
-        !_sameModel(requested, named);
-  }
+  bool conflictsWithOnlyVariantIn(String body) =>
+      SearchIdentity.conflictingVariants(_model, body);
 
   bool get hasQualifier =>
       _model != null ||
@@ -127,24 +85,25 @@ class SearchPriceWorkpiece {
           : _variantOnReceipt.firstMatch(receipt.toLowerCase())?[1];
       if (variant != null && model.variant != null) {
         final variants = {
-          for (final item in _modelsIn(elsewhere))
+          for (final item in SearchIdentity.modelsIn(elsewhere))
             if (item.code == model.code) item.variant,
         };
-        final billed = _normalizedVariant(variant);
+        final billed = SearchIdentity.normalizedVariant(variant);
         if (variants.contains(billed) && variants.contains(model.variant)) {
           return model.variant == billed;
         }
       }
-      final models = _modelsIn(charged);
+      final models = SearchIdentity.modelsIn(charged);
       if (models.length > 1 &&
-          models.any((item) => _sameModel(model, item)) &&
+          models.any((item) => SearchIdentity.sameModel(model, item)) &&
           _jointOrIncidental.hasMatch(charged)) {
         return true;
       }
       final billed = models.singleOrNull;
       if (billed != null &&
-          !_sameModel(model, billed) &&
-          _modelsIn(elsewhere).any((item) => _sameModel(model, item))) {
+          !SearchIdentity.sameModel(model, billed) &&
+          SearchIdentity.modelsIn(elsewhere)
+              .any((item) => SearchIdentity.sameModel(model, item))) {
         return false;
       }
     }
@@ -224,11 +183,12 @@ class SearchPriceWorkpiece {
     final ownModel = _model;
     final billedModel = billed._model;
     if (ownModel != null && billedModel != null) {
-      return !_sameModel(ownModel, billedModel) &&
+      return !SearchIdentity.sameModel(ownModel, billedModel) &&
           (billedName >= 2 ||
               otherWork.any(
                 (other) =>
-                    other._model != null && _sameModel(ownModel, other._model),
+                    other._model != null &&
+                    SearchIdentity.sameModel(ownModel, other._model),
               ));
     }
     final differentColor =
@@ -247,7 +207,7 @@ class SearchPriceWorkpiece {
   bool matchesNamedWork(SearchPriceWorkpiece other) =>
       _model == null || other._model == null
       ? _sharedName(other) >= 3
-      : _sameModel(_model, other._model);
+      : SearchIdentity.sameModel(_model, other._model);
 
   int receiptMatchStrength(
     String label,
@@ -255,9 +215,9 @@ class SearchPriceWorkpiece {
     required bool modelNumber,
   }) {
     if (modelNumber) {
-      final named = _modelsIn(label).singleOrNull;
+      final named = SearchIdentity.modelsIn(label).singleOrNull;
       if (named != null && _model != null) {
-        return _sameModel(named, _model) ? 12 : 0;
+        return SearchIdentity.sameModel(named, _model) ? 12 : 0;
       }
       final digits = _modelDigits.stringMatch(_model?.code ?? '');
       return digits == label.toLowerCase() ? 12 : 0;
@@ -266,7 +226,9 @@ class SearchPriceWorkpiece {
     final name = named._name.trim();
     if (name.isEmpty) return 0;
     if (named._model != null) {
-      return _model != null && _sameModel(_model, named._model) ? 12 : 0;
+      return _model != null && SearchIdentity.sameModel(_model, named._model)
+          ? 12
+          : 0;
     }
     if (_color != null && named._color != null && _color != named._color ||
         _conflictingSide(named)) {
@@ -320,7 +282,7 @@ class SearchPriceWorkpiece {
 
   int matchStrength(SearchPriceWorkpiece other, {bool allowShortName = false}) {
     if (_model != null && other._model != null) {
-      return _sameModel(_model, other._model) ? 10 : 0;
+      return SearchIdentity.sameModel(_model, other._model) ? 10 : 0;
     }
     if (_color != null && other._color != null && _color != other._color ||
         _conflictingSide(other)) {

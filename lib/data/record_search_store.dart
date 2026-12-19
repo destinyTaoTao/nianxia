@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import '../domain/record.dart';
 import '../domain/search_page.dart';
+import '../domain/search_text.dart';
 import '../domain/semantic_vector.dart';
 import 'derived_store.dart';
 import 'record_repository.dart';
@@ -265,17 +266,7 @@ class RecordSearchStore {
     return dot;
   }
 
-  static int _foldCodePoint(int c) => switch (c) {
-    0x00a0 || 0x2007 || 0x202f || 0x3000 => 0x20,
-    0x2010 || 0x2011 => 0x2d,
-    >= 0xff01 && <= 0xff5e => c - 0xfee0,
-    _ => c,
-  };
-
-  static String _fold(String text) =>
-      String.fromCharCodes(text.runes.map(_foldCodePoint)).toLowerCase();
-
-  static String normalize(String text) => _fold(text).trim();
+  static String normalize(String text) => foldSearchText(text).trim();
 
   /// A literal occurrence of these characters survives case and width folding.
   /// A literal miss must still be checked against the folded body.
@@ -311,7 +302,7 @@ class RecordSearchStore {
   // The pinned Dart case mapping preserves UTF-16 length. Map the offset
   // explicitly if a future runtime expands or contracts individual runes.
   static int keywordOffset(String body, String normalizedQuery) {
-    final folded = _fold(body);
+    final folded = foldSearchText(body);
     return _sourceOffset(body, folded, folded.indexOf(normalizedQuery));
   }
 
@@ -320,7 +311,7 @@ class RecordSearchStore {
     var foldedOffset = 0;
     var sourceOffset = 0;
     for (final rune in body.runes) {
-      foldedOffset += String.fromCharCode(_foldCodePoint(rune))
+      foldedOffset += String.fromCharCode(foldSearchCodePoint(rune))
           .toLowerCase()
           .length;
       if (foldedOffset > match) return sourceOffset;
@@ -460,7 +451,7 @@ class RecordSearchStore {
     String body,
     String normalizedQuery,
   ) {
-    final folded = _fold(body);
+    final folded = foldSearchText(body);
     final exact = folded.indexOf(normalizedQuery);
     return (
       text: exact >= 0
@@ -474,7 +465,7 @@ class RecordSearchStore {
     if (body.length <= 150 || body.runes.skip(150).isEmpty) {
       return snippet(body, -1);
     }
-    final normalized = folded ?? _fold(body);
+    final normalized = folded ?? foldSearchText(body);
     return snippet(
       body,
       _sourceOffset(body, normalized, _clueOffset(normalized, query)),
@@ -578,7 +569,7 @@ class RecordSearchStore {
             continue;
           }
         }
-        final folded = _fold(r.body);
+        final folded = foldSearchText(r.body);
         final offset = _sourceOffset(r.body, folded, folded.indexOf(q));
         final exact = offset >= 0;
         var score = exact ? keywordScore : 0.0;
