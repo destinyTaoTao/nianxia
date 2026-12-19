@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:nianxia/app/backup.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/data/model_store.dart';
 import 'package:nianxia/data/record_repository.dart';
@@ -110,12 +111,27 @@ void main() {
         expect(savedPcm, orderedEquals(inputPcm));
         expect(source.durationMs, inputPcm.length * 1000 ~/ 32000);
         metrics['fixturePcmBytesVerified'] = savedPcm.length;
+        final backups = BackupService(book);
+        final pendingArchive = await backups.export();
         final watch = Stopwatch()..start();
         expect(await book.transcribe(source.id, models), isTrue);
         metrics['fixtureAsrMs'] = watch.elapsedMilliseconds;
         final transcribed = (await book.get(source.id))!;
         expect(transcribed.body, contains('数据库'));
         expect(transcribed.transcript, contains('查询速度'));
+        final repeated = await backups.restore(pendingArchive);
+        expect(
+          (repeated.added, repeated.skipped, repeated.conflicts),
+          (0, 1, 0),
+        );
+        expect((await book.records).single.id, source.id);
+        expect((await book.get(source.id))!.canonical, transcribed.canonical);
+        expect(
+          await readPcmWave(book.audioPath(transcribed)),
+          orderedEquals(inputPcm),
+        );
+        await pendingArchive.delete();
+        metrics['pendingBackupSkippedAfterAsr'] = repeated.skipped;
         final other = await book.saveText('周末准备去公园散步。');
         await book.index(source.id, models);
         await book.index(other.id, models);

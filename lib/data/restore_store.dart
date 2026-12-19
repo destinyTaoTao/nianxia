@@ -101,6 +101,24 @@ class RestoreStore {
     }
   }
 
+  // Mirror the one revision written by RecordRepository.transcript. This
+  // only recognizes completion of a first pending transcription. User edits,
+  // existing transcripts and any other change still require an exact match.
+  static bool _completedPending(Record local, Map<String, dynamic> incoming) {
+    if (local.audio == null ||
+        local.transcription != 'done' ||
+        local.transcript == null ||
+        local.transcript!.trim().isEmpty ||
+        incoming['transcript'] != null ||
+        (incoming['transcription'] != 'pending' &&
+            incoming['transcription'] != 'running') ||
+        local.revision != (incoming['revision'] as int) + 1) {
+      return false;
+    }
+    final body = incoming['body'] as String;
+    return local.body == (body.isEmpty ? local.transcript : body);
+  }
+
   RestoreReport merge(String work) {
     final stage = openIncoming(work);
     try {
@@ -115,6 +133,13 @@ class RestoreStore {
           return false;
         }
         final left = rawJson(local), right = Map<String, dynamic>.of(remote);
+        if (_completedPending(local, remote)) {
+          // Normalize only the comparison copy. The original row, incoming
+          // fingerprint, parent remapping and WAV hash/stamp checks are intact.
+          right['body'] = local.body;
+          right['transcript'] = local.transcript;
+          right['revision'] = local.revision;
+        }
         for (final key in ['id', 'parentId', 'audio', 'transcription']) {
           left.remove(key);
           right.remove(key);

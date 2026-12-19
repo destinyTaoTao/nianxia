@@ -11,7 +11,7 @@ import 'package:nianxia/data/backup_codec.dart'
     show openIncoming, runBackupCodec;
 import 'package:nianxia/data/restore_store.dart';
 
-import 'recording_search_test.dart' show writeWave;
+import 'recording_search_test.dart' show TextTranscriber, writeWave;
 import 'support/media_cleanup_fixture.dart';
 import 'support/storage_probe.dart';
 
@@ -246,6 +246,104 @@ void main() {
     expect((await restore.restore(variant)).skipped, 1);
     expect(await book.records, hasLength(2));
   });
+  Future<Record> voice({String? parent}) async {
+    final draft = await source.beginCapture(parentId: parent);
+    await writeWave(draft.path);
+    return source.finishCapture(draft);
+  }
+
+  Future<void> transcribe(String id, String body) async {
+    expect(
+      await book.transcribe(id, TextTranscriber(Future.value(body))),
+      isTrue,
+    );
+  }
+
+  test('待转写备份在本地识别后重复恢复，音频与追加树不复制，编辑后仍保留冲突版本', () async {
+    final root = await voice();
+    await source.favorite(root.id, true);
+    final child = await source.saveText('文字追加', parentId: root.id);
+    final otherRoot = await source.saveText('另一条');
+    final backup = await BackupService(source).export();
+    final service = BackupService(book);
+    expect((await service.restore(backup)).added, 3);
+    await transcribe(root.id, '保留转写和收藏');
+    final recognized = (await book.get(root.id))!;
+    final next = await service.restore(backup);
+    expect((next.added, next.skipped, next.conflicts), (0, 3, 0));
+    expect((await book.get(root.id))!.canonical, recognized.canonical);
+    expect((await book.get(child.id))!.parentId, root.id);
+    expect((await book.get(otherRoot.id))!.body, '另一条');
+    expect(await Directory('${home.path}/audio').list().length, 1);
+    expect(await book.repository.pendingMediaDeletions(), isEmpty);
+
+    await book.edit(root.id, '手写修订', expectedRevision: recognized.revision);
+    final conflict = await service.restore(backup);
+    expect((conflict.added, conflict.skipped, conflict.conflicts), (2, 1, 1));
+    expect((await book.get(root.id))!.body, '手写修订');
+    final all = await book.records;
+    final copy = all.singleWhere((r) => r.audio != null && r.id != root.id);
+    expect(all.singleWhere((r) => r.parentId == copy.id).body, child.body);
+    await transcribe(copy.id, '这次的转写');
+    final repeated = await service.restore(backup);
+    expect((repeated.added, repeated.skipped, repeated.conflicts), (0, 3, 0));
+    expect(await book.records, hasLength(5));
+    expect(await Directory('${home.path}/audio').list().length, 2);
+  });
+
+  test('运行中的语音追加恢复后完成识别，保留转写前已编辑的正文', () async {
+    final root = await source.saveText('父记录');
+    final child = await voice(parent: root.id);
+    await source.edit(child.id, '先写的正文', expectedRevision: child.revision);
+    await source.repository.transcriptionState(child.id, 'running');
+    final backup = await BackupService(source).export();
+    final service = BackupService(book);
+    await service.restore(backup);
+    await transcribe(child.id, '音频识别结果');
+    await book.close();
+    book = await Notebook.open(home);
+    final repeated = await BackupService(book).restore(backup);
+    expect((repeated.added, repeated.skipped, repeated.conflicts), (0, 2, 0));
+    final stored = (await book.get(child.id))!;
+    expect(stored.parentId, root.id);
+    expect(stored.body, '先写的正文');
+    expect(stored.transcript, '音频识别结果');
+  });
+
+  for (final kind in ['收藏改变', '原音不同', '修订号不同', '已有原文重新转写']) {
+    test('恢复不能把$kind误判成仅完成了一次待处理转写', () async {
+      final root = await voice();
+      if (kind == '已有原文重新转写') {
+        await source.transcribe(root.id, TextTranscriber(Future.value('旧转写')));
+      }
+      final backup = await BackupService(source).export();
+      final service = BackupService(book);
+      await service.restore(backup);
+      await transcribe(root.id, '本地转写');
+      final stored = (await book.get(root.id))!;
+      if (kind == '收藏改变') {
+        await book.favorite(root.id, true);
+      } else if (kind == '原音不同') {
+        final file = File(book.audioPath(stored));
+        final bytes = await file.readAsBytes();
+        bytes[48] = 1;
+        await file.writeAsBytes(bytes, flush: true);
+      } else if (kind == '修订号不同') {
+        await book.edit(root.id, '先修改', expectedRevision: stored.revision);
+        await book.edit(
+          root.id,
+          stored.body,
+          expectedRevision: stored.revision + 1,
+        );
+      }
+      final conflict = await service.restore(backup);
+      expect((conflict.added, conflict.conflicts), (1, 1));
+      expect((await book.get(root.id))!.transcript, '本地转写');
+      expect((await service.restore(backup)).skipped, 1);
+      expect(await book.records, hasLength(2));
+    });
+  }
+
   test('本地音频丢失仍可恢复有效备份，保留旧行并恢复带音频的副本', () async {
     final draft = await source.beginCapture();
     await writeWave(draft.path);
