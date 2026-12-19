@@ -41,6 +41,7 @@ class SearchPriceOwnership {
       r'单价|价格|价钱|报价|标价|收费|工钱|加工费|手工费|工费|售价|费用|租金|押金|运费|手续费|[价费]';
   static final _open = RegExp(
     '多钱|多少钱|怎么卖|怎么算钱|怎么收费|什么价(?:格)?|'
+    '零售价(?:是|为)?多少(?:钱)?|花多少(?!钱|元|块)|'
     '(?:小票|收据|账单)(?:金额)?(?:是|为)?多少|'
     '(?:多少|几)(?:块钱|元|工钱|工费|手工费|加工费|包工包料|费用)|'
     '多少[一每](?:回|次)|'
@@ -80,7 +81,7 @@ class SearchPriceOwnership {
   static final _end = RegExp(
     '(?:那部分|那项|那一项|那一笔|(?:换|加|买)?(?:一|每|整|半)$_unit|(?:每|一)$_measure|'
     r'当时|实际|实付|实收|租金|押金|运费|手续费|人工|工时|折后|打完折|付了|花了|收了|结账|还是|到底|现在|一共|'
-    r'来着|是不是|真的|也|要|就|得|是|为|有|按|收|付|卖|花|我|的|\s)+$',
+    r'来着|是不是|真的|也|要|就|得|是|为|有|按|收|付|卖|我|的|\s)+$',
   );
   static final _hanLabel = RegExp(r'[\u3400-\u9fff]+$');
   static final _genericQuery = RegExp(
@@ -96,6 +97,15 @@ class SearchPriceOwnership {
     '还有|每$_unit|一$_unit|付款|结账|包工|工费|工钱|费用|价格|单价|标价|优惠|开单|另付|报价|价|金额)'
     r'[\u3400-\u9fff]{0,4}$',
   );
+  static final _closing = RegExp(
+    '^(?:(?:共|总共|一共)?(?:收了?|结了?|收我|结单|实付|实收)|'
+    '(?:捞|拿|装|买|切|点)?一$_unit(?:要|是|收)?|'
+    '[㐀-鿿]{0,4}那$_unit的?(?:零售价|价格|售价|单价))'
+    r'$',
+  );
+  static final _selection = RegExp('那(?:一)?$_unit');
+  static final _newPart = RegExp(r'^换(?:了)?新(.)付了?$');
+  static final _smallPayment = RegExp('$_number(?:角|毛)$_number分');
   static final _actor = RegExp(r'^(?:摊主|老板|店员|师傅|柜员|他|她|给了他)');
   static final _purchaseCount = RegExp(
     '^(?:点|买|拿|挑|要|订|装|选|称)(?:了)?$_number$_unit'
@@ -362,6 +372,7 @@ class SearchPriceOwnership {
   static bool _hasUnboundPrice(String clause) =>
       _priceWithoutUnit.hasMatch(clause) ||
       _operationCash.hasMatch(clause) ||
+      _smallPayment.hasMatch(clause) ||
       _bareNumberEnd.hasMatch(clause) && !_quantityEnd.hasMatch(clause);
 
   bool _chargedOtherWorkpiece(
@@ -845,6 +856,38 @@ class SearchPriceOwnership {
         : _OperationPriceEvidence.unclear;
   }
 
+  // Do not give a trial item in a separate sentence the price on the only
+  // settled transaction. Shared prices, corrections and other payments need
+  // the normal multi-clause rules below.
+  bool? _singleCharge(String body, SearchPriceWorkpiece requested) {
+    final amount = _money.allMatches(body).take(2).singleOrNull;
+    if (amount == null ||
+        _sharedOrChanged.hasMatch(body) ||
+        _sharedAmount.hasMatch(body) ||
+        _deniedCharge.hasMatch(body) ||
+        SearchPriceWorkpiece.describesAlias(body)) {
+      return null;
+    }
+    final before = body.substring(0, amount.start);
+    final after = body.substring(amount.end);
+    final start = before.lastIndexOf(_breaks) + 1;
+    final charged = before.substring(start);
+    final rest = '${before.substring(0, start)} $after';
+    if (rest
+        .split(_breaks)
+        .expand((s) => s.split(_clauses))
+        .any(_hasUnboundPrice)) {
+      return null;
+    }
+    final receipt = after
+        .split(_breaks)
+        .expand((s) => s.split(_clauses))
+        .map(_ownerWrittenOnReceipt.firstMatch)
+        .nonNulls
+        .singleOrNull;
+    return requested.matchesTransaction(charged, rest, receipt?[1]);
+  }
+
   bool permits(String body) {
     if (body.length > 16000) return true;
     final operation = _operation;
@@ -860,6 +903,10 @@ class SearchPriceOwnership {
       }
       final namedReceipt = _namedReceiptPermits(body, operation);
       if (namedReceipt != null) return namedReceipt;
+      if (!_workpieceOnly && workpiece.hasQualifier) {
+        final single = _singleCharge(body, workpiece);
+        if (single != null) return single;
+      }
     }
     final subject = _subject;
     if (subject != null && _onlyDifferentSubjects(body, subject)) return false;
@@ -902,19 +949,36 @@ class SearchPriceOwnership {
           if (_hasUnboundPrice(clause)) {
             return true;
           }
+          if (naming > 0 && SearchPriceWorkpiece.describesAlias(clause)) {
+            return true;
+          }
           if (naming > unpricedItem) unpricedItem = naming;
         } else {
           final owner = clause.substring(0, amount.start).trim();
           hasLaborCharge |= _laborQuery && _labor.hasMatch(clause);
           var scope = naming;
+          final replaced = _newPart.firstMatch(owner)?[1];
           if (_pronoun.hasMatch(owner)) {
             final previous = previousClause.isEmpty
                 ? previousSentence
                 : previousClause;
             if (previous.isEmpty) return true;
-            final reference = _namesItem(previous);
+            final reference =
+                _subject != null &&
+                    _subject == _workpiece &&
+                    operation != null &&
+                    SearchPriceSubject.inText(previous).singleOrNull == _subject
+                ? 2
+                : _namesItem(previous);
             if (reference > scope) scope = reference;
           } else if (owner.isEmpty ||
+              _closing.hasMatch(owner) ||
+              replaced != null &&
+                  previousClause.contains(replaced) &&
+                  (workpiece?.matchesNamedWork(
+                        SearchPriceWorkpiece(previousClause, operation),
+                      ) ??
+                      false) ||
               _unlabeled.hasMatch(owner) ||
               _receiptField.hasMatch(owner) ||
               _actor.hasMatch(owner) ||
@@ -929,7 +993,12 @@ class SearchPriceOwnership {
                 _namedChoice.hasMatch(context)) {
               return true;
             }
-            final reference = _namesItem(context);
+            var reference = _namesItem(context);
+            if (owner.isEmpty &&
+                _selection.hasMatch(context) &&
+                _namesItem(previousSentence) > reference) {
+              reference = _namesItem(previousSentence);
+            }
             if (reference > scope) scope = reference;
           }
           if (scope > pricedItem) pricedItem = scope;

@@ -10,18 +10,23 @@ class SearchPriceWorkpiece {
       _description = _normalize(description),
       _model = _modelsIn(description).singleOrNull,
       _color = _only(_colorWord, description),
-      _side = _only(_sideWord, description);
+      _side = _only(_sideWord, description),
+      _end = _only(_endWord, description),
+      _floor = _only(_floorWord, description);
 
   final String _name;
   final String _description;
   final _ModelIdentity? _model;
   final String? _color;
   final String? _side;
+  final String? _end;
+  final String? _floor;
 
   static final _modelCode = RegExp(
     r'(?<![a-z0-9-])([a-z]{1,8}[ -]?[0-9]{1,8}|(?<=型号|机型)\s*[0-9]{2,8})'
     r'(?:[ -]*(pro[ -]*max|pro|plus|max|ultra|mini|lite|air|se|neo|basic|standard|compact|'
-    r'mk[ -]?[234]|iii|ii|iv|[a-z][0-9]{0,2}|[二三四]代|旗舰版|标准版|轻量版))?(?![a-z0-9-])',
+    r'mk[ -]?[234]|iii|ii|iv|[a-z][0-9]{0,2}|[二三四]代|旗舰版|标准版|轻量版|'
+    r'[0-9]{1,4}(?=\s*号)))?(?![a-z0-9-])',
   );
   static final _modelSeparation = RegExp(r'[-\s]+');
   static const _modelVariantAliases = {
@@ -39,6 +44,14 @@ class SearchPriceWorkpiece {
   static final _sideWord = RegExp(
     r'(?<![从往靠移向放搬])([左右][前后]|[左右](?=手边|边|侧|手|耳))',
   );
+  static final _endWord = RegExp(r'([前后])(?=轮|胎|刹|座|门|轴|排座)');
+  static final _floorWord = RegExp(
+    r'(?<![到去上在从搬])([一二三四五六七八九十0-9]{1,3})楼(?!梯|层数)',
+  );
+  static final _jointOrIncidental = RegExp(r'一起|都做|一块儿|备选|顺带试');
+  static final _variantOnReceipt = RegExp(
+    r'^[\s「‘“]*(pro[ -]*max|[a-z]{2,8}[0-9]{0,2}|v[0-9]{1,2})(?![a-z0-9])',
+  );
   static final _introducer = RegExp(
     r'(?:给|替|帮)(?:我|他|她)?|(?<![那这一两每])把(?!手|柄)',
   );
@@ -49,7 +62,7 @@ class SearchPriceWorkpiece {
   );
   static final _hanWord = RegExp(r'[㐀-鿿]{2,}');
   static final _explicitAlias = RegExp(
-    r'又叫|也叫|也称|简称|俗称|别名|同一[个件只台架扇条对]|就是那[个件只台架扇条对]',
+    r'又叫|也叫|也称|简称|俗称|别名|管.{1,18}叫|同一[个件只台架扇条对]|就是那[个件只台架扇条对]',
   );
   static final _partOfObject = RegExp(
     r'^([㐀-鿿]{2,14})的(?:锁胆|锁芯|把手|拉手|扶手|齿轮|轮胎|挂钩|镜片|灯罩|盖子|轴封|油封)',
@@ -94,6 +107,69 @@ class SearchPriceWorkpiece {
         named.code == requested.code &&
         named.variant != null &&
         !_sameModel(requested, named);
+  }
+
+  bool get hasQualifier =>
+      _model != null ||
+      _side != null ||
+      _color != null ||
+      _end != null ||
+      _floor != null;
+
+  // A single charge can distinguish two explicitly labelled items even if the
+  // other item was only tried on, or the work itself is described differently.
+  // Missing qualifiers do not make a conflict.
+  bool? matchesTransaction(String charged, String elsewhere, String? receipt) {
+    final model = _model;
+    if (model != null) {
+      final variant = receipt == null
+          ? null
+          : _variantOnReceipt.firstMatch(receipt.toLowerCase())?[1];
+      if (variant != null && model.variant != null) {
+        final variants = {
+          for (final item in _modelsIn(elsewhere))
+            if (item.code == model.code) item.variant,
+        };
+        final billed = _normalizedVariant(variant);
+        if (variants.contains(billed) && variants.contains(model.variant)) {
+          return model.variant == billed;
+        }
+      }
+      final models = _modelsIn(charged);
+      if (models.length > 1 &&
+          models.any((item) => _sameModel(model, item)) &&
+          _jointOrIncidental.hasMatch(charged)) {
+        return true;
+      }
+      final billed = models.singleOrNull;
+      if (billed != null &&
+          !_sameModel(model, billed) &&
+          _modelsIn(elsewhere).any((item) => _sameModel(model, item))) {
+        return false;
+      }
+    }
+    for (final (requested, pattern) in [
+      (_side, _sideWord),
+      (_color, _colorWord),
+      (_end, _endWord),
+      (_floor, _floorWord),
+    ]) {
+      if (requested == null) continue;
+      final paid = _only(pattern, charged);
+      final other = _only(pattern, elsewhere);
+      if (paid == null || other == null) continue;
+      if (pattern == _floorWord &&
+          (int.tryParse(paid) == null) != (int.tryParse(requested) == null)) {
+        continue;
+      }
+      final side = pattern == _sideWord;
+      if (side
+          ? paid[0] != requested[0] && other[0] == requested[0]
+          : paid != requested && other == requested) {
+        return false;
+      }
+    }
+    return null;
   }
 
   static String _nameOf(String text, SearchPriceAttribute? operation) {
