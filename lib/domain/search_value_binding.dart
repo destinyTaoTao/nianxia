@@ -68,18 +68,6 @@ class SearchValueBinding {
   static final _sharedPrice = RegExp(
     r'同价|相同价格|一样贵|和它|跟它|同一个价|都是|一起算|共计|合计|合起来',
   );
-  static final _explicitDuration = RegExp(
-    '$_number\\s*(?:毫秒|微秒|纳秒|'
-    r'ms\b|us\b|µs\b|ns\b)|半晌',
-    caseSensitive: false,
-  );
-  static final _timingKey = RegExp(
-    '(?:超时|时长|耗时|用时|时延|延迟|间隔|等待|延时|timeout|interval|delay|latency|wait|'
-    r'\b[a-z][a-z0-9_]{0,39}ms\b)'
-    '(?:时间|阈值|设为|设成|设定为|改到|改为|设置为|是|为|约|定在|[=：:_]){0,5}'
-    '\\s*$_number',
-    caseSensitive: false,
-  );
   static final _otherQuantity = RegExp(
     '$_number\\s*(?:回|次|步|条|笔|批|轮|层|人|件|张|根|袋|元|块钱|厘米|毫米|公斤|毫升|%|％|px\\b|[kmg]b\\b)',
     caseSensitive: false,
@@ -157,8 +145,6 @@ class SearchValueBinding {
     if (stem == null) {
       return !_otherQuantity.hasMatch(body) ||
           SearchAnswerEvidence.duration.hasValue(body) ||
-          _explicitDuration.hasMatch(body) ||
-          _timingKey.hasMatch(body) ||
           clauses.any(_bareTail.hasMatch);
     }
     if (_sharedPrice.hasMatch(body)) return true;

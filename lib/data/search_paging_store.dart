@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/record.dart';
 import '../domain/search_answer_evidence.dart';
+import '../domain/search_fact_context.dart';
 import '../domain/search_page.dart';
 import '../domain/search_price_ownership.dart';
 import '../domain/search_value_binding.dart';
@@ -343,30 +344,37 @@ class SearchPagingStore {
       );
 
   Set<String> _withAnswerEvidence(
-    List<String> ids,
-    bool Function(String) permits,
+    Map<String, double?> scores,
+    bool Function(String, double?) permits,
   ) {
-    if (ids.isEmpty) return const {};
+    if (scores.isEmpty) return const {};
+    final ids = scores.keys.toList();
     final rows = source.db.select(
       'SELECT id,body FROM records WHERE id IN (${List.filled(ids.length, '?').join(',')})',
       ids,
     );
     return {
       for (final row in rows)
-        if (permits(row['body'] as String)) row['id'] as String,
+        if (permits(row['body'] as String, scores[row['id']]))
+          row['id'] as String,
     };
   }
 
-  static bool Function(String)? _answerEvidence(String normalized) {
+  static bool Function(String, double?)? _answerEvidence(String normalized) {
     final shape = SearchAnswerEvidence.forQuery(normalized);
     final binding = SearchValueBinding.forQuery(normalized);
     final claim = SearchValueClaim.forQuery(normalized);
     final price = SearchPriceOwnership.forQuery(normalized);
-    if (shape == null && binding == null && claim == null && price == null) {
-      return null;
-    }
-    return (body) =>
-        (shape == null || shape.hasValue(body)) &&
+    final asksValue =
+        shape != null || binding != null || claim != null || price != null;
+    final context = SearchFactContext.forQuery(
+      normalized,
+      asksValue: asksValue,
+    );
+    if (!asksValue && context == null) return null;
+    return (body, score) =>
+        (score == null || context == null || context.permits(body, score)) &&
+        (shape == null || shape.hasValue(body, question: normalized)) &&
         (binding == null || binding.permits(body)) &&
         (claim == null || claim.permits(body)) &&
         (price == null || price.permits(body));
@@ -463,7 +471,9 @@ class SearchPagingStore {
         if (!current()) return SearchPage([], reset: true);
         if (winner != null &&
             (evidence == null ||
-                _withAnswerEvidence([pending.id], evidence).isNotEmpty)) {
+                _withAnswerEvidence({
+                  pending.id: winner.score,
+                }, evidence).isNotEmpty)) {
           _requireScratch();
           _db!.execute(_insertRanksSql(1), [
             state.id,
@@ -542,10 +552,11 @@ class SearchPagingStore {
         if (bindings.length == 2) return;
         try {
           if (evidence != null) {
-            final supporting = _withAnswerEvidence([
+            final supporting = _withAnswerEvidence({
               for (var i = 2; i < bindings.length; i += 3)
-                if (isSemantic(i)) bindings[i] as String,
-            ], evidence);
+                if (isSemantic(i))
+                  bindings[i] as String: -(bindings[i + 1] as double),
+            }, evidence);
             // Work backwards so each remaining row keeps its rank and cursor.
             for (var i = bindings.length - 3; i >= 2; i -= 3) {
               if (isSemantic(i) && !supporting.contains(bindings[i])) {
@@ -627,7 +638,8 @@ class SearchPagingStore {
             nominated != null &&
             updateGeneration == index.sourceUpdateGeneration &&
             (evidence == null ||
-                _withAnswerEvidence([nominated], evidence).isNotEmpty) &&
+                // The alternate encoding determines the score, if confirmed.
+                _withAnswerEvidence({nominated: null}, evidence).isNotEmpty) &&
             source.db
                 .select(
                   'SELECT 1 FROM records LIMIT 1 OFFSET $_confirmationRecordLimit',
