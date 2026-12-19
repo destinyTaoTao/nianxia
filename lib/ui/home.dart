@@ -505,16 +505,21 @@ class _HomePageState extends State<HomePage> {
                                         WrapCrossAlignment.center,
                                     runSpacing: 8,
                                     children: [
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const NoteMark(size: 26),
-                                          const SizedBox(width: 10),
-                                          Text(
-                                            '念下',
-                                            style: theme.textTheme.titleLarge,
-                                          ),
-                                        ],
+                                      Semantics(
+                                        header: true,
+                                        label: '念下，语音灵感本',
+                                        excludeSemantics: true,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const NoteMark(size: 26),
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              '念下',
+                                              style: theme.textTheme.titleLarge,
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                       Wrap(
                                         crossAxisAlignment:

@@ -311,7 +311,7 @@ void main() {
     expect(find.text('01:01.9'), findsOneWidget);
     final semantics = tester.ensureSemantics();
     try {
-      expect(find.bySemanticsLabel('录音时长 01:01'), findsOneWidget);
+      expect(find.bySemanticsLabel('录音时长 1 分 1 秒'), findsOneWidget);
     } finally {
       semantics.dispose();
     }
@@ -323,6 +323,7 @@ void main() {
     expect(find.text('01:01'), findsOneWidget);
     await show(120000);
     expect(find.text('02:00.0'), findsOneWidget);
+    expect(find.bySemanticsLabel('录音时长 2 分钟'), findsOneWidget);
   });
 
   test('body and helper token contrast reaches 4.5 in both themes', () {

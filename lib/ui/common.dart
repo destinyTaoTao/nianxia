@@ -41,6 +41,15 @@ String durationText(int ms) {
   return '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
 }
 
+// A colon can be spoken as a time of day. Give assistive technology an
+// elapsed duration and leave the visible fixed-width clock unchanged.
+String spokenDuration(int milliseconds) {
+  final seconds = milliseconds ~/ 1000;
+  if (seconds < 60) return '$seconds 秒';
+  final minutes = seconds ~/ 60, rest = seconds % 60;
+  return rest == 0 ? '$minutes 分钟' : '$minutes 分 $rest 秒';
+}
+
 /// One quiet, accessible deadline warning for both recording owners and all
 /// entry gestures. It never claims that a pending save has completed.
 class CaptureLimitHint extends StatelessWidget {

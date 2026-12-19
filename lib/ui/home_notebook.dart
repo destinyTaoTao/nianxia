@@ -29,22 +29,26 @@ class NotebookDayHeading extends StatelessWidget {
         .difference(DateTime.utc(day.year, day.month, day.day))
         .inDays;
     final year = day.year == now.year ? '' : '${day.year}年';
-    return Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 10),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 10,
-        children: [
-          Text(
-            '$year${day.month}月${day.day}日',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          if (difference == 0 || difference == 1)
+    return Semantics(
+      container: true,
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 10),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          children: [
             Text(
-              difference == 0 ? '今天' : '昨天',
-              style: Theme.of(context).textTheme.bodySmall,
+              '$year${day.month}月${day.day}日',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-        ],
+            if (difference == 0 || difference == 1)
+              Text(
+                difference == 0 ? '今天' : '昨天',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -91,61 +95,65 @@ class NotebookEntry extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            InkWell(
-              onTap: onOpen,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (!stacked)
-                    SizedBox(
-                      width: indent,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 3, right: 9),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: clock,
+            Semantics(
+              container: true,
+              button: true,
+              child: InkWell(
+                onTap: onOpen,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!stacked)
+                      SizedBox(
+                        width: indent,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 3, right: 9),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: clock,
+                          ),
                         ),
                       ),
-                    ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (stacked) clock,
-                        Text(
-                          title,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        if (remainder.isNotEmpty)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (stacked) clock,
                           Text(
-                            remainder,
+                            title,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontSize: 16,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                            style: theme.textTheme.titleMedium,
                           ),
-                      ],
+                          if (remainder.isNotEmpty)
+                            Text(
+                              remainder,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontSize: 16,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: '${record.favorite ? '取消收藏' : '收藏'}：$bookmark',
-                    onPressed: onFavorite,
-                    icon: Icon(
-                      record.favorite
-                          ? Icons.bookmark_rounded
-                          : Icons.bookmark_border_rounded,
-                      color: record.favorite
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                      size: 20,
+                    IconButton(
+                      tooltip: '${record.favorite ? '取消收藏' : '收藏'}：$bookmark',
+                      onPressed: onFavorite,
+                      icon: Icon(
+                        record.favorite
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        color: record.favorite
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurfaceVariant,
+                        size: 20,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             if (record.audio != null ||

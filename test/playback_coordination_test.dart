@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
@@ -250,6 +251,95 @@ void main() {
     await file.truncate(44 + bytes);
     await file.close();
     return book.finishCapture(draft);
+  });
+
+  checkPlayback('读屏启动回听后焦点仍在同一个播放键，可以直接暂停', (tester) async {
+    final long = await longClip(tester);
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(NianxiaApp(book: book));
+      await pumpStorageAndSettle(tester);
+      final chip = find.byKey(ValueKey('timeline-play-${long.id}'));
+      final entry = tester.getSemantics(chip);
+      final id = entry.id;
+      expect(entry.label, '回听这条录音，42 秒');
+      expect(find.bySemanticsLabel('念下，语音灵感本'), findsOneWidget);
+      expect(find.bySemanticsLabel('念下'), findsNothing);
+      final day = find.semantics.byLabel(RegExp(r'\d+月\d+日')).evaluate().first;
+      expect(day.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+      expect(entry.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      entry.owner!.performAction(id, SemanticsAction.tap);
+      await until(tester, () => output.playing);
+      final pause = tester.getSemantics(find.byTooltip('暂停原音频'));
+      expect(pause.id, id);
+      expect(pause.label, '暂停原音频');
+      pause.owner!.performAction(id, SemanticsAction.tap);
+      await until(tester, () => !output.playing);
+      final play = tester.getSemantics(find.byTooltip('播放原音频'));
+      expect(play.id, id);
+      expect(play.label, '播放原音频');
+      final title = tester.getSemantics(find.text(long.title).first);
+      expect(title.label, isNot(contains('原始音频')));
+      final recordLink = find
+          .ancestor(
+            of: find.text(long.title).first,
+            matching: find.byType(InkWell),
+          )
+          .first;
+      expect(title.rect.height, tester.getSize(recordLink).height);
+      expect(title.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      final slider = find.semantics.byLabel('回放位置').evaluate().single;
+      expect(slider.value, '0 秒，共 42 秒');
+      expect(
+        slider.getSemanticsData().hasAction(SemanticsAction.increase),
+        isTrue,
+      );
+      slider.owner!.performAction(slider.id, SemanticsAction.increase);
+      await until(tester, () => output.position > Duration.zero);
+      expect(output.playing, isFalse);
+      expect(output.starts, 1);
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  checkPlayback('读屏主动收起回放才将焦点交回该条录音，普通切换不抢焦点', (tester) async {
+    final long = await longClip(tester);
+    final chip = find.byKey(ValueKey('timeline-play-${long.id}'));
+    final focus = <int>[];
+    final semantics = tester.ensureSemantics();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockDecodedMessageHandler<dynamic>(
+      SystemChannels.accessibility,
+      (dynamic message) async {
+        if (message is Map && message['type'] == 'focus') {
+          focus.add(message['nodeId'] as int);
+        }
+        return null;
+      },
+    );
+    try {
+      await tester.pumpWidget(NianxiaApp(book: book));
+      await pumpStorageAndSettle(tester);
+      focus.clear();
+      await tester.tap(chip);
+      await until(tester, () => output.playing);
+      await tester.tap(find.byTooltip('收起回放'));
+      await until(tester, () => !output.playing);
+      expect(focus, isEmpty);
+      await tester.tap(chip);
+      await until(tester, () => output.playing);
+      final collapse = tester.getSemantics(find.byTooltip('收起回放'));
+      collapse.owner!.performAction(collapse.id, SemanticsAction.tap);
+      await until(tester, () => !output.playing);
+      expect(focus, [tester.getSemantics(chip).id]);
+    } finally {
+      messenger.setMockDecodedMessageHandler<dynamic>(
+        SystemChannels.accessibility,
+        null,
+      );
+      semantics.dispose();
+    }
   });
 
   checkPlayback('在时间线展开回听，暂停时前后跳转不越界，切换和收起会停下', (tester) async {

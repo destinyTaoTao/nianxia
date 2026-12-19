@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../app/notebook.dart';
 import '../platform/playback_coordinator.dart';
@@ -29,6 +30,7 @@ class AudioPlayback extends StatefulWidget {
 
 class _AudioPlaybackState extends State<AudioPlayback> {
   final owner = Object();
+  late final _inlineKey = GlobalObjectKey(owner);
   late PlaybackCoordinator playback;
   bool expanded = false, blocked = false;
   int? cue;
@@ -130,6 +132,41 @@ class _AudioPlaybackState extends State<AudioPlayback> {
     );
   }
 
+  // Only the user's explicit accessibility action replaces its own focused
+  // button. Stopping for navigation, capture or another row must not refocus.
+  void _collapseFromSemantics() {
+    final row = widget.inlineId;
+    stop();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          expanded ||
+          widget.inlineId != row ||
+          !(ModalRoute.of(context)?.isCurrent ?? true)) {
+        return;
+      }
+      _inlineKey.currentContext?.findRenderObject()?.sendSemanticsEvent(
+        const FocusSemanticEvent(),
+      );
+    });
+  }
+
+  // Keep one semantic node as the duration chip moves into the transport.
+  // Replacing it sends TalkBack back to the top of the timeline.
+  Widget _inlineControl({
+    required String label,
+    required bool enabled,
+    required Widget child,
+  }) => Semantics(
+    key: _inlineKey,
+    container: true,
+    button: true,
+    enabled: enabled,
+    label: label,
+    onTap: enabled ? toggle : null,
+    excludeSemantics: true,
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final current = playback.owns(owner);
@@ -137,21 +174,25 @@ class _AudioPlaybackState extends State<AudioPlayback> {
     final colors = theme.colorScheme;
     final inline = widget.inlineId != null;
     if (inline && !current) {
-      return Tooltip(
-        message: '回听这条录音',
-        child: TextButton.icon(
-          key: ValueKey('timeline-play-${widget.inlineId}'),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(48, 36),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            backgroundColor: colors.surfaceContainerHighest,
-          ),
-          onPressed: playback.blocked ? null : toggle,
-          icon: const Icon(Icons.play_arrow_rounded, size: 21),
-          label: Text(
-            durationText(widget.duration),
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
+      return _inlineControl(
+        label: '回听这条录音，${spokenDuration(widget.duration)}',
+        enabled: !playback.blocked,
+        child: Tooltip(
+          message: '回听这条录音',
+          child: TextButton.icon(
+            key: ValueKey('timeline-play-${widget.inlineId}'),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              backgroundColor: colors.surfaceContainerHighest,
+            ),
+            onPressed: playback.blocked ? null : toggle,
+            icon: const Icon(Icons.play_arrow_rounded, size: 21),
+            label: Text(
+              durationText(widget.duration),
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),
@@ -173,6 +214,17 @@ class _AudioPlaybackState extends State<AudioPlayback> {
       }
     }
 
+    final playLabel = playing ? '暂停原音频' : '播放原音频';
+    final playButton = IconButton.filled(
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      onPressed: enabled ? toggle : null,
+      tooltip: playLabel,
+      icon: Icon(
+        playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+        size: 30,
+        color: enabled ? colors.onPrimary : null,
+      ),
+    );
     return PopScope(
       canPop: !inline,
       onPopInvokedWithResult: (didPop, _) {
@@ -213,10 +265,17 @@ class _AudioPlaybackState extends State<AudioPlayback> {
                       : null,
                 ),
                 if (inline)
-                  IconButton(
-                    tooltip: '收起回放',
-                    onPressed: stop,
-                    icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: '收起回放',
+                    excludeSemantics: true,
+                    onTap: _collapseFromSemantics,
+                    child: IconButton(
+                      tooltip: '收起回放',
+                      onPressed: stop,
+                      icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                    ),
                   ),
               ],
             ),
@@ -238,19 +297,14 @@ class _AudioPlaybackState extends State<AudioPlayback> {
                   forward: false,
                   onPressed: enabled ? () => move(position - 15000) : null,
                 ),
-                IconButton.filled(
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  onPressed: enabled ? toggle : null,
-                  tooltip: playing ? '暂停原音频' : '播放原音频',
-                  icon: Icon(
-                    playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: 30,
-                    color: enabled ? colors.onPrimary : null,
-                  ),
-                ),
+                if (inline)
+                  _inlineControl(
+                    label: playLabel,
+                    enabled: enabled,
+                    child: playButton,
+                  )
+                else
+                  playButton,
                 _SkipButton(
                   forward: true,
                   onPressed: enabled ? () => move(position + 15000) : null,
@@ -417,37 +471,36 @@ class _WaveSliderState extends State<_WaveSlider> {
                         ),
                       ),
                     ),
-                  Semantics(
-                    label: '回放位置',
-                    child: SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        trackHeight: peaks == null ? 3 : 0,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 5,
-                        ),
-                        thumbColor: colors.primary,
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      showValueIndicator: ShowValueIndicator.never,
+                      trackHeight: peaks == null ? 3 : 0,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 5,
                       ),
-                      child: Slider(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        semanticFormatterCallback: (v) =>
-                            '${durationText(v.round())}，共 ${durationText(widget.duration)}',
-                        value: value,
-                        max: widget.duration.toDouble(),
-                        onChangeStart: (v) => setState(() => drag = v),
-                        onChanged: widget.onChanged == null
-                            ? null
-                            : (v) {
-                                if (drag != null) {
-                                  setState(() => drag = v);
-                                } else {
-                                  widget.onChanged!(v.round());
-                                }
-                              },
-                        onChangeEnd: (v) {
-                          setState(() => drag = null);
-                          widget.onChanged?.call(v.round());
-                        },
-                      ),
+                      thumbColor: colors.primary,
+                    ),
+                    child: Slider(
+                      label: '回放位置',
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      semanticFormatterCallback: (v) =>
+                          '${spokenDuration(v.round())}，共 ${spokenDuration(widget.duration)}',
+                      value: value,
+                      max: widget.duration.toDouble(),
+                      onChangeStart: (v) => setState(() => drag = v),
+                      onChanged: widget.onChanged == null
+                          ? null
+                          : (v) {
+                              if (drag != null) {
+                                setState(() => drag = v);
+                              } else {
+                                widget.onChanged!(v.round());
+                              }
+                            },
+                      onChangeEnd: (v) {
+                        setState(() => drag = null);
+                        widget.onChanged?.call(v.round());
+                      },
                     ),
                   ),
                 ],
@@ -455,13 +508,15 @@ class _WaveSliderState extends State<_WaveSlider> {
             );
           },
         ),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 6,
-          children: [
-            Text(durationText(value.round()), style: timeStyle),
-            Text(durationText(widget.duration), style: timeStyle),
-          ],
+        ExcludeSemantics(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 6,
+            children: [
+              Text(durationText(value.round()), style: timeStyle),
+              Text(durationText(widget.duration), style: timeStyle),
+            ],
+          ),
         ),
       ],
     );

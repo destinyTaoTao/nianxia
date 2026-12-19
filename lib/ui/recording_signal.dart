@@ -58,7 +58,7 @@ class RecordingClock extends StatelessWidget {
     final theme = Theme.of(context);
     final whole = durationText(elapsedMs);
     return Semantics(
-      label: '录音时长 $whole',
+      label: '录音时长 ${spokenDuration(elapsedMs)}',
       excludeSemantics: true,
       child: FittedBox(
         fit: BoxFit.scaleDown,
