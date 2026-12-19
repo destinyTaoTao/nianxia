@@ -258,6 +258,12 @@ Android 采用已通过配置阶段的 Gradle **8.14.3** / AGP **8.13.1** / Kotl
 
 `python3 tool/android_delivery.py unsigned` 输出正式包名的未签名 APK，供检查和外部签名。`python3 tool/android_delivery.py store` 仅在受保护的签名环境中运行。设置 `NIANXIA_ANDROID_KEYSTORE` 为仓库外的绝对路径，通过环境注入 `NIANXIA_ANDROID_STORE_PASSWORD`、`NIANXIA_ANDROID_KEY_ALIAS`、`NIANXIA_ANDROID_KEY_PASSWORD` 和预期签名证书指纹 `NIANXIA_ANDROID_CERT_SHA256`。签名缺失、指纹不符或使用 Android Debug 证书会中止。不要将密钥或密码写入工程。
 
+需要 App Bundle 时，在 `unsigned` 或 `store` 后加 `--bundle`。例如 `python3 tool/android_delivery.py unsigned --bundle` 同时构建未签名 APK 与 AAB。执行 `python3 tool/android_delivery.py store --bundle` 时，使用对应发布渠道的上传证书。体验模式只输出 APK。
+
+脚本从本工程 Gradle 插件的类路径运行 [bundletool](https://developer.android.com/tools/bundletool)，无需另装命令。校验包名、版本、权限、备份配置、16 KiB 页对齐和模型清单。签名模式会用 [JDK JarFile](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/jar/JarFile.html) 逐项读取 AAB，要求每个有效载荷都由同一指定证书签名。两个文件通过检查后才写入交付路径。脚本不上传产物。
+
+脚本用临时目录构建，复制当前 Android 普通入口所需源码和锁文件，排除测试入口、本机 SDK 配置与已有构建产物。交付文件写在原工程的构建输出目录。Flutter 的插件注册文件路径可能出现在 AOT 快照中，交付前会检查原生库和符号中是否残留用户主目录。签名密钥仍须位于原仓库之外。
+
 脚本要求 Android SDK Build Tools 36.0.0，会核对 APK 里的包名、权限、自动备份排除、证书、模型声明和 16 KiB 对齐，完成后写入 `build/delivery/` 并打印 SHA-256。失败时请勿使用以前留下的构建产物。应用不声明实验录音服务或前台服务权限，验证包按原门禁保留。需 AAB 时，可单独执行 `NIANXIA_ANDROID_DELIVERY=unsigned flutter build appbundle --release --target-platform android-arm64`，在签名环境将 `unsigned` 改为 `store`。AAB 需另行验证。以上命令均不安装或上传。
 
 直接执行未指定交付模式的 `flutter build apk --release` 仍沿用历史本地检查配置，正式包名配 debug 签名，切勿安装到存在正式资料的设备或用于发布。

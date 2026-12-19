@@ -1,0 +1,45 @@
+// Loaded only by android_delivery.py --bundle, never by an app build.
+import java.security.MessageDigest
+import java.util.jar.JarFile
+
+settingsEvaluated { settings ->
+    if (settings.gradle.parent != null) return
+    // The settings plugins block resolves AGP, including its matching bundletool.
+    def tools = settings.buildscript.configurations.classpath
+    settings.gradle.rootProject { root ->
+        root.tasks.register('verifyDeliveryBundle') {
+            doLast {
+                def bundle = new File(System.getenv('NIANXIA_CHECK_BUNDLE'))
+                def expected = System.getenv('NIANXIA_CHECK_CERT')
+                if (expected != 'unsigned' && !(expected ==~ /[a-f0-9]{64}/)) {
+                    throw new GradleException('Missing upload certificate fingerprint')
+                }
+                new JarFile(bundle, true).withCloseable { jar ->
+                    jar.entries().each { entry ->
+                        if (entry.isDirectory()) return
+                        if (entry.name ==~ /(?i)META-INF\/(MANIFEST\.MF|[^\/]+\.(SF|RSA|DSA|EC))/) {
+                            if (expected == 'unsigned') throw new GradleException('Signed inspection bundle')
+                            return
+                        }
+                        // JarFile verifies the signature only after the entry is read to EOF.
+                        jar.getInputStream(entry).withCloseable { stream ->
+                            stream.transferTo(OutputStream.nullOutputStream())
+                        }
+                        def signers = entry.codeSigners
+                        if (expected == 'unsigned') {
+                            if (signers) throw new GradleException('Signed inspection bundle entry')
+                            return
+                        }
+                        if (signers?.length != 1) throw new GradleException('Missing or multiple bundle signers')
+                        def leaf = signers[0].signerCertPath.certificates[0]
+                        def digest = MessageDigest.getInstance('SHA-256').digest(leaf.encoded).encodeHex().toString()
+                        if (digest != expected || leaf.subjectX500Principal.name.contains('CN=Android Debug')) {
+                            throw new GradleException('Unexpected bundle signing identity')
+                        }
+                    }
+                }
+                println "NIANXIA_BUNDLETOOL=${tools.asPath}"
+            }
+        }
+    }
+}

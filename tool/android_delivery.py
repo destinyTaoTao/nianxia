@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Build and check ordinary ARM64 APKs. Never install, upload or log credentials."""
+"""Build and check ordinary ARM64 APKs and optional App Bundles. Never install, upload or log credentials."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -9,6 +10,8 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
+import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +91,138 @@ def check_backup(xml, scopes):
                 and all(item.get('path') == '.' for item in entries), 'Incomplete backup exclusions')
 
 
+def check_build_paths(data):
+    # Flutter can embed the absolute Dart plugin registrant URI in the AOT snapshot.
+    require(not re.search(rb'file:///(?:[A-Za-z]:/)?(?:Users|home)/', data, re.I) and
+            Path.home().as_posix().encode() + b'/' not in data and
+            Path.home().as_uri().encode() + b'/' not in data,
+            'A native artifact contains a developer home path')
+
+
+def check_keystore(path):
+    # Also check the original project before Gradle sees the disposable copy.
+    require(path.is_absolute() and path.is_file() and not path.resolve().is_relative_to(ROOT.resolve()),
+            'Store signing requires a keystore outside the repository')
+
+
+def copy_sources(destination):
+    # Include current product inputs, never a previous build, a local SDK
+    # configuration, an integration entry point or private project notes.
+    for name in ('.metadata', 'pubspec.yaml', 'pubspec.lock', 'android/app/build.gradle',
+                 'android/build.gradle.kts', 'android/settings.gradle.kts', 'android/gradle.properties',
+                 'android/gradle/wrapper/gradle-wrapper.properties', 'android/runtime-packaging.gradle'):
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, target)
+    for name in ('assets', 'lib', 'android/app/src/main', 'android/app/src/release'):
+        shutil.copytree(ROOT / name, destination / name, ignore=shutil.ignore_patterns(
+            '.*', 'GeneratedPluginRegistrant.java', '*.jks', '*.p12', '*.pem', '*.keystore'))
+
+
+def check_payload(archive, prefix):
+    names = archive.namelist()
+    require(len(names) == len(set(names)), 'Duplicate application entries')
+    check_files(names)
+    lib = prefix + 'lib/arm64-v8a/'
+    libraries = [name for name in names if name.endswith('.so')]
+    require(all(name.startswith(lib) for name in libraries) and
+            all(libraries.count(lib + n) == 1 for n in ('libapp.so', 'libflutter.so',
+                'libonnxruntime.so', 'libsherpa-onnx-c-api.so', 'libsqlite3.so')),
+            'Missing or unexpected native libraries')
+    for name in libraries:
+        with archive.open(name) as stream:
+            check_library(stream)
+        check_build_paths(archive.read(name))
+    for name in names:
+        if name.endswith('.so.sym'):
+            check_build_paths(archive.read(name))
+    for resource in ['models.json', 'licenses/BGE-LICENSE.txt', 'licenses/FunASR-MODEL-LICENSE.txt']:
+        require(archive.read(prefix + 'assets/flutter_assets/assets/' + resource) ==
+                (ROOT / 'assets' / resource).read_bytes(), 'Model metadata or license mismatch')
+
+
+def outputs(mode, bundle):
+    require(mode in MODES and (not bundle or mode != 'trial'),
+            'App Bundles require unsigned or store delivery')
+    return ('apk', 'appbundle') if bundle else ('apk',)
+
+
+def apk_version(badging):
+    version = re.search(r"versionCode='([0-9]+)' versionName='([^']+)'", badging)
+    require(version, 'Missing APK version')
+    return version.groups()
+
+
+def expected_permissions(application):
+    return {'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE',
+            'android.permission.RECORD_AUDIO', application + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
+
+
+def check_bundle_manifest(manifest, version):
+    ns = '{http://schemas.android.com/apk/res/android}'
+    root = ET.fromstring(manifest)
+    app = root.find('application')
+    sdk = root.find('uses-sdk')
+    package, label = identity('store')
+    require(root.get('package') == package and app is not None and app.get(ns + 'label') == label and
+            all(app.get(ns + flag, 'false') == 'false' for flag in ('debuggable', 'testOnly')),
+            'Unexpected bundle identity or test application')
+    require((root.get(ns + 'versionCode'), root.get(ns + 'versionName')) == version,
+            'APK and bundle versions differ')
+    require(sdk is not None and sdk.get(ns + 'minSdkVersion') == '24' and
+            sdk.get(ns + 'targetSdkVersion') == '36', 'Unexpected bundle SDK range')
+    permissions = {child.get(ns + 'name') for child in root if child.tag.startswith('uses-permission')}
+    require(permissions == expected_permissions(package), 'Unexpected bundle permissions')
+    require('ValidationResultProvider' not in manifest and '.capture.CaptureService' not in manifest,
+            'Isolated component in bundle')
+    require(app.get(ns + 'allowBackup') == app.get(ns + 'usesCleartextTraffic') == 'false' and
+            app.get(ns + 'fullBackupContent') == '@xml/backup_rules' and
+            app.get(ns + 'dataExtractionRules') == '@xml/data_extraction_rules',
+            'Missing bundle privacy settings')
+
+
+def check_bundle_layout(config, names):
+    native = config.get('optimizations', {}).get('uncompressNativeLibraries', {})
+    require(native.get('enabled') is True and native.get('alignment') == 'PAGE_ALIGNMENT_16K',
+            'Bundle must request 16 KiB native library alignment')
+    require(len(names) == len(set(names)) and
+            [n for n in names if n.endswith('/manifest/AndroidManifest.xml')] ==
+            ['base/manifest/AndroidManifest.xml'] and
+            {'base/res/xml/backup_rules.xml', 'base/res/xml/data_extraction_rules.xml'} <= set(names),
+            'Unexpected modules, duplicate entries or missing backup rules')
+
+
+def verify_bundle(source, bundle, mode, version):
+    require(mode in ('unsigned', 'store'), 'Unexpected bundle mode')
+    expected = ('unsigned' if mode == 'unsigned' else
+                os.environ.get('NIANXIA_ANDROID_CERT_SHA256', '').replace(':', '').lower())
+    if mode == 'store':
+        require(re.fullmatch('[0-9a-f]{64}', expected), 'Missing upload certificate fingerprint')
+    # The verification subprocesses do not need access to the signing key.
+    env = {k: v for k, v in os.environ.items() if not k.startswith('NIANXIA_ANDROID_')}
+    android = source / 'android'
+    wrapper = 'gradlew.bat' if os.name == 'nt' else 'gradlew'
+    result = subprocess.run([android / wrapper, '--offline', '--no-configuration-cache',
+                             '-q', '-I', ROOT / 'tool/check_android_bundle.gradle',
+                             'verifyDeliveryBundle'], cwd=android, text=True, stdout=subprocess.PIPE,
+                            env=dict(env, NIANXIA_CHECK_BUNDLE=str(bundle), NIANXIA_CHECK_CERT=expected))
+    paths = re.findall(r'^NIANXIA_BUNDLETOOL=(.+)$', result.stdout, re.M)
+    require(result.returncode == 0 and len(paths) == 1, 'Bundle signature or Gradle check failed')
+
+    def run_tool(*command):
+        result = subprocess.run(['java', '-cp', paths[0], 'com.android.tools.build.bundletool.BundleToolMain',
+                                 *command, '--bundle', bundle], text=True, stdout=subprocess.PIPE, env=env)
+        require(result.returncode == 0, f'Bundletool {" ".join(command)} failed')
+        return result.stdout
+
+    run_tool('validate')
+    check_bundle_manifest(run_tool('dump', 'manifest', '--module', 'base'), version)
+    config = json.loads(run_tool('dump', 'config'))
+    with zipfile.ZipFile(bundle) as archive:
+        check_bundle_layout(config, archive.namelist())
+        check_payload(archive, 'base/')
+
+
 def verify(apk, mode, tools):
     application, label = identity(mode)
 
@@ -102,9 +237,7 @@ def verify(apk, mode, tools):
     require("sdkVersion:'24'" in badging and "targetSdkVersion:'36'" in badging,
             'Unexpected Android SDK range')
     permissions = set(re.findall(r"^uses-permission(?:-sdk-\d+)?: name='([^']+)'", badging, re.M))
-    require(permissions == {'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE',
-                            'android.permission.RECORD_AUDIO',
-                            application + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'},
+    require(permissions == expected_permissions(application),
             'Unexpected permission set')
     require('ValidationResultProvider' not in manifest and '.capture.CaptureService' not in manifest,
             'Isolated component in ordinary application')
@@ -121,20 +254,7 @@ def verify(apk, mode, tools):
         require(item, f'Cannot resolve {attribute}')
         check_backup(dump('xmltree', item.group(1)), scopes)
     with zipfile.ZipFile(apk) as archive:
-        names = archive.namelist()
-        check_files(names)
-        lib = 'lib/arm64-v8a/'
-        libraries = [name for name in names if name.endswith('.so')]
-        require(all(name.startswith(lib) for name in libraries) and
-                all(libraries.count(lib + n) == 1 for n in ('libapp.so', 'libflutter.so',
-                    'libonnxruntime.so', 'libsherpa-onnx-c-api.so', 'libsqlite3.so')),
-                'Missing or unexpected native libraries')
-        for name in libraries:
-            with archive.open(name) as stream:
-                check_library(stream)
-        for resource in ['models.json', 'licenses/BGE-LICENSE.txt', 'licenses/FunASR-MODEL-LICENSE.txt']:
-            require(archive.read('assets/flutter_assets/assets/' + resource) ==
-                    (ROOT / 'assets' / resource).read_bytes(), 'Model metadata or license mismatch')
+        check_payload(archive, '')
     subprocess.run([tools / 'zipalign', '-c', '-P', '16', '4', apk], check=True)
     signature = subprocess.run([tools / 'apksigner', 'verify', '--verbose', '--print-certs', apk],
                                capture_output=True, text=True)
@@ -150,27 +270,65 @@ def verify(apk, mode, tools):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=MODES)
+    parser.add_argument('--bundle', action='store_true',
+                        help='Also build and verify the App Bundle for unsigned or store delivery')
     args = parser.parse_args()
+    kinds = outputs(args.mode, args.bundle)
     sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT')
     require(sdk, 'Set ANDROID_HOME or ANDROID_SDK_ROOT')
     tools = Path(sdk) / 'build-tools' / '36.0.0'
     require(all((tools / t).is_file() for t in ('aapt', 'apksigner', 'zipalign')),
             'Android SDK Build Tools 36.0.0 required')
-    subprocess.run(['flutter', 'build', 'apk', '--release', '--target-platform', 'android-arm64',
-                    '--target', 'lib/main.dart'], cwd=ROOT, check=True,
-                   env=dict(os.environ, NIANXIA_ANDROID_DELIVERY=args.mode))
-    apk = ROOT / 'build/app/outputs/flutter-apk/app-release.apk'
-    app = verify(apk, args.mode, tools)
-    destination = ROOT / 'build/delivery' / f'nianxia-arm64-{args.mode}.apk'
-    destination.parent.mkdir(exist_ok=True)
-    shutil.copyfile(apk, destination)
-    digest = hashlib.sha256(destination.read_bytes()).hexdigest()
-    print(f'{app}  {destination.relative_to(ROOT)}  SHA-256 {digest}')
+    if args.mode == 'store':
+        check_keystore(Path(os.environ.get('NIANXIA_ANDROID_KEYSTORE', '')))
+    # A release must not carry the username or private workspace path. Let
+    # Flutter generate the registrant in an anonymous, per-build directory.
+    with tempfile.TemporaryDirectory(prefix='nianxia-build-', dir='/tmp' if os.name == 'posix' else None) as tmp:
+        project = Path(tmp).resolve()
+        copy_sources(project)
+        subprocess.run(['flutter', 'pub', 'get', '--enforce-lockfile'], cwd=project, check=True,
+                       env={k: v for k, v in os.environ.items() if not k.startswith('NIANXIA_ANDROID_')})
+        build_outputs(project, kinds, args.mode, tools)
+
+
+def build_outputs(project, kinds, mode, tools):
+    # Verify private copies before publishing either file. A second Flutter
+    # invocation can reuse or replace the outputs of the first build.
+    delivery = ROOT / 'build/delivery'
+    delivery.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=delivery) as tmp:
+        staged = []
+        for kind in kinds:
+            # Flutter's release build regenerates the platform registrant without
+            # dev plugins. A generic pub get alone still registers integration_test.
+            subprocess.run(['flutter', 'build', kind, '--release', '--target-platform', 'android-arm64',
+                            '--target', 'lib/main.dart'], cwd=project, check=True,
+                           env=dict(os.environ, NIANXIA_ANDROID_DELIVERY=mode))
+            require((project / 'pubspec.lock').read_bytes() == (ROOT / 'pubspec.lock').read_bytes(),
+                    'Delivery dependency lock changed')
+            relative = ('flutter-apk/app-release.apk' if kind == 'apk'
+                        else 'bundle/release/app-release.aab')
+            source = project / 'build/app/outputs' / relative
+            artifact = Path(tmp) / f'nianxia-arm64-{mode}{source.suffix}'
+            shutil.copyfile(source, artifact)
+            if kind == 'apk':
+                verify(artifact, mode, tools)
+                if 'appbundle' in kinds:
+                    version = apk_version(subprocess.check_output(
+                        [tools / 'aapt', 'dump', 'badging', artifact], text=True))
+            else:
+                verify_bundle(project, artifact, mode, version)
+            staged.append(artifact)
+        for artifact in staged:
+            destination = delivery / artifact.name
+            digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+            artifact.replace(destination)
+            print(f'{identity(mode)[0]}  {destination.relative_to(ROOT)}  SHA-256 {digest}')
 
 
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, subprocess.CalledProcessError, OSError, zipfile.BadZipFile) as error:
+    except (ValueError, subprocess.CalledProcessError, OSError, KeyError, ET.ParseError, zipfile.BadZipFile) as error:
         print(f'Android delivery failed: {error}', file=sys.stderr)
         sys.exit(1)
