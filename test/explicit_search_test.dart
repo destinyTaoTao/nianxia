@@ -54,8 +54,11 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> launch(WidgetTester tester) async {
-    await tester.pumpWidget(NianxiaApp(book: book));
+  Future<void> launch(
+    WidgetTester tester, {
+    CaptureSessionController? capture,
+  }) async {
+    await tester.pumpWidget(NianxiaApp(book: book, captureSession: capture));
     await pumpStorageAndSettle(tester);
     await tester.tap(find.byKey(const Key('home-search')));
     await pumpStorageAndSettle(tester);
@@ -67,6 +70,144 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '查找'));
     await tick(tester);
   }
+
+  testWidgets('默认空结果后可以主动找相近手记，沿用日期，重新提交回到默认', (tester) async {
+    final runtime = SearchRuntime(holdQueries: false);
+    final capture = CaptureSessionController(
+      UiCaptureEndpoint(book),
+      book,
+      runtime,
+    );
+    addTearDown(() {
+      capture.dispose();
+      runtime.dispose();
+    });
+    await storageRead(tester, () async {
+      await book.setSearchModelVersion('related-ui-v1');
+      now = DateTime(2026, 11, 18, 10);
+      final older = await book.saveText('昨天的另一条技术笔记');
+      await book.repository.embedding(older.id, older.revision, [1, 0]);
+      now = DateTime(2026, 11, 19, 10);
+      final today = await book.saveText('缓存落地方案');
+      await book.repository.embedding(today.id, today.revision, [0.55, 0.835]);
+      await book.repository.waitForSearchIndex();
+    });
+    await launch(tester, capture: capture);
+    final related = find.widgetWithText(OutlinedButton, '查找相近手记');
+    expect(related, findsNothing);
+    await tester.tap(find.text('今天'));
+    await tester.pump();
+    await tester.enterText(input, '断网处置');
+    await submit(tester);
+    await until(tester, () => find.text('没有找到相关记录').evaluate().isNotEmpty);
+    expect(find.byType(SearchSummaryRow), findsNothing);
+    expect(related, findsOneWidget);
+
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      related,
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(related);
+    await tester.pumpAndSettle();
+    expect(related.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(related);
+    await tester.tap(related);
+    await until(tester, () => find.text('缓存落地方案').evaluate().isNotEmpty);
+    expect(find.text('相近手记，供参考'), findsOneWidget);
+    expect(find.text('昨天的另一条技术笔记'), findsNothing);
+
+    await submit(tester);
+    await until(tester, () => find.text('没有找到相关记录').evaluate().isNotEmpty);
+    expect(find.text('相近手记，供参考'), findsNothing);
+    expect(find.text('缓存落地方案'), findsNothing);
+
+    runtime.holdQueries = true;
+    await tester.ensureVisible(related);
+    await tester.tap(related);
+    await until(tester, () => runtime.pending.containsKey('断网处置'));
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('search-submit')))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.enterText(input, '新草稿');
+    runtime.pending['断网处置']!.complete([1, 0]);
+    await pumpStorageAndSettle(tester);
+    expect(find.text('缓存落地方案'), findsNothing);
+    expect(related, findsNothing);
+    expect(tester.widget<TextField>(input).controller!.text, '新草稿');
+  });
+
+  testWidgets('已有一条语义结果时也能主动找回旧版原文并保持日期', (tester) async {
+    final runtime = SearchRuntime(holdQueries: false);
+    final capture = CaptureSessionController(
+      UiCaptureEndpoint(book),
+      book,
+      runtime,
+    );
+    addTearDown(() {
+      capture.dispose();
+      runtime.dispose();
+    });
+    await storageRead(tester, () async {
+      await book.setSearchModelVersion('related-ui-v1');
+      now = DateTime(2026, 11, 18, 10);
+      final outside = await book.saveText('昨日试验草案');
+      await book.repository.embedding(outside.id, outside.revision, [1, 0]);
+      now = DateTime(2026, 11, 19, 10);
+      final earlier = await book.saveText('初版采用定时入队');
+      await book.repository.embedding(earlier.id, earlier.revision, [
+        0.55,
+        0.835,
+      ]);
+      final later = await book.saveText('新版保留两个并行槽位');
+      await book.repository.embedding(later.id, later.revision, [1, 0]);
+      await book.repository.waitForSearchIndex();
+    });
+    await launch(tester, capture: capture);
+    await tester.tap(find.text('今天'));
+    await tester.pump();
+    await tester.enterText(input, '前后两次如何调度');
+    await submit(tester);
+    await until(tester, () => find.text('新版保留两个并行槽位').evaluate().isNotEmpty);
+    expect(find.byType(SearchSummaryRow), findsOneWidget);
+    final broaden = find.widgetWithText(TextButton, '查找相近手记');
+    expect(broaden, findsOneWidget);
+
+    await tester.enterText(input, '未提交的新词');
+    await tester.pump();
+    expect(broaden, findsNothing);
+    await tester.enterText(input, '前后两次如何调度');
+    await submit(tester);
+    await until(tester, () => broaden.evaluate().isNotEmpty);
+    await tester.ensureVisible(broaden);
+    await tester.tap(broaden);
+    await until(tester, () => find.text('初版采用定时入队').evaluate().isNotEmpty);
+    expect(find.text('新版保留两个并行槽位'), findsOneWidget);
+    expect(find.text('昨日试验草案'), findsNothing);
+    expect(find.text('相近手记，供参考'), findsOneWidget);
+    expect(broaden, findsNothing);
+
+    await submit(tester);
+    await until(tester, () => find.text('相近手记，供参考').evaluate().isEmpty);
+    expect(find.text('初版采用定时入队'), findsNothing);
+    expect(broaden, findsOneWidget);
+  });
 
   testWidgets('输入不自动查找，键盘提交才展示结果，清空立即撤销结果', (tester) async {
     await storageRead(tester, () => book.saveText('离线缓存方案'));
@@ -110,6 +251,145 @@ void main() {
     await tester.tap(find.text('重试查找'));
     await until(tester, () => find.text('离线存储方案').evaluate().isNotEmpty);
     expect(find.text('缓存一致性方案'), findsNothing);
+  });
+  testWidgets('草稿未提交时删除旧命中，撤下旧结果并保留草稿', (tester) async {
+    final deleted = await storageRead(tester, () => book.saveText('待删除的缓存内容'));
+    final replacement = await storageRead(
+      tester,
+      () => book.saveText('离线备用方案'),
+    );
+    await launch(tester);
+    await tester.enterText(input, '缓存');
+    await submit(tester);
+    await until(tester, () => find.text('待删除的缓存内容').evaluate().isNotEmpty);
+    await tester.enterText(input, '离线');
+    await tester.pump();
+    expect(find.text('待删除的缓存内容'), findsOneWidget);
+
+    await storageRead(tester, () => book.delete(deleted.id));
+    await pumpStorageAndSettle(tester);
+    expect(find.byType(SearchSummaryRow), findsNothing);
+    expect(find.text('待删除的缓存内容'), findsNothing);
+    expect(find.text('离线备用方案'), findsNothing);
+    expect(find.text('没有找到相关记录'), findsNothing);
+    final changeNotice = find.descendant(
+      of: find.byKey(const Key('search-scroll')),
+      matching: find.text('记录已变化，提交查找后更新结果。'),
+    );
+    expect(changeNotice, findsOneWidget);
+    expect(tester.widget<TextField>(input).controller!.text, '离线');
+    await tester.pump(const Duration(seconds: 5));
+    await storageRead(
+      tester,
+      () => book.edit(
+        replacement.id,
+        '离线备用方案已复核',
+        expectedRevision: replacement.revision,
+      ),
+    );
+    await pumpStorageAndSettle(tester);
+    expect(changeNotice, findsOneWidget);
+    expect(find.byType(SearchSummaryRow), findsNothing);
+
+    await submit(tester);
+    await until(tester, () => find.text('离线备用方案已复核').evaluate().isNotEmpty);
+  });
+  testWidgets('编辑触发重查时撤下旧摘要，重查失败可恢复最新版本', (tester) async {
+    final edited = await storageRead(tester, () => book.saveText('缓存待核对'));
+    final runtime = SearchRuntime(holdQueries: false);
+    final capture = CaptureSessionController(
+      UiCaptureEndpoint(book),
+      book,
+      runtime,
+    );
+    addTearDown(() {
+      capture.dispose();
+      runtime.dispose();
+    });
+    await launch(tester, capture: capture);
+    await tester.enterText(input, '缓存');
+    await submit(tester);
+    await until(tester, () => find.text('缓存待核对').evaluate().isNotEmpty);
+    final oldTap = tester
+        .widget<SearchSummaryRow>(find.byType(SearchSummaryRow).first)
+        .onTap;
+
+    runtime.holdQueries = true;
+    await storageRead(
+      tester,
+      () => book.edit(edited.id, '缓存已核对', expectedRevision: edited.revision),
+    );
+    await until(tester, () => runtime.pending.containsKey('缓存'));
+    final pending = runtime.pending['缓存']!;
+    try {
+      oldTap();
+      expect(
+        tester.widget<TextField>(input).focusNode!.canRequestFocus,
+        isTrue,
+      );
+      expect(find.byType(SearchSummaryRow), findsNothing);
+      expect(find.text('缓存待核对'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      StorageProbe(book)
+          .execute('ALTER TABLE records RENAME TO source_unavailable');
+    } finally {
+      pending.complete([1, 0]);
+    }
+    await until(tester, () => find.text('重试查找').evaluate().isNotEmpty);
+    expect(find.byType(SearchSummaryRow), findsNothing);
+    expect(find.text('缓存待核对'), findsNothing);
+    expect(find.text('没有找到相关记录'), findsNothing);
+    StorageProbe(book)
+        .execute('ALTER TABLE source_unavailable RENAME TO records');
+    runtime.holdQueries = false;
+    await tester.ensureVisible(find.text('重试查找'));
+    await tester.tap(find.text('重试查找'));
+    await until(tester, () => find.text('缓存已核对').evaluate().isNotEmpty);
+    expect(find.text('缓存待核对'), findsNothing);
+  });
+  testWidgets('新查询期间资料变化时，不继承旧查询的分页深度', (tester) async {
+    await storageRead(tester, () async {
+      for (var i = 0; i < 54; i++) {
+        await book.saveText('缓存旧命中$i');
+        await book.saveText('离线新命中$i');
+      }
+    });
+    final runtime = SearchRuntime(holdQueries: false);
+    final capture = CaptureSessionController(
+      UiCaptureEndpoint(book),
+      book,
+      runtime,
+    );
+    addTearDown(() {
+      capture.dispose();
+      runtime.dispose();
+    });
+    await launch(tester, capture: capture);
+    await tester.enterText(input, '缓存');
+    await submit(tester);
+    await until(tester, () => find.text('已显示 40 条记录').evaluate().isNotEmpty);
+    final scroll = tester
+        .widget<CustomScrollView>(find.byKey(const Key('search-scroll')))
+        .controller!;
+    final firstExtent = scroll.position.maxScrollExtent;
+    scroll.jumpTo(firstExtent);
+    await until(tester, () => scroll.position.maxScrollExtent > firstExtent);
+    scroll.jumpTo(0);
+    await tester.pump();
+    await until(tester, () => find.text('找到 54 条记录').evaluate().isNotEmpty);
+    await tester.enterText(input, '离线');
+    runtime.holdQueries = true;
+    await submit(tester);
+    await until(tester, () => runtime.pending.containsKey('离线'));
+    await storageRead(tester, () => book.saveText('无关的新记录'));
+    runtime.pending['离线']!.complete([1, 0]);
+
+    await until(
+      tester,
+      () => find.textContaining('“离线”').evaluate().isNotEmpty,
+    );
+    expect(find.text('已显示 40 条记录'), findsOneWidget);
+    expect(scroll.offset, 0);
   });
   testWidgets('日期快捷项包含日历端点并按各记录创建offset筛选', (tester) async {
     Future<void> seed(String title, DateTime instant, int offset) async {

@@ -90,7 +90,7 @@ class _DemoState extends State<_Demo> {
     refresh?.cancel();
     widget.tasks.dispose();
     widget.book.dispose();
-    widget.models.store.dispose();
+    widget.models.dispose();
     super.dispose();
   }
 

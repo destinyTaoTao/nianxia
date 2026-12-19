@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/domain/ports.dart';
+import 'package:nianxia/domain/search_page.dart';
 import 'package:nianxia/data/record_repository.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -73,7 +74,7 @@ void main() {
       }
     });
   }
-  for (final version in [999, 2]) {
+  for (final version in [-1, 2, 5, 999]) {
     test(
       'unknown or future sidecar v$version is preserved and source remains searchable offline',
       () async {
@@ -83,6 +84,18 @@ void main() {
         var book = await Notebook.open(home);
         try {
           final record = await book.saveText('离线中文关键词');
+          final original = '${'　 ' * 120}${'🔑' * 50}离线中文关键词，故障处理记录已补齐。';
+          StorageProbe(book).execute('UPDATE records SET body=? WHERE id=?', [
+            original,
+            record.id,
+          ]);
+          expect(
+            await book.repository.embedding(record.id, record.revision, [
+              0.55,
+              0.835,
+            ]),
+            isTrue,
+          );
           await book.close();
           final path = '${home.path}/search-index.sqlite';
           final cache = sqlite3.open(path);
@@ -94,14 +107,38 @@ void main() {
           book = await Notebook.open(home);
           var attempts = 0;
           final found = await HttpOverrides.runZoned(
-            () => book.search('中文'),
+            () async => (
+              full: await book.search('中文'),
+              page: await book.searchPage(SearchQuery(text: '中文')),
+              standard: await book.searchPage(
+                SearchQuery(text: '故障处理进展如何'),
+                embedder: _OfflineVector(),
+              ),
+              related: await book.searchPage(
+                SearchQuery(
+                  text: '故障处理进展如何',
+                  matchMode: SearchMatchMode.related,
+                ),
+                embedder: _OfflineVector(),
+              ),
+            ),
             createHttpClient: (_) {
               attempts++;
               throw StateError('Network forbidden');
             },
           );
-          expect(found.single.record.id, record.id);
-          expect(found.fallbackReason, isNotNull);
+          expect(found.full.single.record.id, record.id);
+          expect(found.full.fallbackReason, isNotNull);
+          expect(found.page.entries.single.snippet, found.full.single.snippet);
+          expect(found.page.entries.single.snippet, contains('中文'));
+          expect(original, contains(found.page.entries.single.snippet));
+          expect(found.standard.entries, isEmpty);
+          expect(found.related.entries.single.id, record.id);
+          expect(found.related.entries.single.kind, MatchKind.semantic);
+          expect(found.related.entries.single.snippet, contains('故障处理记录已补齐'));
+          expect(found.related.semanticUsed, isTrue);
+          expect(found.related.semanticApproximate, isFalse);
+          expect(found.related.fallbackReason, isNotNull);
           expect(attempts, 0);
           expect(await File(path).readAsBytes(), before);
         } finally {

@@ -13,6 +13,7 @@ import 'package:uuid/uuid.dart';
 /// the database in its owning isolate.
 class RecordSearch {
   RecordSearch(this.repository, {required this.isClosed});
+  static const _maxConfirmationQueryUnits = 500;
   final Storage repository;
   final bool Function() isClosed;
   static String normalize(String text) => RecordSearchStore.normalize(text);
@@ -23,27 +24,34 @@ class RecordSearch {
     SearchCancellation? cancellation,
     int limit = 40,
   }) async {
-    if (cancellation?.requested == true) {
-      throw const NotebookException('查找已取消。');
-    }
+    cancellation?.throwIfRequested();
     if (isClosed() || normalize(query.text).isEmpty) return SearchPage([]);
     List<double>? vector;
     String? fallback, model;
     if (after == null) {
       model = await repository.indexModelVersion;
+      cancellation?.throwIfRequested();
+      if (isClosed()) return SearchPage([]);
       if (embedder != null) {
         try {
-          vector = unitVector(await embedder.embed(query.text, query: true));
+          vector = unitVector(
+            await _embedQuery(embedder, query.text, cancellation),
+          );
         } catch (_) {
+          cancellation?.throwIfRequested();
           fallback = '语义查找暂不可用，已使用关键词查找。';
         }
       }
     }
-    if (cancellation?.requested == true) {
-      throw const NotebookException('查找已取消。');
-    }
+    cancellation?.throwIfRequested();
     if (isClosed()) return SearchPage([]);
     final requestId = after?.queryId ?? const Uuid().v4();
+    final canConfirm =
+        after == null &&
+        vector != null &&
+        query.text.length <= _maxConfirmationQueryUnits &&
+        query.matchMode == SearchMatchMode.standard &&
+        embedder is UnpromptedQueryEmbedder;
     final pending = repository.searchPage(
       query,
       requestId: requestId,
@@ -53,6 +61,7 @@ class RecordSearch {
       fallback: fallback,
       semanticRequested: embedder != null,
       limit: limit,
+      collectConfirmation: canConfirm,
     );
     final detach = cancellation?.listen(
       () => unawaited(
@@ -61,12 +70,66 @@ class RecordSearch {
     );
     try {
       final result = await pending;
-      if (cancellation?.requested == true) {
-        throw const NotebookException('查找已取消。');
+      cancellation?.throwIfRequested();
+      if (canConfirm && result.canConfirmEmpty && !isClosed()) {
+        try {
+          final alternate = unitVector(
+            await _withCancellation(
+              () => embedder.embedUnpromptedQuery(
+                query.text,
+                cancellation: cancellation,
+              ),
+              cancellation,
+            ),
+          );
+          cancellation?.throwIfRequested();
+          if (isClosed()) return SearchPage([]);
+          if (alternate.length == vector.length) {
+            final confirmed = await repository.searchPage(
+              query,
+              requestId: requestId,
+              vector: alternate,
+              confirmEmpty: true,
+              limit: limit,
+            );
+            cancellation?.throwIfRequested();
+            return isClosed() ? SearchPage([]) : confirmed;
+          }
+        } catch (_) {
+          cancellation?.throwIfRequested();
+          // The standard result is usable even if the optional check fails.
+        }
       }
       return isClosed() ? SearchPage([]) : result;
     } finally {
       detach?.call();
+    }
+  }
+
+  static Future<List<double>> _embedQuery(
+    Embedder embedder,
+    String text,
+    SearchCancellation? cancellation,
+  ) => _withCancellation(
+    () => cancellation != null && embedder is CancellableQueryEmbedder
+        ? embedder.embedQuery(text, cancellation: cancellation)
+        : embedder.embed(text, query: true),
+    cancellation,
+  );
+
+  static Future<List<double>> _withCancellation(
+    Future<List<double>> Function() run,
+    SearchCancellation? cancellation,
+  ) async {
+    if (cancellation == null) return run();
+    final cancelled = Completer<List<double>>();
+    final detach = cancellation.listen(
+      () => cancelled.completeError(SearchCancellation.error),
+    );
+    try {
+      return await Future.any([cancelled.future, Future.sync(run)]);
+    } finally {
+      detach();
     }
   }
 

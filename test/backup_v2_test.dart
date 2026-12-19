@@ -1,13 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/app/backup.dart';
+import 'package:nianxia/data/backup_codec.dart'
+    show openIncoming, runBackupCodec;
+import 'package:nianxia/data/restore_store.dart';
 
 import 'recording_search_test.dart' show writeWave;
+import 'support/media_cleanup_fixture.dart';
 import 'support/storage_probe.dart';
 
 Future<File> storedZip(Directory dir, Map<String, List<int>> files) async {
@@ -54,6 +59,192 @@ void main() {
     await source.close();
     await home.delete(recursive: true);
     await other.delete(recursive: true);
+  });
+  test('共用原音的记录可恢复，重新导出后重复导入也保持幂等', () async {
+    final draft = await source.beginCapture();
+    await writeWave(draft.path);
+    final parent = await source.finishCapture(draft);
+    final child = await source.saveText('追加说明', parentId: parent.id);
+    StorageProbe(source).execute(
+      'UPDATE records SET audio=?,duration_ms=? WHERE id=?',
+      [parent.audio, parent.durationMs, child.id],
+    );
+    // The extra owner sorts before both captured records. Removing it changes
+    // which remaining record keeps the original name in the next archive.
+    const extraOwner = '00000000-0000-0000-0000-000000000000';
+    await source.repository.insert(
+      Record.fromJson({
+        ...parent.toJson(),
+        'id': extraOwner,
+        'body': '另一条共用原音的独立记录',
+      }),
+    );
+    final original = await File(source.audioPath(parent)).readAsBytes();
+    await book.repository.insert(
+      Record(
+        id: parent.id,
+        body: '同一标识的本地正文',
+        createdAt: DateTime.utc(2026),
+        timezone: 'UTC',
+        offsetMinutes: 0,
+      ),
+    );
+
+    final export = BackupService(source);
+    final restore = BackupService(book);
+    final first = await restore.restore(await export.export());
+    expect(first.added, 3);
+    expect(first.conflicts, 1);
+    final records = await book.records;
+    final importedChild = records.singleWhere((row) => row.body == child.body);
+    final importedParent = records.singleWhere(
+      (row) => row.id == importedChild.parentId,
+    );
+    expect(importedParent.id, isNot(parent.id));
+    expect((await book.get(parent.id))?.body, '同一标识的本地正文');
+    for (final row in [importedParent, importedChild]) {
+      expect(await File(book.audioPath(row)).readAsBytes(), original);
+    }
+
+    StorageProbe(source).execute(
+      "UPDATE records SET transcription='running' WHERE id=?",
+      [parent.id],
+    );
+    final repeat = await restore.restore(await export.export());
+    expect(repeat.added, 0);
+    expect(repeat.skipped, 3);
+    await source.delete(extraOwner);
+    final afterRemoval = await restore.restore(await export.export());
+    expect(afterRemoval.added, 0);
+    expect(afterRemoval.skipped, 2);
+    expect(await book.records, hasLength(4));
+    expect((await source.get(child.id))?.audio, parent.audio);
+    expect(await Directory('${other.path}/audio').list().length, 1);
+  });
+  test('归档别名避开尚未写入的真实音频名，保留不同的原音', () async {
+    const first = '10000000-0000-4000-8000-000000000000';
+    const second = '20000000-0000-4000-8000-000000000000';
+    const third = '30000000-0000-4000-8000-000000000000';
+    const shared = '$first.wav';
+    // Independent UUIDv5 of nianxia:backup-v2:audio:<second>:0 under URL.
+    const reserved = 'c6a563a1-2dfc-585b-9b7e-b70533ee218b.wav';
+    final original = File('${other.path}/audio/$shared');
+    await writeWave(original.path);
+    final separate = await original.readAsBytes()
+      ..last = 42;
+    await File('${other.path}/audio/$reserved').writeAsBytes(separate);
+    for (final (id, name) in [
+      (first, shared),
+      (second, shared),
+      (third, reserved),
+    ]) {
+      await source.repository.insert(
+        Record(
+          id: id,
+          body: id,
+          createdAt: DateTime.utc(2026),
+          timezone: 'UTC',
+          offsetMinutes: 0,
+          audio: name,
+          durationMs: 1000,
+        ),
+      );
+    }
+    StorageProbe(source).execute('DROP INDEX IF EXISTS records_audio');
+
+    final file = await BackupService(source).export();
+    final bytes = await file.readAsBytes();
+    final mediaEntries = ZipDirectory()
+        .headers(InputMemoryStream(bytes), verify: true, files: false)
+        .where((header) => header.filename.startsWith('audio/'))
+        .map((header) => header.filename)
+        .toList();
+    expect(mediaEntries, hasLength(3));
+    expect(mediaEntries.toSet(), hasLength(3));
+    expect(mediaEntries, containsAll(['audio/$shared', 'audio/$reserved']));
+    final zip = ZipDecoder().decodeBytes(bytes, verify: true);
+    expect(zip.findFile('audio/$reserved')!.content, separate);
+    expect((await BackupService(book).restore(file)).added, 3);
+    expect(
+      await File(book.audioPath((await book.get(second))!)).readAsBytes(),
+      await original.readAsBytes(),
+    );
+    expect(
+      await File(book.audioPath((await book.get(third))!)).readAsBytes(),
+      separate,
+    );
+  });
+  test('v2 等价 JSON 使用同一恢复副本并兼容已有指纹', () async {
+    final incoming = await source.saveText('要保留的备份原文');
+    final properties = incoming.toJson()
+      ..remove('organization')
+      ..remove('organizationRevision');
+    final alternate = Map.fromEntries(properties.entries.toList().reversed)
+      ..['createdAt'] = incoming.createdAt
+          .toUtc()
+          .toIso8601String()
+          .replaceFirst('Z', '+00:00');
+    final records = utf8.encode(
+      jsonEncode([
+        {'record': alternate, 'audio': null},
+      ]),
+    );
+    final view = utf8.encode(incoming.body);
+    final manifest = utf8.encode(
+      jsonEncode({
+        'format': 'nianxia',
+        'version': 2,
+        'minimumReader': 2,
+        'records': 1,
+        'audio': 0,
+        'chunks': [
+          {
+            'path': 'chunks/00000000.json',
+            'bytes': records.length,
+            'sha256': sha256.convert(records).toString(),
+            'records': 1,
+            'text': {
+              'path': 'text/00000000.txt',
+              'bytes': view.length,
+              'sha256': sha256.convert(view).toString(),
+            },
+          },
+        ],
+      }),
+    );
+    final variant = await storedZip(other, {
+      'manifest.json': manifest,
+      'chunks/00000000.json': records,
+      'text/00000000.txt': view,
+    });
+    await book.repository.insert(
+      Record.fromJson({...incoming.toJson(), 'body': '本地同标识冲突'}),
+    );
+
+    final restore = BackupService(book);
+    final exported = await BackupService(source).export();
+    expect((await restore.restore(exported)).conflicts, 1);
+    final imported = (await book.records).singleWhere(
+      (r) => r.body == incoming.body,
+    );
+    expect((await restore.restore(variant)).skipped, 1);
+    expect(await book.records, hasLength(2));
+    expect((await book.get(imported.id))?.createdAt, incoming.createdAt);
+
+    // A previously mapped copy can diverge after an edit. The alternate
+    // fingerprint may still point to an intact copy from the older reader.
+    final probe = StorageProbe(book);
+    probe.execute('UPDATE restored SET record_id=?', [incoming.id]);
+    final oldFingerprint = sha256
+        .convert(utf8.encode('${jsonEncode(alternate)}null'))
+        .toString();
+    probe.execute('UPDATE restored SET record_id=? WHERE fingerprint=?', [
+      imported.id,
+      oldFingerprint,
+    ]);
+    expect(probe.restoredId(oldFingerprint), imported.id);
+    expect((await restore.restore(variant)).skipped, 1);
+    expect(await book.records, hasLength(2));
   });
   test('本地音频丢失仍可恢复有效备份，保留旧行并恢复带音频的副本', () async {
     final draft = await source.beginCapture();
@@ -278,6 +469,100 @@ void main() {
     expect((await source.records), isEmpty);
   });
 
+  for (final invalidDuration in [false, true]) {
+    test('CRC 正常但 WAV ${invalidDuration ? '时长' : '摘要'}不一致时拒绝恢复', () async {
+      final draft = await source.beginCapture();
+      await writeWave(draft.path);
+      final original = await source.finishCapture(draft);
+      final local = await book.saveText('原有资料');
+      final exported = await BackupService(source).export();
+      if (!invalidDuration) {
+        // Reject a broken archive even if its declared record and digest
+        // already have a matching local copy.
+        expect((await BackupService(book).restore(exported)).added, 1);
+      }
+      final zip = ZipDecoder().decodeBytes(await exported.readAsBytes());
+      final files = <String, List<int>>{
+        for (final entry in zip.files) entry.name: entry.content,
+      };
+      if (invalidDuration) {
+        final manifest =
+            jsonDecode(utf8.decode(files['manifest.json']!)) as Map;
+        final chunk = (manifest['chunks'] as List).single as Map;
+        final path = chunk['path'] as String;
+        final rows = jsonDecode(utf8.decode(files[path]!)) as List;
+        final row = (rows.single as Map)['record'] as Map;
+        row['durationMs'] = original.durationMs + 1;
+        final bytes = utf8.encode(jsonEncode(rows));
+        chunk['bytes'] = bytes.length;
+        chunk['sha256'] = sha256.convert(bytes).toString();
+        files[path] = bytes;
+        files['manifest.json'] = utf8.encode(jsonEncode(manifest));
+      } else {
+        final path = 'audio/${original.audio}';
+        final bytes = files[path]!.toList();
+        bytes[bytes.length - 1] ^= 1;
+        files[path] = bytes;
+      }
+      final bad = await storedZip(other, files);
+      await expectLater(
+        BackupService(book).restore(bad),
+        throwsA(isA<NotebookException>()),
+      );
+      expect(
+        (await book.records).map((record) => record.id),
+        unorderedEquals([local.id, if (!invalidDuration) original.id]),
+      );
+      expect(await book.repository.pendingMediaDeletions(), isEmpty);
+      expect(
+        await Directory('${home.path}/audio').list().length,
+        invalidDuration ? 0 : 1,
+      );
+      if (!invalidDuration) {
+        final saved = (await book.get(original.id))!;
+        expect(
+          await File(book.audioPath(saved)).readAsBytes(),
+          await File(source.audioPath(original)).readAsBytes(),
+        );
+      }
+    });
+  }
+
+  test('空间预检时替换选中的 ZIP 不会导入替换内容', () async {
+    final original = await source.saveText('最初选中的备份');
+    final selected = await BackupService(source).export();
+    await source.saveText('替换包才有的内容');
+    final replacement = await BackupService(source).export();
+    final local = await book.saveText('本地已有记录');
+    var replaced = false;
+    final service = BackupService(
+      book,
+      availableBytes: (_) async {
+        await selected.rename('${selected.path}.original');
+        await replacement.copy(selected.path);
+        replaced = true;
+        return null;
+      },
+    );
+    await expectLater(
+      service.restore(selected),
+      throwsA(
+        isA<NotebookException>().having(
+          (error) => error.message,
+          'reason',
+          contains('所选备份已变化'),
+        ),
+      ),
+    );
+    expect(replaced, isTrue);
+    expect((await book.records).single.id, local.id);
+    expect(await Directory('${home.path}/imports').list().isEmpty, isTrue);
+    final alias = await Link('${selected.path}.alias')
+        .create('${selected.path}.original');
+    expect((await BackupService(book).restore(File(alias.path))).added, 1);
+    expect((await book.get(original.id))?.body, original.body);
+  });
+
   test('恢复中的运行态转写会排队恢复，而不永久停留在running', () async {
     final draft = await source.beginCapture();
     await writeWave(draft.path);
@@ -316,5 +601,135 @@ void main() {
     expect(pendingAtCopy, hasLength(1));
     expect((await book.repository.pendingMediaDeletions()), isEmpty);
     expect(await Directory('${home.path}/audio').list().length, 0);
+  });
+
+  test('恢复收尾批量确认媒体清理意图', () async {
+    await verifyRestoreCleanupWal(book);
+  });
+
+  test('恢复收尾只处理该批已登记的安全路径，保留现存引用', () async {
+    final imports = await Directory('${home.path}/imports').create();
+    final work = await imports.createTemp('current-');
+    final otherWork = await imports.createTemp('different-');
+    String name(String id) => RestoreStore.preparedMediaName(work.path, id);
+    final foreignName = RestoreStore.preparedMediaName(otherWork.path, 'other');
+    final vault = Directory('${home.path}/audio');
+    final outside = await File('${home.path}/keep.wav')
+        .writeAsString('outside');
+    final unowned = await File('${vault.path}/${name('unowned')}')
+        .writeAsString('unowned original');
+    final unrelated = await File('${vault.path}/$foreignName')
+        .writeAsString('different work');
+    final owned = await File('${vault.path}/${name('owned')}')
+        .writeAsString('staged');
+    final draft = await book.beginCapture();
+    await writeWave(draft.path);
+    final record = await book.finishCapture(draft);
+    final original = await File(book.audioPath(record))
+        .rename('${vault.path}/${name(record.id)}');
+    final originalBytes = await original.readAsBytes();
+    final probe = StorageProbe(book);
+    probe.execute('UPDATE records SET audio=? WHERE id=?', [
+      name(record.id),
+      record.id,
+    ]);
+    probe.execute(
+      'INSERT INTO pending_media_deletions(audio) VALUES(?),(?),(?),(?)',
+      ['../keep.wav', foreignName, name('owned'), name(record.id)],
+    );
+    seedRestoreCleanupStage(work, [
+      ('outside', '../keep.wav'),
+      ('unowned', name('unowned')),
+      ('owned', name('owned')),
+      (record.id, name(record.id)),
+      ('other', foreignName),
+    ]);
+
+    final warnings = await book.repository.cleanupRestore(work.path);
+    expect(await outside.readAsString(), 'outside');
+    expect(await unowned.readAsString(), 'unowned original');
+    expect(await unrelated.readAsString(), 'different work');
+    expect(await owned.exists(), isFalse);
+    expect(await original.readAsBytes(), originalBytes);
+    expect((await book.get(record.id))?.audio, name(record.id));
+    expect(warnings, 2);
+    expect(await book.repository.pendingMediaDeletions(), [
+      '../keep.wav',
+      foreignName,
+    ]);
+  });
+
+  test('恢复准备不认领已存在的文件或意图，合并拒绝其他任务的文件名', () async {
+    final draft = await source.beginCapture();
+    await writeWave(draft.path);
+    final remote = await source.finishCapture(draft);
+    final backup = await BackupService(source).export();
+    final imports = await Directory('${home.path}/imports').create();
+    final work = await imports.createTemp('current-');
+    final otherWork = await imports.createTemp('other-');
+    final name = RestoreStore.preparedMediaName(work.path, remote.id);
+    final foreignName = RestoreStore.preparedMediaName(
+      otherWork.path,
+      remote.id,
+    );
+    final destination = File('${home.path}/audio/$name');
+    final probe = StorageProbe(book);
+    final progress = ReceivePort();
+    try {
+      expect(
+        await runBackupCodec([
+          'decode',
+          backup.path,
+          work.path,
+        ], progress.sendPort),
+        1,
+      );
+      await book.withMediaLease(() async {
+        final occupied = throwsA(
+          isA<NotebookException>().having(
+            (error) => error.message,
+            'reason',
+            contains('已占用'),
+          ),
+        );
+        await destination.writeAsString('existing original');
+        await expectLater(book.repository.prepareRestore(work.path), occupied);
+        expect(await book.repository.cleanupRestore(work.path), 0);
+        expect(await destination.readAsString(), 'existing original');
+        await destination.delete();
+
+        probe.execute('INSERT INTO pending_media_deletions(audio) VALUES(?)', [
+          name,
+        ]);
+        await expectLater(book.repository.prepareRestore(work.path), occupied);
+        expect(await book.repository.cleanupRestore(work.path), 0);
+        expect(await destination.exists(), isFalse);
+        expect(await book.repository.pendingMediaDeletions(), [name]);
+        probe.execute('DELETE FROM pending_media_deletions WHERE audio=?', [
+          name,
+        ]);
+
+        await book.repository.prepareRestore(work.path);
+        final stage = openIncoming(work.path);
+        try {
+          stage.execute('UPDATE incoming SET new_audio=?', [foreignName]);
+          await expectLater(
+            book.repository.mergeRestore(work.path),
+            throwsA(isA<NotebookException>()),
+          );
+          expect(await book.records, isEmpty);
+          expect(await book.repository.cleanupRestore(work.path), 1);
+          expect(await destination.exists(), isTrue);
+          stage.execute('UPDATE incoming SET new_audio=?', [name]);
+        } finally {
+          stage.close();
+        }
+        expect(await book.repository.cleanupRestore(work.path), 0);
+        expect(await destination.exists(), isFalse);
+      });
+      expect(await book.repository.pendingMediaDeletions(), isEmpty);
+    } finally {
+      progress.close();
+    }
   });
 }

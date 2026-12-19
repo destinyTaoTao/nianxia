@@ -8,9 +8,15 @@ import 'common.dart';
 
 /// Resolves one current source only after the user requests playback.
 class ResultPlaybackButton extends StatefulWidget {
-  const ResultPlaybackButton({super.key, required this.book, required this.id});
+  const ResultPlaybackButton({
+    super.key,
+    required this.book,
+    required this.id,
+    required this.isCurrent,
+  });
   final Notebook book;
   final String id;
+  final bool Function() isCurrent;
   @override
   State<ResultPlaybackButton> createState() => _ResultPlaybackButtonState();
 }
@@ -68,7 +74,13 @@ class _ResultPlaybackButtonState extends State<ResultPlaybackButton>
   }
 
   Future<void> toggle() async {
-    if (resolving || playback.blocked || !foreground) return;
+    if (!mounted ||
+        !widget.isCurrent() ||
+        resolving ||
+        playback.blocked ||
+        !foreground) {
+      return;
+    }
     final request = ++epoch;
     setState(() {
       resolving = true;
@@ -78,6 +90,7 @@ class _ResultPlaybackButtonState extends State<ResultPlaybackButton>
       final record = await widget.book.get(widget.id);
       if (!mounted ||
           request != epoch ||
+          !widget.isCurrent() ||
           !foreground ||
           !(ModalRoute.of(context)?.isCurrent ?? false)) {
         return;

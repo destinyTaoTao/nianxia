@@ -66,7 +66,7 @@ class DerivedCodec {
     return bytes.buffer.asUint8List();
   }
 
-  static List<double>? vector(Object? value, Object? dimension) {
+  static Float32List? vector(Object? value, Object? dimension) {
     if (value is! Uint8List ||
         dimension is! int ||
         dimension < 1 ||

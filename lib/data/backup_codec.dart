@@ -8,10 +8,13 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
+import 'package:uuid/uuid.dart';
 
 import '../domain/record.dart';
 import 'capture_store.dart';
 
+const _incomingName = 'incoming.sqlite';
+const _incomingBatchSize = 1024;
 const backupChunkBytes = 4 * 1024 * 1024;
 const backupManifestBytes = 16 * 1024 * 1024;
 const backupEntryLimit = 1000000;
@@ -32,12 +35,33 @@ const rawKeys = [
 ];
 final _uuid = RegExp(r'^[a-f0-9-]{36}$');
 final _audio = RegExp(r'^[a-f0-9-]{36}\.wav$');
+final _sha256Hex = RegExp(r'^[a-f0-9]{64}$');
 Never invalidBackup() =>
     throw const NotebookException('备份无效、损坏或格式不受支持，原有记录保持不变。');
 void checkBackupCancel(String work) {
   if (File(p.join(work, 'cancel')).existsSync()) {
     throw const NotebookException('操作已取消，原有记录保持不变。');
   }
+}
+
+/// Verifies the private media directory in a backup or restore worker.
+String backupAudioDirectory(String home) {
+  final vault = p.join(home, 'audio');
+  if (FileSystemEntity.typeSync(vault, followLinks: false) !=
+      FileSystemEntityType.directory) {
+    throw const NotebookException('原音目录位置无效，无法继续。');
+  }
+  return vault;
+}
+
+File backupAudioFile(String home, String name) {
+  if (!_audio.hasMatch(name)) invalidBackup();
+  final path = p.join(backupAudioDirectory(home), name);
+  if (FileSystemEntity.typeSync(path, followLinks: false) !=
+      FileSystemEntityType.file) {
+    throw const NotebookException('原音文件缺失或位置无效，无法继续。');
+  }
+  return File(path);
 }
 
 Map<String, dynamic> rawJson(Record r) => {
@@ -102,13 +126,16 @@ Record rawRecord(Map<String, dynamic> j) {
   return r;
 }
 
-String fingerprint(Map<String, dynamic> j, Object? audio) =>
-    sha256.convert(utf8.encode(jsonEncode(j) + jsonEncode(audio))).toString();
+String _fingerprint(String recordJson, Object? audio) =>
+    sha256.convert(utf8.encode(recordJson + jsonEncode(audio))).toString();
 Future<String> fileHash(File f) async =>
     (await sha256.bind(f.openRead()).first).toString();
-Database openIncoming(String work) {
-  final db = sqlite3.open(p.join(work, 'incoming.sqlite'));
-  // This database contains disposable validated staging data, never originals.
+Database openIncoming(String work) =>
+    _openIncomingDatabase(p.join(work, _incomingName));
+
+Database _openIncomingDatabase(String path) {
+  final db = sqlite3.open(path);
+  // This database contains disposable staging data, never originals.
   db.execute('PRAGMA synchronous=OFF');
   db.execute('PRAGMA journal_mode=MEMORY');
   return db;
@@ -116,10 +143,13 @@ Database openIncoming(String work) {
 
 void createIncoming(Database db) {
   db.execute(
-    'CREATE TABLE incoming (id TEXT PRIMARY KEY,parent TEXT,json TEXT NOT NULL, fingerprint TEXT NOT NULL, legacy TEXT,audio TEXT UNIQUE, hash TEXT,new_audio TEXT,mapped TEXT,insert_row INTEGER NOT NULL DEFAULT 0)',
+    'CREATE TABLE incoming (id TEXT PRIMARY KEY,parent TEXT,json TEXT NOT NULL, fingerprint TEXT NOT NULL, previous TEXT,legacy TEXT,audio TEXT UNIQUE, hash TEXT,audio_bytes INTEGER,duration_ms INTEGER NOT NULL,new_audio TEXT,new_audio_stamp TEXT,mapped TEXT,insert_row INTEGER NOT NULL DEFAULT 0)',
   );
   db.execute('CREATE INDEX incoming_parent ON incoming(parent,id)');
 }
+
+Iterable<String> incomingFingerprints(Row row) =>
+    [row['fingerprint'], row['previous'], row['legacy']].whereType<String>();
 
 Iterable<Row> incomingPages(
   Database db, {
@@ -172,8 +202,47 @@ Future<int> encodeBackup(
     encoder.create(output, level: ZipFileEncoder.store);
     opened = true;
     final chunks = <Map<String, dynamic>>[];
+    // false reserves a name from a source row that has yet to be written.
+    final audioNames = <String, bool>{};
+    var reservedSourceNames = false;
     var envelopes = <Map<String, dynamic>>[];
     var bytes = 2, done = 0, chunk = 0, descriptorBytes = 1024;
+    String archiveAudioName(String original, String id) {
+      if (audioNames[original] != true) {
+        audioNames[original] = true;
+        return original;
+      }
+      // Version 2 requires an entry per record. Keep aliases stable between
+      // identical exports and reserve later source names in one scan.
+      if (!reservedSourceNames) {
+        final statement = db.prepare(
+          'SELECT audio FROM records WHERE audio IS NOT NULL',
+        );
+        try {
+          final media = statement.selectCursor();
+          var scanned = 0;
+          while (media.moveNext()) {
+            if (++scanned % 128 == 0) checkBackupCancel(work);
+            audioNames.putIfAbsent(
+              media.current['audio'] as String,
+              () => false,
+            );
+          }
+          reservedSourceNames = true;
+        } finally {
+          statement.close();
+        }
+      }
+      for (var attempt = 0; ; attempt++) {
+        checkBackupCancel(work);
+        final alias =
+            '${const Uuid().v5(Namespace.url.value, 'nianxia:backup-v2:audio:$id:$attempt')}.wav';
+        if (audioNames.containsKey(alias)) continue;
+        audioNames[alias] = true;
+        return alias;
+      }
+    }
+
     Future<void> flush() async {
       if (envelopes.isEmpty) return;
       final name = 'chunks/${chunk.toString().padLeft(8, '0')}.json';
@@ -235,15 +304,17 @@ Future<int> encodeBackup(
             ).isEmpty) {
           invalidBackup();
         }
-        if (r.audio != null) {
-          final f = File(p.join(home, 'audio', r.audio!));
+        if (r.audio case final audio?) {
+          final f = backupAudioFile(home, audio);
           if (await validateWave(f) != r.durationMs) invalidBackup();
+          final name = archiveAudioName(audio, r.id);
+          j['audio'] = name;
           meta = {
-            'name': r.audio,
+            'name': name,
             'bytes': await f.length(),
             'sha256': await fileHash(f),
           };
-          await encoder.addFile(f, 'audio/${r.audio}', ZipFileEncoder.store);
+          await encoder.addFile(f, 'audio/$name', ZipFileEncoder.store);
         }
         final envelope = {'record': j, 'audio': meta};
         final size = utf8.encode(jsonEncode(envelope)).length + 1;
@@ -290,12 +361,43 @@ Future<int> encodeBackup(
 }
 
 Future<int> decodeBackup(String source, String work, SendPort progress) async {
-  final input = InputFileStream(source);
-  final db = openIncoming(work);
-  createIncoming(db);
+  final partial = File(p.join(work, 'incoming.partial.sqlite'));
+  final destination = p.join(work, _incomingName);
+  if ([partial.path, destination].any(
+    (path) =>
+        FileSystemEntity.typeSync(path, followLinks: false) !=
+        FileSystemEntityType.notFound,
+  )) {
+    invalidBackup();
+  }
+  final db = _openIncomingDatabase(partial.path);
+  final int count;
   try {
+    count = await _decodeBackup(source, work, progress, db);
+  } finally {
+    db.close();
+  }
+  // Only fully verified work becomes visible to restore preparation.
+  checkBackupCancel(work);
+  if (FileSystemEntity.typeSync(destination, followLinks: false) !=
+      FileSystemEntityType.notFound) {
+    invalidBackup();
+  }
+  await partial.rename(destination);
+  return count;
+}
+
+Future<int> _decodeBackup(
+  String source,
+  String work,
+  SendPort progress,
+  Database db,
+) async {
+  final input = InputFileStream(source);
+  try {
+    createIncoming(db);
     final length = await File(source).length();
-    final names = <String>{};
+    final entrySizes = <String, int>{};
     var total = 0;
     for (final h in ZipDirectory().headers(input, verify: true, files: false)) {
       checkBackupCancel(work);
@@ -313,8 +415,8 @@ Future<int> decodeBackup(String source, String work, SendPort progress) async {
           : backupChunkBytes;
       total += h.uncompressedSize;
       final mode = (h.externalFileAttributes >> 16) & 0xf000;
-      if (names.length >= backupEntryLimit ||
-          !names.add(name) ||
+      if (entrySizes.length >= backupEntryLimit ||
+          entrySizes.containsKey(name) ||
           !allowed ||
           h.compressionMethod != 0 ||
           h.compressedSize < 0 ||
@@ -326,23 +428,15 @@ Future<int> decodeBackup(String source, String work, SendPort progress) async {
           total > length) {
         invalidBackup();
       }
+      entrySizes[name] = h.uncompressedSize;
     }
-    if (!names.contains('manifest.json')) invalidBackup();
+    if (!entrySizes.containsKey('manifest.json')) invalidBackup();
     var extracted = 0;
     Future<void> extract(ZipFileHeader header) async {
       checkBackupCancel(work);
-      final limit = header.filename.startsWith('audio/')
-          ? backupAudioBytes
-          : header.filename == 'manifest.json' ||
-                header.filename == 'records.txt'
-          ? backupManifestBytes
-          : backupChunkBytes;
-      // The user-selected source may be replaced while this multi-pass reader
-      // is running. Never grant a later header new names or larger budgets.
-      if (!names.contains(header.filename) ||
+      // A later ZIP pass must honor the names and sizes accepted at preflight.
+      if (entrySizes[header.filename] != header.uncompressedSize ||
           header.compressionMethod != 0 ||
-          header.uncompressedSize < 0 ||
-          header.uncompressedSize > limit ||
           header.compressedSize != header.uncompressedSize) {
         invalidBackup();
       }
@@ -358,15 +452,26 @@ Future<int> decodeBackup(String source, String work, SendPort progress) async {
       entry.verify = true;
       entry.throwOnError = true;
       final dest = File(p.join(work, header.filename));
-      await dest.parent.create(recursive: true);
+      final parent = dest.parent;
+      await parent.create(recursive: true);
+      if (FileSystemEntity.typeSync(parent.path, followLinks: false) !=
+              FileSystemEntityType.directory ||
+          FileSystemEntity.typeSync(dest.path, followLinks: false) !=
+              FileSystemEntityType.notFound) {
+        invalidBackup();
+      }
       final out = OutputFileStream(dest.path);
       try {
         entry.decompress(out); // Size + CRC checked by the verified reader.
       } finally {
         await out.close();
       }
-      if (await dest.length() != header.uncompressedSize) invalidBackup();
-      progress.send(++extracted / names.length * 0.4);
+      if (FileSystemEntity.typeSync(dest.path, followLinks: false) !=
+              FileSystemEntityType.file ||
+          await dest.length() != header.uncompressedSize) {
+        invalidBackup();
+      }
+      progress.send(++extracted / entrySizes.length * 0.4);
     }
 
     // Keep only one ZIP header alive at a time, never an Archive for the whole
@@ -382,7 +487,7 @@ Future<int> decodeBackup(String source, String work, SendPort progress) async {
     ) as Map<String, dynamic>;
     if (manifest['format'] != 'nianxia') invalidBackup();
     final version = manifest['version'];
-    final expected = <String>{'manifest.json'};
+    final referenced = <String>{'manifest.json'};
     if (version == 1) {
       if (length > 512 * 1024 * 1024 ||
           manifest['records'] is! List ||
@@ -390,11 +495,7 @@ Future<int> decodeBackup(String source, String work, SendPort progress) async {
           (manifest['records'] as List).length > 10000) {
         invalidBackup();
       }
-      for (final key in (manifest['audio'] as Map).keys) {
-        if (key is! String || !_audio.hasMatch(key)) invalidBackup();
-        expected.add('audio/$key');
-      }
-      if (names.contains('records.txt')) expected.add('records.txt');
+      if (entrySizes.containsKey('records.txt')) referenced.add('records.txt');
     } else if (version == 2) {
       if (manifest['minimumReader'] != 2 ||
           manifest['records'] is! int ||
@@ -409,67 +510,32 @@ Future<int> decodeBackup(String source, String work, SendPort progress) async {
             text is! String ||
             !RegExp(r'^chunks/[0-9]{8}\.json$').hasMatch(chunk) ||
             !RegExp(r'^text/[0-9]{8}\.txt$').hasMatch(text) ||
-            !expected.add(chunk) ||
-            !expected.add(text)) {
+            !referenced.add(chunk) ||
+            !referenced.add(text)) {
           invalidBackup();
         }
       }
     } else {
       invalidBackup();
     }
-    if (!names.containsAll(expected)) invalidBackup();
+    if (!referenced.every(entrySizes.containsKey)) invalidBackup();
     for (final h in ZipDirectory().headers(input, verify: true)) {
       checkBackupCancel(work);
       if (h.filename != 'manifest.json' &&
-          !h.filename.startsWith('audio/') &&
-          expected.contains(h.filename)) {
+          referenced.contains(h.filename)) {
         await extract(h);
       }
     }
-    if (version == 2) {
-      for (final meta in manifest['chunks'] as List) {
-        final chunk = File(p.join(work, (meta as Map)['path'] as String));
-        if (await chunk.length() != meta['bytes'] ||
-            await fileHash(chunk) != meta['sha256']) {
-          invalidBackup();
-        }
-        final rows = jsonDecode(await chunk.readAsString());
-        if (rows is! List ||
-            rows.isEmpty ||
-            rows.length > 256 ||
-            rows.length != meta['records']) {
-          invalidBackup();
-        }
-        for (final envelope in rows) {
-          if (envelope is! Map || envelope['record'] is! Map<String, dynamic>) {
-            invalidBackup();
-          }
-          final r = rawRecord(envelope['record'] as Map<String, dynamic>);
-          if (r.audio != null && !expected.add('audio/${r.audio}')) {
-            invalidBackup();
-          }
-        }
-      }
-    }
-    // Reject unreferenced entries before doing audio I/O. The manifest and
-    // bounded record chunks establish exactly which media can be extracted.
-    if (names.length != expected.length || !names.containsAll(expected)) {
-      invalidBackup();
-    }
-    for (final h in ZipDirectory().headers(input, verify: true)) {
-      checkBackupCancel(work);
-      if (h.filename.startsWith('audio/')) await extract(h);
-    }
-    final referenced = <String>{'manifest.json'};
     var count = 0, audioCount = 0;
-    Future<void> add(
+    void add(
       Map<String, dynamic> raw,
       Object? meta, {
       Map<String, dynamic>? legacy,
-    }) async {
+    }) {
       checkBackupCancel(work);
       final r = rawRecord(raw);
       String? hash;
+      int? audioBytes;
       if (r.audio != null) {
         if (meta is! Map ||
             meta['bytes'] is! int ||
@@ -478,12 +544,11 @@ Future<int> decodeBackup(String source, String work, SendPort progress) async {
           invalidBackup();
         }
         final name = 'audio/${r.audio}';
-        if (!referenced.add(name) || !names.contains(name)) invalidBackup();
-        final f = File(p.join(work, name));
-        hash = await fileHash(f);
-        if (await f.length() != meta['bytes'] ||
-            hash != meta['sha256'] ||
-            await validateWave(f) != r.durationMs) {
+        hash = meta['sha256'] as String;
+        audioBytes = meta['bytes'] as int;
+        if (!_sha256Hex.hasMatch(hash) ||
+            entrySizes[name] != audioBytes ||
+            !referenced.add(name)) {
           invalidBackup();
         }
         audioCount++;
@@ -492,95 +557,89 @@ Future<int> decodeBackup(String source, String work, SendPort progress) async {
       }
       final v2Meta = meta == null
           ? null
-          : {
-              'name': r.audio,
-              'bytes': (meta as Map)['bytes'],
-              'sha256': meta['sha256'],
-            };
+          : {'name': r.audio, 'bytes': audioBytes, 'sha256': hash};
+      // Keep record and parent identity. WAV bytes, rather than the archive
+      // path, identify the audio. Transient transcription state is not content.
+      final parsed = rawJson(r);
+      final normalized = jsonEncode(parsed);
+      final identity = hash == null && r.transcription == 'none'
+          ? normalized
+          : jsonEncode({...parsed, 'audio': null, 'transcription': 'none'});
+      final serialized = jsonEncode(raw);
       db.execute(
-        'INSERT INTO incoming(id,parent,json,fingerprint,legacy,audio,hash) VALUES(?,?,?,?,?,?,?)',
+        'INSERT INTO incoming(id,parent,json,fingerprint,previous,legacy,audio,hash,audio_bytes,duration_ms) VALUES(?,?,?,?,?,?,?,?,?,?)',
         [
           r.id,
           r.parentId,
-          jsonEncode(raw),
-          fingerprint(raw, v2Meta),
-          legacy == null ? null : fingerprint(legacy, meta),
+          normalized,
+          _fingerprint(identity, hash == null ? null : {'sha256': hash}),
+          hash == null && identity == serialized
+              ? null
+              : _fingerprint(serialized, v2Meta),
+          legacy == null ? null : _fingerprint(jsonEncode(legacy), meta),
           r.audio,
           hash,
+          audioBytes,
+          r.durationMs,
         ],
       );
-      count++;
+      // Bound the staging transaction's working set. The partial database
+      // stays private to this decoder across batch commits.
+      if (++count % _incomingBatchSize == 0) {
+        db.execute('COMMIT');
+        db.execute('BEGIN');
+      }
     }
 
+    // Normalize each row once, then validate the complete graph and media
+    // references before letting the ZIP reader write any audio.
+    db.execute('BEGIN');
     if (version == 1) {
-      if (length > 512 * 1024 * 1024 ||
-          manifest['records'] is! List ||
-          manifest['audio'] is! Map) {
-        invalidBackup();
-      }
       final rows = manifest['records'] as List;
-      if (rows.length > 10000) invalidBackup();
+      final audio = manifest['audio'] as Map;
       for (final value in rows) {
         final legacy = Map<String, dynamic>.from(value as Map);
         final raw = {for (final k in rawKeys) k: legacy[k]};
-        await add(
-          raw,
-          raw['audio'] == null
-              ? null
-              : (manifest['audio'] as Map)[raw['audio']],
-          legacy: legacy,
-        );
+        add(raw, audio[raw['audio']], legacy: legacy);
       }
-      if ((manifest['audio'] as Map).length != audioCount) invalidBackup();
-      if (names.contains('records.txt')) referenced.add('records.txt');
-    } else if (version == 2) {
-      if (manifest['minimumReader'] != 2 ||
-          manifest['records'] is! int ||
-          manifest['audio'] is! int ||
-          manifest['chunks'] is! List) {
-        invalidBackup();
+      if (audio.length != audioCount) invalidBackup();
+    } else {
+      Future<File> verified(Map meta) async {
+        final path = meta['path'] as String;
+        final file = File(p.join(work, path));
+        if (entrySizes[path] != meta['bytes'] ||
+            await file.length() != meta['bytes'] ||
+            await fileHash(file) != meta['sha256']) {
+          invalidBackup();
+        }
+        return file;
       }
       for (final value in manifest['chunks'] as List) {
-        final meta = Map<String, dynamic>.from(value as Map);
-        Future<File> verified(Map meta, RegExp pattern) async {
-          final name = meta['path'];
-          if (name is! String ||
-              !pattern.hasMatch(name) ||
-              !referenced.add(name) ||
-              !names.contains(name)) {
-            invalidBackup();
-          }
-          final f = File(p.join(work, name));
-          if (await f.length() != meta['bytes'] ||
-              await fileHash(f) != meta['sha256']) {
-            invalidBackup();
-          }
-          return f;
-        }
-
-        final f = await verified(meta, RegExp(r'^chunks/[0-9]{8}\.json$'));
-        await verified(meta['text'] as Map, RegExp(r'^text/[0-9]{8}\.txt$'));
-        final rows = jsonDecode(await f.readAsString()) as List;
-        if (rows.isEmpty ||
+        checkBackupCancel(work);
+        final meta = value as Map;
+        final chunk = await verified(meta);
+        await verified(meta['text'] as Map);
+        final rows = jsonDecode(await chunk.readAsString());
+        if (rows is! List ||
+            rows.isEmpty ||
             rows.length > 256 ||
             rows.length != meta['records']) {
           invalidBackup();
         }
         for (final value in rows) {
-          final e = Map<String, dynamic>.from(value as Map);
-          if (e.length != 2) invalidBackup();
-          await add(Map<String, dynamic>.from(e['record'] as Map), e['audio']);
+          if (value is! Map ||
+              value.length != 2 ||
+              value['record'] is! Map<String, dynamic>) {
+            invalidBackup();
+          }
+          add(value['record'] as Map<String, dynamic>, value['audio']);
         }
       }
       if (count != manifest['records'] || audioCount != manifest['audio']) {
         invalidBackup();
       }
-    } else {
-      invalidBackup();
     }
-    if (referenced.length != names.length || !names.containsAll(referenced)) {
-      invalidBackup();
-    }
+    if (referenced.length != entrySizes.length) invalidBackup();
     if (db
         .select(
           'SELECT c.id FROM incoming c LEFT JOIN incoming p ON c.parent=p.id WHERE c.parent IS NOT NULL AND (p.id IS NULL OR p.parent IS NOT NULL) LIMIT 1',
@@ -588,10 +647,19 @@ Future<int> decodeBackup(String source, String work, SendPort progress) async {
         .isNotEmpty) {
       invalidBackup();
     }
+    // Extraction checks ZIP CRC and actual length. Restore preparation checks
+    // WAV duration and the archive digest against the final vault file.
+    if (audioCount != 0) {
+      for (final h in ZipDirectory().headers(input, verify: true)) {
+        checkBackupCancel(work);
+        if (h.filename.startsWith('audio/')) await extract(h);
+      }
+    }
+    if (extracted != entrySizes.length) invalidBackup();
     checkBackupCancel(work);
+    db.execute('COMMIT');
     return count;
   } finally {
-    db.close();
     await input.close();
   }
 }
@@ -611,26 +679,34 @@ Future<int> runBackupCodec(List<String> arguments, SendPort progress) =>
     );
 Future<String> hashBackupFile(String path) =>
     Isolate.run(() => fileHash(File(path)));
-Future<int> estimateBackupSpace(String snapshot, String home) =>
-    Isolate.run(() async {
-      final db = sqlite3.open(snapshot, mode: OpenMode.readOnly);
-      try {
-        var size = await File(snapshot).length() * 8 + 32 * 1024 * 1024;
-        var last = '';
-        while (true) {
-          final rows = db.select(
-            'SELECT id,audio FROM records WHERE audio IS NOT NULL AND id>? ORDER BY id LIMIT 128',
-            [last],
-          );
-          if (rows.isEmpty) break;
-          for (final row in rows) {
-            last = row['id'] as String;
-            size += await File(p.join(home, 'audio', row['audio'] as String))
-                .length();
-          }
-        }
-        return size;
-      } finally {
-        db.close();
+Future<int> estimateBackupSpace(
+  String snapshot,
+  String home, {
+  bool distinctAudio = false,
+  String? cancelDirectory,
+}) => Isolate.run(() {
+  if (cancelDirectory != null) checkBackupCancel(cancelDirectory);
+  final db = sqlite3.open(snapshot, mode: OpenMode.readOnly);
+  try {
+    var size = File(snapshot).lengthSync() * 8 + 32 * 1024 * 1024;
+    final statement = db.prepare(
+      'SELECT audio,count(*) AS copies FROM records'
+      ' WHERE audio IS NOT NULL GROUP BY audio',
+    );
+    try {
+      final rows = statement.selectCursor();
+      while (rows.moveNext()) {
+        if (cancelDirectory != null) checkBackupCancel(cancelDirectory);
+        final row = rows.current;
+        final audio = backupAudioFile(home, row['audio'] as String);
+        final copies = distinctAudio ? 1 : row['copies'] as int;
+        size += audio.lengthSync() * copies;
       }
-    });
+    } finally {
+      statement.close();
+    }
+    return size;
+  } finally {
+    db.close();
+  }
+});

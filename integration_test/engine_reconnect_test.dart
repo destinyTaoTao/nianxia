@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/data/capture_store.dart';
 import 'package:nianxia/domain/capture_session.dart';
@@ -15,7 +14,7 @@ import 'package:uuid/uuid.dart';
 import 'support/isolated_validation.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('actual engine destruction retains process microphone owner', (
     tester,
   ) async {
@@ -121,7 +120,7 @@ void main() {
       await book.close();
       book = await Notebook.open(Directory(p.join(root.path, 'nianxia')));
       expect((await book.records).single.id, ownedId);
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
           'sameProcess': 1,
@@ -135,7 +134,7 @@ void main() {
       );
       completed = true;
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       await bridge.close();

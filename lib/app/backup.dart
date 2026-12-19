@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -29,7 +30,8 @@ class BackupService {
   final LocalDiagnostics? diagnostics;
   final Future<int?> Function(String path) availableBytes;
   bool _cancelled = false;
-  String? _work;
+  Directory? _work;
+  Completer<Uint8List?>? _waitingForPassword;
   bool get cancelled => _cancelled || book.isClosed;
   set cancelled(bool value) {
     _cancelled = value;
@@ -37,10 +39,17 @@ class BackupService {
   }
 
   void _signalCancel() {
+    final waiting = _waitingForPassword;
+    if (waiting != null && !waiting.isCompleted) waiting.complete(null);
     final work = _work;
     if (work == null) return;
     try {
-      File(p.join(work, 'cancel')).writeAsStringSync('cancel');
+      if (!_isPrivateWork(work)) return;
+      final marker = p.join(work.path, 'cancel');
+      if (FileSystemEntity.typeSync(marker, followLinks: false) ==
+          FileSystemEntityType.notFound) {
+        File(marker).writeAsStringSync('cancel');
+      }
     } on FileSystemException {
       /* Commit guard remains authoritative. */
     }
@@ -65,9 +74,36 @@ class BackupService {
   }
 
   Future<void> _space(int needed) async {
+    _check();
     final free = await availableBytes(book.home.path);
+    _check();
     if (free != null && free < needed) {
       throw const NotebookException('可用空间不足，请释放空间后重试。原有记录保持不变。');
+    }
+  }
+
+  Directory _createWork(String folder, String prefix) {
+    _check();
+    final root = Directory(p.join(book.home.path, folder));
+    final type = FileSystemEntity.typeSync(root.path, followLinks: false);
+    if (type == FileSystemEntityType.notFound) {
+      root.createSync();
+    } else if (type != FileSystemEntityType.directory) {
+      throw const NotebookException('备份暂存目录位置无效，无法继续。');
+    }
+    return root.createTempSync(prefix);
+  }
+
+  bool _isPrivateWork(Directory work) =>
+      FileSystemEntity.typeSync(work.parent.path, followLinks: false) ==
+          FileSystemEntityType.directory &&
+      FileSystemEntity.typeSync(work.path, followLinks: false) ==
+          FileSystemEntityType.directory;
+
+  void _checkWork(Directory work) {
+    _check();
+    if (!_isPrivateWork(work)) {
+      throw const NotebookException('备份暂存目录位置已变化，操作未完成。');
     }
   }
 
@@ -100,7 +136,6 @@ class BackupService {
   }
 
   Future<int> _worker(
-    String work,
     List<String> arguments,
     void Function(double)? progress,
   ) async {
@@ -117,14 +152,7 @@ class BackupService {
       }
     });
     final timer = Timer.periodic(const Duration(milliseconds: 10), (_) {
-      if (cancelled || progressError != null) {
-        try {
-          File(p.join(work, 'cancel')).writeAsStringSync('cancel');
-        } on FileSystemException {
-          // A full/blocked staging directory cannot turn cancellation into an
-          // unhandled timer error. The final commit guard remains authoritative.
-        }
-      }
+      if (cancelled || progressError != null) _signalCancel();
     });
     try {
       final result = await (arguments.first == 'readable'
@@ -143,40 +171,70 @@ class BackupService {
   }
 
   Future<File> export({void Function(double)? progress}) =>
-      _exclusive(() => _exportPlain(progress));
+      _exclusive(() => _export(progress));
 
-  Future<File> _exportPlain(
+  Future<File> _export(
     void Function(double)? progress, {
-    bool reserveCipher = false,
     bool readable = false,
+    Uint8List? passwordUtf8,
   }) async {
-    final exports = await Directory(p.join(book.home.path, 'exports'))
-        .create(recursive: true);
-    final work = await exports.createTemp('backup-');
-    final output = File(
-      p.join(exports.path, 'nianxia-${const Uuid().v4()}.zip'),
-    );
+    final encrypted = passwordUtf8 != null;
+    if (encrypted && cipher == null) {
+      throw const NotebookException('密码备份适配器尚未完成验收。');
+    }
+    final work = _createWork('exports', 'backup-');
+    _work = work;
     try {
       await _space(32 * 1024 * 1024);
+      _checkWork(work);
       final snapshot = p.join(work.path, 'snapshot.sqlite');
-      _work = work.path;
       await book.repository.snapshotTo(snapshot);
+      _checkWork(work);
       final home = book.home.path, workPath = work.path;
-      final estimated = await estimateBackupSpace(snapshot, home);
-      await _space(
-        reserveCipher ? estimated * 2 + 32 * 1024 * 1024 : estimated,
-      );
-      _check();
-      final partial = p.join(work.path, 'backup.partial');
-      await _worker(workPath, [
-        readable ? 'readable' : 'encode',
+      final estimated = await estimateBackupSpace(
         snapshot,
         home,
-        workPath,
-        partial,
-      ], progress);
-      _check();
-      return await File(partial).rename(output.path);
+        distinctAudio: readable,
+        cancelDirectory: workPath,
+      );
+      await _space(encrypted ? estimated * 2 + 32 * 1024 * 1024 : estimated);
+      _checkWork(work);
+      final partial = p.join(work.path, 'backup.partial');
+      await _worker(
+        [readable ? 'readable' : 'encode', snapshot, home, workPath, partial],
+        encrypted && progress != null
+            ? (value) => progress(value * .5)
+            : progress,
+      );
+
+      var ready = partial;
+      if (passwordUtf8 != null) {
+        _checkWork(work);
+        // Keep both files in the operation directory until the cipher returns.
+        ready = p.join(work.path, 'archive.age');
+        await _convertCipher(
+          partial,
+          ready,
+          passwordUtf8,
+          encrypt: true,
+          progress: progress == null
+              ? null
+              : (value) => progress(.5 + value * .5),
+        );
+      }
+      _checkWork(work);
+      if (FileSystemEntity.typeSync(ready, followLinks: false) !=
+          FileSystemEntityType.file) {
+        throw const NotebookException('备份成品位置无效，无法发布。');
+      }
+      final extension = encrypted ? 'zip.age' : 'zip';
+      final output = p.join(
+        work.parent.path,
+        'nianxia-${const Uuid().v4()}.$extension',
+      );
+      // The final cancellation check and publication are one commit point on
+      // this isolate. Renaming inside the private exports directory is atomic.
+      return File(ready).renameSync(output);
     } finally {
       // No cancellable worker remains. Stop writing the cancel marker
       // before recursive deletion can enumerate/remove this directory.
@@ -186,7 +244,7 @@ class BackupService {
   }
 
   Future<File> exportReadable({void Function(double)? progress}) =>
-      _exclusive(() => _exportPlain(progress, readable: true));
+      _exclusive(() => _export(progress, readable: true));
 
   Future<void> _convertCipher(
     String input,
@@ -231,81 +289,164 @@ class BackupService {
   Future<File> exportEncrypted({
     required Uint8List passwordUtf8,
     void Function(double)? progress,
-  }) => _exclusive(() async {
-    if (cipher == null) throw const NotebookException('密码备份适配器尚未完成验收。');
-    final plain = await _exportPlain(
-      progress == null ? null : (v) => progress(v * .5),
-      reserveCipher: true,
-    );
-    Directory? work;
-    try {
-      work = await plain.parent.createTemp('encrypted-');
-      _work = work.path;
-      final encrypted = p.join(work.path, 'archive.age');
-      await _convertCipher(
-        plain.path,
-        encrypted,
-        passwordUtf8,
-        encrypt: true,
-        progress: progress == null ? null : (v) => progress(.5 + v * .5),
-      );
-      _check();
-      return await File(encrypted).rename(
-        p.join(plain.parent.path, 'nianxia-${const Uuid().v4()}.zip.age'),
-      );
-    } finally {
-      _work = null;
-      try {
-        await plain.delete();
-      } on FileSystemException {
-        book.recoveryWarnings++;
-      }
-      if (work != null) await _cleanWork(work);
-    }
-  });
+  }) => _exclusive(() => _export(progress, passwordUtf8: passwordUtf8));
 
+  static const _changedInput = NotebookException(
+    '所选备份已变化，请重新选择文件后重试。原有记录保持不变。',
+  );
+
+  Future<void> _requireSameInput(
+    File selected,
+    File source,
+    FileStat before,
+    RandomAccessFile reader,
+  ) async {
+    final String resolved;
+    try {
+      resolved = await selected.resolveSymbolicLinks();
+    } on FileSystemException {
+      throw _changedInput;
+    }
+    final after = await source.stat();
+    if (resolved != source.path ||
+        after.type != FileSystemEntityType.file ||
+        after.size != before.size ||
+        after.modified != before.modified ||
+        after.changed != before.changed ||
+        await reader.length() != before.size) {
+      throw _changedInput;
+    }
+  }
+
+  Future<({File file, bool encrypted})> _captureRestoreInput(
+    File selected,
+    Directory work, {
+    required bool canGetPassword,
+  }) async {
+    final source = File(await selected.resolveSymbolicLinks());
+    final before = await source.stat();
+    if (before.type != FileSystemEntityType.file) {
+      throw const NotebookException('无法读取所选文件，请先将备份保存到设备后重试。');
+    }
+    final reader = await source.open();
+    try {
+      final encrypted = String.fromCharCodes(await reader.read(20))
+          .startsWith('age-encryption.org/');
+      await _space(before.size * (encrypted ? 12 : 3) + 64 * 1024 * 1024);
+      await _requireSameInput(selected, source, before, reader);
+      _checkWork(work);
+      if (encrypted) {
+        if (!canGetPassword) throw const BackupPasswordRequired();
+        if (cipher == null) {
+          throw const NotebookException('此版本暂未启用密码备份恢复，请保留文件，使用已支持的版本恢复。');
+        }
+      }
+
+      final file = File(
+        p.join(
+          work.path,
+          encrypted ? 'encrypted-input.age' : 'selected-input.zip',
+        ),
+      );
+      await reader.setPosition(0);
+      _checkWork(work);
+      final writer = await file.open(mode: FileMode.writeOnly);
+      try {
+        var remaining = before.size;
+        while (remaining > 0) {
+          _check();
+          final bytes = await reader.read(math.min(remaining, 1024 * 1024));
+          if (bytes.isEmpty) throw _changedInput;
+          await writer.writeFrom(bytes);
+          remaining -= bytes.length;
+        }
+      } finally {
+        await writer.close();
+      }
+      await _requireSameInput(selected, source, before, reader);
+      _checkWork(work);
+      return (file: file, encrypted: encrypted);
+    } finally {
+      await reader.close();
+    }
+  }
+
+  Future<Uint8List?> _askRestorePassword(
+    Future<Uint8List?> Function() request,
+  ) async {
+    final waiting = Completer<Uint8List?>();
+    _waitingForPassword = waiting;
+    unawaited(
+      Future<Uint8List?>.sync(request).then<void>(
+        (password) {
+          if (waiting.isCompleted) {
+            password?.fillRange(0, password.length, 0);
+          } else {
+            waiting.complete(password);
+          }
+        },
+        onError: (Object error, StackTrace stack) {
+          if (!waiting.isCompleted) waiting.completeError(error, stack);
+        },
+      ),
+    );
+    try {
+      return await waiting.future;
+    } finally {
+      _waitingForPassword = null;
+    }
+  }
+
+  /// [requestPassword] transfers ownership of a writable buffer to this operation.
+  /// The operation wipes that buffer after use or cancellation.
   Future<RestoreReport> restore(
     File source, {
     Uint8List? passwordUtf8,
+    Future<Uint8List?> Function()? requestPassword,
     void Function(double)? progress,
   }) => _exclusive(() async {
-    final imports = await Directory(p.join(book.home.path, 'imports'))
-        .create(recursive: true);
-    final work = await imports.createTemp('restore-');
-    _work = work.path;
+    final work = _createWork('imports', 'restore-${const Uuid().v4()}-');
+    _work = work;
     try {
-      var payload = source;
-      final handle = await source.open();
-      final bool encrypted;
-      try {
-        encrypted = String.fromCharCodes(await handle.read(20))
-            .startsWith('age-encryption.org/');
-      } finally {
-        await handle.close();
-      }
-      await _space(
-        await source.length() * (encrypted ? 12 : 3) + 64 * 1024 * 1024,
+      final input = await _captureRestoreInput(
+        source,
+        work,
+        canGetPassword: passwordUtf8 != null || requestPassword != null,
       );
-      if (encrypted) {
-        if (passwordUtf8 == null) throw const BackupPasswordRequired();
-        final copy = await source.copy(
-          p.join(work.path, 'encrypted-input.age'),
-        );
+      _checkWork(work);
+      var payload = input.file;
+      if (input.encrypted) {
         payload = File(p.join(work.path, 'authenticated.zip'));
-        await _convertCipher(
-          copy.path,
-          payload.path,
-          passwordUtf8,
-          encrypt: false,
-        );
-        _check();
+        final prompted = passwordUtf8 == null
+            ? await _askRestorePassword(requestPassword!)
+            : null;
+        try {
+          _checkWork(work);
+          final password = passwordUtf8 ?? prompted;
+          if (password == null) {
+            throw const NotebookException('已取消恢复，原有记录保持不变。');
+          }
+          await _convertCipher(
+            input.file.path,
+            payload.path,
+            password,
+            encrypt: false,
+          );
+        } finally {
+          prompted?.fillRange(0, prompted.length, 0);
+        }
+        _checkWork(work);
+        await input.file.delete();
+        _checkWork(work);
       }
-      await _worker(work.path, [
+      await _worker([
         'decode',
         payload.path,
         work.path,
       ], progress == null ? null : (value) => progress(value * 0.5));
-      _check();
+      _checkWork(work);
+      await payload.delete();
+      _checkWork(work);
       await book.repository.prepareRestore(
         work.path,
         progress: (value) {
@@ -322,13 +463,14 @@ class BackupService {
       // turn a successful restore into an apparent rollback.
       progress?.call(1);
       await Future<void>.delayed(Duration.zero);
-      _check();
+      _checkWork(work);
       final report = await book.repository.mergeRestore(work.path);
       book.changed();
       return report;
     } finally {
       _work = null;
-      if (await File(p.join(work.path, 'incoming.sqlite')).exists()) {
+      if (_isPrivateWork(work) &&
+          await File(p.join(work.path, 'incoming.sqlite')).exists()) {
         try {
           book.recoveryWarnings += await book.repository.cleanupRestore(
             work.path,
@@ -342,7 +484,11 @@ class BackupService {
   }, kind: DiagnosticKind.restore);
   Future<void> _cleanWork(Directory work) async {
     try {
-      await work.delete(recursive: true);
+      if (_isPrivateWork(work)) {
+        await work.delete(recursive: true);
+      } else {
+        book.recoveryWarnings++;
+      }
     } on FileSystemException {
       // Keep a valid committed archive/import successful; startup retries the
       // task-owned directory cleanup without resetting the original notebook.

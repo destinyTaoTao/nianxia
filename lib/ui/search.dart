@@ -11,6 +11,8 @@ import 'voice_query.dart';
 import '../platform/capture_controller.dart';
 import 'result_playback.dart';
 
+typedef _SearchViewport = ({int count, double offset});
+
 class SearchPage extends StatefulWidget {
   const SearchPage({
     super.key,
@@ -41,7 +43,9 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   List<paging.SearchHitSummary> hits = [];
   paging.SearchCursor? next;
   paging.SearchCancellation? cancellation;
+  _SearchViewport? pendingSourceRefresh;
   bool busy = false, semantic = false, approximate = false, reviewVoice = false;
+  bool resultUsedSemantic = false;
   bool resultsOutdated = false, errorMore = false, errorAtEnd = false;
   int? knownTotal;
   String? error, fallback, changeNotice, inputError;
@@ -63,9 +67,19 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   }
 
   bool get busySameQuery =>
-      busy && confirmed != null && matchesDraft(confirmed!);
+      busy &&
+      confirmed?.matchMode == paging.SearchMatchMode.standard &&
+      matchesDraft(confirmed!);
   bool get stale =>
       resultQuery != null && (resultsOutdated || !matchesDraft(resultQuery!));
+  bool get canSearchRelated =>
+      semantic &&
+      resultUsedSemantic &&
+      resultQuery?.matchMode == paging.SearchMatchMode.standard &&
+      !busy &&
+      !stale &&
+      !reviewVoice &&
+      error == null;
 
   @override
   void initState() {
@@ -117,6 +131,18 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
     changeNotice = null;
     noticeAnnounced = false;
     resultsOutdated = resultQuery != null;
+    pendingSourceRefresh = null;
+  }
+
+  void clearResults() {
+    resultEpoch++;
+    hits = [];
+    resultQuery = null;
+    fallback = null;
+    knownTotal = null;
+    approximate = false;
+    resultUsedSemantic = false;
+    resultsOutdated = false;
   }
 
   void edited() {
@@ -124,11 +150,8 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
     setState(() {
       invalidate();
       if (text.text.trim().isEmpty) {
-        hits = [];
-        confirmed = resultQuery = null;
-        fallback = null;
-        knownTotal = null;
-        resultsOutdated = false;
+        clearResults();
+        confirmed = null;
         reviewVoice = false;
       }
     });
@@ -137,12 +160,27 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   void sourceChanged() {
     if (!mounted) return;
     final previous = confirmed;
-    resultEpoch++;
-    setState(invalidate);
-    if (previous != null && !reviewVoice && matchesDraft(previous)) {
-      run(previous, sourceRefresh: true);
-    } else if (resultQuery != null) {
-      setState(() => changeNotice = '记录已变化，提交查找后更新结果。');
+    final canRefresh =
+        previous != null && !reviewVoice && matchesDraft(previous);
+    final hadQuery = previous != null;
+    // Remember only presentation coordinates. Record text from the previous
+    // source generation must disappear even when the next inference is slow.
+    final viewport =
+        pendingSourceRefresh ??
+        (resultQuery != null && resultQuery!.identity == previous?.identity
+            ? (
+                count: hits.length,
+                offset: scroll.hasClients ? scroll.offset : 0.0,
+              )
+            : (count: 0, offset: 0.0));
+    setState(() {
+      invalidate();
+      clearResults();
+      if (!canRefresh && hadQuery) changeNotice = '记录已变化，提交查找后更新结果。';
+    });
+    if (canRefresh) {
+      run(previous, sourceRefresh: viewport);
+    } else if (hadQuery) {
       announceChange();
     }
   }
@@ -165,6 +203,21 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
     await run(requested, toTop: true);
   }
 
+  Future<void> searchRelated() async {
+    final previous = resultQuery;
+    if (previous == null || !canSearchRelated) return;
+    FocusScope.of(context).unfocus();
+    await run(
+      paging.SearchQuery(
+        text: previous.text,
+        from: previous.from,
+        to: previous.to,
+        matchMode: paging.SearchMatchMode.related,
+      ),
+      toTop: true,
+    );
+  }
+
   void scrolled() {
     if (scroll.hasClients &&
         scroll.position.extentAfter < 400 &&
@@ -180,14 +233,20 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   Future<void> retry() async {
     final requested = confirmed;
     if (requested == null) return;
-    await run(requested, more: errorMore, toTop: !errorAtEnd);
+    final viewport = pendingSourceRefresh;
+    await run(
+      requested,
+      more: errorMore,
+      toTop: !errorAtEnd && viewport == null,
+      sourceRefresh: viewport,
+    );
   }
 
   Future<void> run(
     paging.SearchQuery requested, {
     bool more = false,
     bool toTop = false,
-    bool sourceRefresh = false,
+    _SearchViewport? sourceRefresh,
   }) async {
     if (more && (busy || next == null || stale)) return;
     final previousCount = hits.length;
@@ -211,6 +270,7 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
       errorAtEnd = false;
       changeNotice = null;
       noticeAnnounced = false;
+      pendingSourceRefresh = sourceRefresh;
       if (!more) {
         next = null;
         resultsOutdated = resultQuery != null;
@@ -240,7 +300,7 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
         if (found.reset) throw const NotebookException('记录正在变化，请再查找一次。');
       }
       var collected = [...found.entries];
-      final wanted = sourceRefresh || restarted ? previousCount : 0;
+      final wanted = sourceRefresh?.count ?? (restarted ? previousCount : 0);
       while (collected.length < wanted && found.next != null) {
         final following = await widget.book.searchPage(
           requested,
@@ -276,19 +336,23 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
         next = found.next;
         knownTotal = found.knownTotal;
         approximate = found.semanticApproximate;
+        resultUsedSemantic = found.semanticUsed;
         fallback = found.fallbackReason;
         busy = false;
-        if (sourceRefresh) {
+        if (sourceRefresh != null) {
           changeNotice = '记录已变化，已重新查找。';
         } else if (restarted) {
           changeNotice = '查找已刷新，已重新载入结果。';
         }
       });
       announceChange();
-      if (toTop && scroll.hasClients) {
+      final offset = toTop ? 0.0 : sourceRefresh?.offset;
+      if (offset != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && generation == version && scroll.hasClients) {
-            scroll.jumpTo(0);
+          if (!mounted || generation != version) return;
+          pendingSourceRefresh = null;
+          if (scroll.hasClients) {
+            scroll.jumpTo(offset.clamp(0.0, scroll.position.maxScrollExtent));
           }
         });
       }
@@ -318,7 +382,10 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
     notice(context, changeNotice!);
   }
 
-  Future<void> openHit(String id) async {
+  bool isCurrentResult(int epoch) => mounted && epoch == resultEpoch;
+
+  Future<void> openHit(String id, int epoch) async {
+    if (!isCurrentResult(epoch)) return;
     final position = scroll.hasClients ? scroll.offset : 0.0;
     final identity = confirmed?.identity;
     // Route focus restoration must not scroll the search field back on screen.
@@ -394,11 +461,8 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
       invalidate();
       text.text = result;
       reviewVoice = true;
-      hits = [];
-      confirmed = resultQuery = null;
-      fallback = null;
-      knownTotal = null;
-      resultsOutdated = false;
+      clearResults();
+      confirmed = null;
     });
   }
 
@@ -454,6 +518,30 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   String get countText => next != null || knownTotal == null
       ? '已显示 ${hits.length} 条记录'
       : '找到 $knownTotal 条记录${approximate ? '，含近似语义匹配' : ''}';
+
+  Widget? emptySearchActions() {
+    if (!canSearchRelated) {
+      return range == null
+          ? null
+          : OutlinedButton(
+              onPressed: () => applyDates('all', null),
+              child: const Text('清除日期条件'),
+            );
+    }
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        OutlinedButton(onPressed: searchRelated, child: const Text('查找相近手记')),
+        if (range != null)
+          TextButton(
+            onPressed: () => applyDates('all', null),
+            child: const Text('清除日期条件'),
+          ),
+      ],
+    );
+  }
 
   Widget failure() => SliverPadding(
     padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
@@ -644,6 +732,18 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
+                      if (hits.isNotEmpty && canSearchRelated)
+                        TextButton(
+                          onPressed: searchRelated,
+                          child: const Text('查找相近手记'),
+                        ),
+                      if (resultQuery!.matchMode ==
+                              paging.SearchMatchMode.related &&
+                          hits.isNotEmpty)
+                        Text(
+                          '相近手记，供参考',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       if (stale && !busy && error == null)
                         Text(
                           '输入或条件已修改，点“查找”更新结果。',
@@ -668,34 +768,38 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
                   itemCount: hits.length,
                   itemBuilder: (context, i) {
                     final entry = hits[i];
+                    final epoch = resultEpoch;
                     return SearchSummaryRow(
-                      key: ValueKey('${entry.id}:$resultEpoch'),
+                      key: ValueKey('${entry.id}:$epoch'),
                       book: widget.book,
                       entry: entry,
-                      onTap: () => openHit(entry.id),
+                      isCurrent: () => isCurrentResult(epoch),
+                      onTap: () => openHit(entry.id, epoch),
                       onParent: entry.parentId == null
                           ? null
-                          : () => openHit(entry.parentId!),
+                          : () => openHit(entry.parentId!, epoch),
                     );
                   },
                 ),
               )
-            else if (!busy && error == null && !reviewVoice)
+            else if (!busy &&
+                error == null &&
+                !reviewVoice &&
+                (resultQuery != null || changeNotice == null))
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: resultQuery != null && !stale
                     ? EmptyState(
                         icon: Icons.search_off_rounded,
-                        title: '没有找到相关记录',
+                        title:
+                            resultQuery!.matchMode ==
+                                paging.SearchMatchMode.related
+                            ? '没有找到相近手记'
+                            : '没有找到相关记录',
                         detail: range == null
                             ? '换个关键词，再试一次。'
                             : '试试其他关键词，或放宽日期范围。',
-                        action: range == null
-                            ? null
-                            : OutlinedButton(
-                                onPressed: () => applyDates('all', null),
-                                child: const Text('清除日期条件'),
-                              ),
+                        action: emptySearchActions(),
                       )
                     : EmptyState(
                         icon: Icons.search_rounded,
@@ -730,11 +834,13 @@ class SearchSummaryRow extends StatelessWidget {
     super.key,
     required this.book,
     required this.entry,
+    required this.isCurrent,
     required this.onTap,
     this.onParent,
   });
   final Notebook book;
   final paging.SearchHitSummary entry;
+  final bool Function() isCurrent;
   final VoidCallback onTap;
   final VoidCallback? onParent;
   @override
@@ -805,7 +911,11 @@ class SearchSummaryRow extends StatelessWidget {
                         ),
                       ),
               if (entry.hasAudio)
-                ResultPlaybackButton(book: book, id: entry.id),
+                ResultPlaybackButton(
+                  book: book,
+                  id: entry.id,
+                  isCurrent: isCurrent,
+                ),
               const Divider(height: 1),
             ],
           ),

@@ -107,6 +107,48 @@ void main() {
     expect((await book.records), isEmpty);
     expect(wire.requests.length, 1);
   });
+  test('已发送的确认用一次，请求失败后要重新核对正文', () async {
+    final record = await book.saveText('暂时不做同步');
+    final consent = await book.prepareOrganization(record.id);
+    final failed = CapturingTransport('', status: 429);
+    await expectLater(
+      book.organize(
+        consent,
+        DeepSeekOrganizer(key: 'test-secret', transport: failed),
+      ),
+      throwsA(isA<NotebookException>()),
+    );
+
+    final next = CapturingTransport(result());
+    final organizer = DeepSeekOrganizer(key: 'test-secret', transport: next);
+    await expectLater(
+      book.organize(consent, organizer),
+      throwsA(isA<NotebookException>()),
+    );
+    expect(next.requests, isEmpty);
+    expect(
+      await book.organize(await book.prepareOrganization(record.id), organizer),
+      isTrue,
+    );
+    expect(next.requests, hasLength(1));
+  });
+  test('关闭并重开资料库后，要重新核对正文才能发送', () async {
+    final record = await book.saveText('暂时不做同步');
+    final consent = await book.prepareOrganization(record.id);
+    await book.close();
+    book = await Notebook.open(home);
+    final transport = CapturingTransport(result());
+    final organizer = DeepSeekOrganizer(
+      key: 'test-secret',
+      transport: transport,
+    );
+
+    await expectLater(
+      book.organize(consent, organizer),
+      throwsA(isA<NotebookException>()),
+    );
+    expect(transport.requests, isEmpty);
+  });
   test('错误、重定向、空白、截断和无来源结果均失败且不自动重试', () async {
     for (final wire in [
       CapturingTransport('', status: 429),

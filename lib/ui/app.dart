@@ -90,6 +90,7 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
     appearance.addListener(appearanceChanged);
     unawaited(appearance.start());
     WidgetsBinding.instance.addObserver(this);
+    _syncModelLifecycle(WidgetsBinding.instance.lifecycleState);
     if (capsule) widget.shortcut!.value = null;
     widget.shortcut?.addListener(externalAction);
   }
@@ -97,6 +98,9 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(covariant NianxiaApp oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.models, widget.models)) {
+      _syncModelLifecycle(WidgetsBinding.instance.lifecycleState);
+    }
     if (oldWidget.book != widget.book) {
       final previous = playback;
       unawaited(previous.stop().catchError((Object _) {}));
@@ -113,6 +117,7 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) {
       unawaited(playback.stop().catchError((Object _) {}));
     }
+    _syncModelLifecycle(state);
     final capture = widget.captureSession;
     if (state == AppLifecycleState.resumed && capture != null) {
       unawaited(
@@ -121,6 +126,25 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
         }),
       );
     }
+  }
+
+  void _syncModelLifecycle(AppLifecycleState? state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        widget.models?.setAppForeground(true);
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        widget.models?.setAppForeground(false);
+      case AppLifecycleState.inactive:
+      case null:
+        break;
+    }
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    unawaited(widget.models?.trimMemory());
   }
 
   @override

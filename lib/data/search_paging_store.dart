@@ -1,16 +1,22 @@
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
+import 'package:uuid/uuid.dart';
 
 import '../domain/record.dart';
+import '../domain/search_answer_evidence.dart';
 import '../domain/search_page.dart';
+import '../domain/search_price_ownership.dart';
+import '../domain/search_value_binding.dart';
+import '../domain/search_value_claim.dart';
 import 'record_repository.dart';
 import 'record_search_store.dart';
 import 'search_index.dart';
+
+typedef _Confirmation = ({String id, List<double> vector, int generation});
 
 class _RankedQuery {
   _RankedQuery(
@@ -24,9 +30,13 @@ class _RankedQuery {
   final Object sourceVersion;
   final int generation;
   final Stopwatch idle = Stopwatch()..start();
-  bool cancelled = false, ready = false, approximate = false;
+  bool cancelled = false,
+      ready = false,
+      semanticUsed = false,
+      approximate = false;
   int total = 0;
   String? fallback;
+  _Confirmation? confirmation;
 }
 
 /// Only IDs/scores/times survive candidate visitation. Source bodies, transcripts,
@@ -45,131 +55,262 @@ class SearchPagingStore {
   }
 
   static String _excerpt(String body, String query) {
-    final normalized = RecordSearchStore.normalize(body);
-    final at = normalized.indexOf(query);
-    final offset = at < 0 ? 0 : normalized.substring(0, at).runes.length;
+    final excerpt = RecordSearchStore.excerpt(body, query);
     final trimmed = body.trim();
     final newline = trimmed.indexOf('\n');
     final first = newline < 0 ? trimmed : trimmed.substring(0, newline);
     return jsonEncode([
       String.fromCharCodes(first.runes.take(120)),
-      String.fromCharCodes(body.runes.skip(math.max(0, offset - 30)).take(150)),
-      at >= 0,
+      excerpt.text,
+      excerpt.keyword,
     ]);
   }
 
   final RecordRepository source;
   final SearchIndex index;
   final Directory home;
+  late final _root = Directory(p.join(home.path, 'search-pages'));
+  static const _scratchFormat = 'nianxia-search-pages';
+  static const _maxMarkerBytes = 1024;
+  static const _invalidScratch = NotebookException(
+    '查找暂不可用，暂存目录位置无效，请重试。原始资料未被更改。',
+  );
+  static const _rankBatchSize = 64;
+  static const _confirmationRecordLimit = 10000;
   final Map<String, _RankedQuery> _queries = {};
   final Set<Completer<void>> _builders = {};
   final Set<String> _cancelledRequests = {};
   Database? _db;
   Future<void>? _opening;
   Directory? _work;
+  String? _ownerMarker;
+  FileStat? _ownerLockStamp;
   RandomAccessFile? _ownerLock;
   PreparedStatement? _insert;
   bool _closed = false;
-  Object _sourceVersion() => (
-    source.contentGeneration,
-    source.indexModelVersion,
-    source.db.select('PRAGMA data_version').single.values.first,
-  );
 
-  Future<void> _open() async {
-    if (_db != null) return;
-    await (_opening ??= _createScratch().whenComplete(() => _opening = null));
+  static String _insertRanksSql(int count) {
+    // Query ID and mixed-query flag are shared by every row in this batch.
+    final rows = List.filled(count, '(?1,?2,?,?,?)').join(',');
+    return 'INSERT OR REPLACE INTO ranked VALUES $rows';
+  }
+
+  void _requireOpen() {
+    if (_closed) throw const NotebookException('本地资料库已关闭。');
+  }
+
+  static FileSystemEntityType _type(String path) =>
+      FileSystemEntity.typeSync(path, followLinks: false);
+
+  bool get _validRoot =>
+      _type(home.path) == FileSystemEntityType.directory &&
+      _type(_root.path) == FileSystemEntityType.directory;
+
+  bool _validWork(Directory work) =>
+      _validRoot && _type(work.path) == FileSystemEntityType.directory;
+
+  static String? _readMarker(Directory work) {
+    final file = File(p.join(work.path, 'owner.json'));
+    if (_type(file.path) != FileSystemEntityType.file) return null;
+    final handle = file.openSync();
+    try {
+      return _readOwnerData(handle);
+    } finally {
+      handle.closeSync();
+    }
+  }
+
+  static String? _readOwnerData(RandomAccessFile handle) {
+    final bytes = handle.readSync(_maxMarkerBytes + 1);
+    return bytes.length <= _maxMarkerBytes ? utf8.decode(bytes) : null;
+  }
+
+  bool _sameLock(Directory work) {
+    final expected = _ownerLockStamp;
+    final path = p.join(work.path, 'owner.lock');
+    if (expected == null || _type(path) != FileSystemEntityType.file) {
+      return false;
+    }
+    // Do not open a second handle to our own Unix process lock.
+    final actual = FileStat.statSync(path);
+    return actual.type == FileSystemEntityType.file &&
+        actual.size == expected.size &&
+        actual.modified == expected.modified &&
+        actual.changed == expected.changed;
+  }
+
+  bool _ownsWork(Directory work) =>
+      _ownerMarker != null &&
+      _validWork(work) &&
+      _sameLock(work) &&
+      _readMarker(work) == _ownerMarker;
+
+  bool _healthyScratch() {
+    final work = _work;
+    try {
+      return work != null &&
+          _ownsWork(work) &&
+          _type(p.join(work.path, 'ranks.sqlite')) == FileSystemEntityType.file;
+    } on FileSystemException {
+      return false;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  void _requireScratch() {
+    _requireOpen();
+    if (_opening != null || !_healthyScratch()) throw _invalidScratch;
+  }
+
+  Future<void>? _pendingScratch() {
+    _requireOpen();
+    final opening = _opening;
+    if (opening != null) return opening;
+    if (_db != null && _healthyScratch()) return null;
+    return _opening = _repairScratch().whenComplete(() => _opening = null);
+  }
+
+  Future<void> _repairScratch() async {
+    if (_db != null) {
+      for (final query in _queries.values) {
+        query.cancelled = true;
+      }
+      await Future.wait(_builders.map((builder) => builder.future));
+      _requireOpen();
+      _closeScratch();
+    }
+    await _createScratch();
+  }
+
+  void _reap(Directory entry) {
+    try {
+      if (!_validWork(entry) ||
+          !p.basename(entry.path).startsWith('session-')) {
+        return;
+      }
+      final marker = _readMarker(entry);
+      if (marker == null) return;
+      final data = jsonDecode(marker);
+      if (data is! Map ||
+          data['format'] != _scratchFormat ||
+          data['version'] != 1 ||
+          data['pid'] is! int ||
+          (data['pid'] as int) <= 0 ||
+          data['pid'] == pid) {
+        return;
+      }
+      final owner = File(p.join(entry.path, 'owner.lock'));
+      if (_type(owner.path) != FileSystemEntityType.file) return;
+      final lock = owner.openSync(mode: FileMode.append);
+      try {
+        lock.lockSync(FileLock.exclusive);
+        lock.setPositionSync(0);
+        final token = data['owner'];
+        final hasProof = data.containsKey('owner')
+            ? token is String &&
+                  token.isNotEmpty &&
+                  _readOwnerData(lock) == marker
+            : lock.lengthSync() == 0;
+        if (hasProof && _validWork(entry) && _readMarker(entry) == marker) {
+          entry.deleteSync(recursive: true);
+        }
+      } finally {
+        lock.closeSync();
+      }
+    } on FileSystemException {
+      // Another owner or a stale path leaves this candidate untouched.
+    } on FormatException {
+      // An unrecognized marker stays on disk.
+    }
   }
 
   Future<void> _createScratch() async {
-    final root = Directory(p.join(home.path, 'search-pages'))
-      ..createSync(recursive: true);
-    // Only an identified, versioned scratch owner may be removed after a crash.
-    // Unknown future directories are preserved. Startup never waits for this scan.
-    await for (final entry in root.list(followLinks: false).take(16)) {
-      if (entry is! Directory) continue;
-      final marker = File(p.join(entry.path, 'owner.json'));
-      try {
-        if (FileSystemEntity.typeSync(marker.path, followLinks: false) !=
-                FileSystemEntityType.file ||
-            marker.lengthSync() > 1024) {
-          continue;
-        }
-        final data = jsonDecode(marker.readAsStringSync());
-        if (data is Map &&
-            data['format'] == 'nianxia-search-pages' &&
-            data['version'] == 1 &&
-            data['pid'] is int &&
-            data['pid'] != pid) {
-          final owner = File(p.join(entry.path, 'owner.lock'));
-          if (FileSystemEntity.typeSync(owner.path, followLinks: false) !=
-              FileSystemEntityType.file) {
-            continue;
-          }
-          final lock = owner.openSync(mode: FileMode.append);
-          try {
-            lock.lockSync(FileLock.exclusive);
-            entry.deleteSync(recursive: true);
-          } finally {
-            lock.closeSync();
-          }
-        }
-      } catch (_) {
-        /* Disposable leftovers cannot fail source access. */
-      }
+    _requireOpen();
+    if (_type(home.path) != FileSystemEntityType.directory) {
+      throw _invalidScratch;
     }
-    _work = root.createTempSync('session-');
+    if (_type(_root.path) == FileSystemEntityType.notFound) _root.createSync();
+    if (!_validRoot) throw _invalidScratch;
+    // Only identified owners of the current format can be removed.
+    await for (final entry in _root.list(followLinks: false).take(16)) {
+      _requireOpen();
+      if (!_validRoot) throw _invalidScratch;
+      if (entry is Directory) _reap(entry);
+    }
+    _requireOpen();
+    if (!_validRoot) throw _invalidScratch;
+    final work = _root.createTempSync('session-');
+    _work = work;
     Database? opening;
     try {
-      _ownerLock = File(p.join(_work!.path, 'owner.lock'))
-          .openSync(mode: FileMode.write);
-      _ownerLock!.lockSync(FileLock.exclusive);
-      File(p.join(_work!.path, 'owner.json')).writeAsStringSync(
-        jsonEncode({
-          'format': 'nianxia-search-pages',
-          'version': 1,
-          'pid': pid,
-        }),
-        flush: true,
-      );
-      final db = sqlite3.open(p.join(_work!.path, 'ranks.sqlite'));
+      final lockPath = p.join(work.path, 'owner.lock');
+      final lock = File(lockPath).openSync(mode: FileMode.write);
+      _ownerLock = lock;
+      lock.lockSync(FileLock.exclusive);
+      final marker = jsonEncode({
+        'format': _scratchFormat,
+        'version': 1,
+        'pid': pid,
+        'owner': const Uuid().v4(),
+      });
+      lock.writeStringSync(marker);
+      lock.flushSync();
+      _ownerLockStamp = FileStat.statSync(lockPath);
+      File(p.join(work.path, 'owner.json'))
+          .writeAsStringSync(marker, flush: true);
+      _ownerMarker = marker;
+      if (!_ownsWork(work)) throw _invalidScratch;
+      final db = sqlite3.open(p.join(work.path, 'ranks.sqlite'));
       opening = db;
       db.execute('PRAGMA cache_size=-2048');
-      db.execute('PRAGMA journal_mode=OFF'); // Identified scratch data only.
+      // Keep statement rollback available for a full disk or other write error.
+      db.execute('PRAGMA journal_mode=MEMORY');
       db.execute('PRAGMA synchronous=OFF');
       final size = db.select('PRAGMA page_size').first.values.first as int;
       db.execute('PRAGMA max_page_count=${256 * 1024 * 1024 ~/ size}');
-      db.execute(
-        'CREATE TABLE ranked(query_id TEXT NOT NULL,id TEXT NOT NULL,score_key REAL NOT NULL,time_key INTEGER NOT NULL,PRIMARY KEY(query_id,id)) WITHOUT ROWID',
-      );
-      db.execute(
-        'CREATE INDEX ranked_page ON ranked(query_id,score_key,time_key,id)',
-      );
-      _insert = db.prepare('INSERT OR REPLACE INTO ranked VALUES(?,?,?,?)');
+      db.execute('''
+        CREATE TABLE ranked(
+          query_id TEXT NOT NULL, mixed INTEGER NOT NULL, id TEXT NOT NULL,
+          score_key REAL NOT NULL, time_key INTEGER NOT NULL,
+          PRIMARY KEY(query_id,score_key,time_key,id)
+        ) WITHOUT ROWID;
+        CREATE UNIQUE INDEX ranked_mixed_id ON ranked(query_id,id) WHERE mixed=1;
+      ''');
+      _insert = db.prepare(_insertRanksSql(_rankBatchSize));
       _db = db;
     } catch (_) {
       try {
         opening?.close();
       } finally {
-        _releaseScratch();
+        // No await follows createTemp before the marker is published.
+        _releaseScratch(incomplete: _ownerMarker == null);
       }
       rethrow;
     }
   }
 
-  void _releaseScratch() {
+  void _releaseScratch({bool incomplete = false}) {
+    final lock = _ownerLock;
+    final work = _work;
     try {
-      _ownerLock?.closeSync();
-    } catch (_) {
-      /* Retry cleanup on a later process. */
-    }
-    _ownerLock = null;
-    try {
-      _work?.deleteSync(recursive: true);
+      if (Platform.isWindows) lock?.closeSync();
+      if (work != null && (incomplete ? _validWork(work) : _ownsWork(work))) {
+        work.deleteSync(recursive: true);
+      }
     } catch (_) {
       /* Identified leftovers only. */
+    } finally {
+      try {
+        if (!Platform.isWindows) lock?.closeSync();
+      } catch (_) {
+        /* A later process can retry disposing of the directory. */
+      }
+      _ownerLock = null;
+      _ownerLockStamp = null;
+      _work = null;
+      _ownerMarker = null;
     }
-    _work = null;
   }
 
   void cancel(String id) {
@@ -190,7 +331,46 @@ class SearchPagingStore {
   }
 
   bool _invalid(_RankedQuery query) =>
-      _closed || query.cancelled || query.sourceVersion != _sourceVersion();
+      _closed ||
+      query.cancelled ||
+      query.sourceVersion != source.searchSourceVersion;
+
+  static NotebookException _sqliteFailure(SqliteException error) =>
+      NotebookException(
+        error.resultCode == 13
+            ? '查找临时空间不足，请缩小范围或释放空间后重试。原始资料未被更改。'
+            : '查找暂不可用，请重试。原始资料未被更改。',
+      );
+
+  Set<String> _withAnswerEvidence(
+    List<String> ids,
+    bool Function(String) permits,
+  ) {
+    if (ids.isEmpty) return const {};
+    final rows = source.db.select(
+      'SELECT id,body FROM records WHERE id IN (${List.filled(ids.length, '?').join(',')})',
+      ids,
+    );
+    return {
+      for (final row in rows)
+        if (permits(row['body'] as String)) row['id'] as String,
+    };
+  }
+
+  static bool Function(String)? _answerEvidence(String normalized) {
+    final shape = SearchAnswerEvidence.forQuery(normalized);
+    final binding = SearchValueBinding.forQuery(normalized);
+    final claim = SearchValueClaim.forQuery(normalized);
+    final price = SearchPriceOwnership.forQuery(normalized);
+    if (shape == null && binding == null && claim == null && price == null) {
+      return null;
+    }
+    return (body) =>
+        (shape == null || shape.hasValue(body)) &&
+        (binding == null || binding.permits(body)) &&
+        (claim == null || claim.permits(body)) &&
+        (price == null || price.permits(body));
+  }
 
   Future<SearchPage> page(
     SearchQuery query, {
@@ -201,6 +381,8 @@ class SearchPagingStore {
     String? fallback,
     bool semanticRequested = false,
     int limit = 40,
+    bool collectConfirmation = false,
+    bool confirmEmpty = false,
   }) async {
     try {
       return await _page(
@@ -212,13 +394,11 @@ class SearchPagingStore {
         fallback: fallback,
         semanticRequested: semanticRequested,
         limit: limit,
+        collectConfirmation: collectConfirmation,
+        confirmEmpty: confirmEmpty,
       );
     } on SqliteException catch (error) {
-      throw NotebookException(
-        error.resultCode == 13
-            ? '查找临时空间不足，请缩小范围或释放空间后重试。原始资料未被更改。'
-            : '查找暂不可用，请重试。原始资料未被更改。',
-      );
+      throw _sqliteFailure(error);
     } on FileSystemException {
       throw const NotebookException('查找暂不可用，请检查可用空间后重试。原始资料未被更改。');
     }
@@ -233,18 +413,69 @@ class SearchPagingStore {
     String? fallback,
     bool semanticRequested = false,
     int limit = 40,
+    required bool collectConfirmation,
+    required bool confirmEmpty,
   }) async {
-    if (_closed) throw const NotebookException('本地资料库已关闭。');
+    _requireOpen();
     if (limit < 1 || limit > 40) throw const NotebookException('查找分页大小无效。');
-    if (RecordSearchStore.normalize(query.text).isEmpty) return SearchPage([]);
-    await _open();
+    final normalized = RecordSearchStore.normalize(query.text);
+    if (normalized.isEmpty) return SearchPage([]);
+    final evidence =
+        after == null &&
+            vector != null &&
+            query.matchMode == SearchMatchMode.standard
+        ? _answerEvidence(normalized)
+        : null;
+    for (
+      var opening = _pendingScratch();
+      opening != null;
+      opening = _pendingScratch()
+    ) {
+      await opening;
+    }
     for (final old in _queries.values.toList()) {
       if (old.idle.elapsed > const Duration(minutes: 5) || old.cancelled) {
         _drop(old.id);
       }
     }
     _RankedQuery? state;
-    if (after != null) {
+    if (confirmEmpty) {
+      state = _queries[requestId];
+      if (state == null ||
+          state.identity != query.identity ||
+          _invalid(state)) {
+        return SearchPage([], reset: true);
+      }
+      final pending = state.confirmation;
+      if (vector != null && pending != null) {
+        state.confirmation = null;
+        final active = state;
+        bool current() =>
+            !_invalid(active) &&
+            pending.generation == index.sourceUpdateGeneration;
+        final winner = await RecordSearchStore(source).confirmCandidate(
+          query,
+          pending.id,
+          pending.vector,
+          vector,
+          current: current,
+        );
+        if (!current()) return SearchPage([], reset: true);
+        if (winner != null &&
+            (evidence == null ||
+                _withAnswerEvidence([pending.id], evidence).isNotEmpty)) {
+          _requireScratch();
+          _db!.execute(_insertRanksSql(1), [
+            state.id,
+            1,
+            pending.id,
+            -winner.score,
+            -winner.createdAt,
+          ]);
+          state.total = 1;
+        }
+      }
+    } else if (after != null) {
       state = _queries[after.queryId];
       if (state == null ||
           !state.ready ||
@@ -265,6 +496,13 @@ class SearchPagingStore {
       }
       while (_builders.length >= 2) {
         await Future.any(_builders.map((builder) => builder.future));
+        for (
+          var opening = _pendingScratch();
+          opening != null;
+          opening = _pendingScratch()
+        ) {
+          await opening;
+        }
       }
       if (_closed || _cancelledRequests.remove(requestId)) {
         throw const NotebookException('查找已取消。');
@@ -276,61 +514,94 @@ class SearchPagingStore {
       state = _RankedQuery(
         requestId,
         query.identity,
-        _sourceVersion(),
+        source.searchSourceVersion,
         source.contentGeneration,
         source.indexModelVersion,
       );
+      if (_opening != null) throw const NotebookException('查找已取消。');
       _queries[state.id] = state;
       final active = state;
       final completion = Completer<void>();
       _builders.add(completion);
-      final pendingRows = <List<Object>>[];
-      void flush() {
-        if (pendingRows.isEmpty) return;
-        final db = _db!;
-        db.execute('BEGIN');
-        try {
-          for (final row in pendingRows) {
-            _insert!.execute(row);
-          }
-          db.execute('COMMIT');
-          pendingRows.clear();
-        } catch (_) {
-          try {
-            db.execute('ROLLBACK');
-          } catch (_) {}
-          rethrow;
+      final updateGeneration = index.sourceUpdateGeneration;
+      String? candidate;
+      var candidateScore = 0.0;
+      void consider(String id, int _, double score) {
+        if (score > candidateScore) {
+          candidate = id;
+          candidateScore = score;
         }
       }
 
-      void record(SearchHit hit) {
+      // Keyword-only ranks have a fixed score. An unchanged source emits the
+      // same key on a retry. Mixed queries can replace a score for the same ID.
+      final bindings = <Object>[active.id, vector == null ? 0 : 1];
+      bool isSemantic(int at) =>
+          (bindings[at + 1] as double) > -RecordSearchStore.keywordScore;
+      void flush() {
+        if (bindings.length == 2) return;
+        try {
+          if (evidence != null) {
+            final supporting = _withAnswerEvidence([
+              for (var i = 2; i < bindings.length; i += 3)
+                if (isSemantic(i)) bindings[i] as String,
+            ], evidence);
+            // Work backwards so each remaining row keeps its rank and cursor.
+            for (var i = bindings.length - 3; i >= 2; i -= 3) {
+              if (isSemantic(i) && !supporting.contains(bindings[i])) {
+                bindings.removeRange(i, i + 3);
+              }
+            }
+          }
+          final count = (bindings.length - 2) ~/ 3;
+          if (count == 0) return;
+          if (count == _rankBatchSize) {
+            _insert!.execute(bindings);
+          } else {
+            _db!.execute(_insertRanksSql(count), bindings);
+          }
+        } on SqliteException catch (error) {
+          // Neither a source read failure nor a scratch write failure means
+          // the search sidecar is corrupt.
+          throw _sqliteFailure(error);
+        }
+        bindings.removeRange(2, bindings.length);
+      }
+
+      void record(String id, int createdAt, double score) {
         if (active.cancelled || _closed) {
           throw const NotebookException('查找已取消。');
         }
-        pendingRows.add([
-          active.id,
-          hit.record.id,
-          -hit.score,
-          -hit.record.createdAt.microsecondsSinceEpoch,
-        ]);
-        if (pendingRows.length >= 64) flush();
+        bindings.add(id);
+        bindings.add(-score);
+        bindings.add(-createdAt);
+        if (bindings.length == 2 + 3 * _rankBatchSize) flush();
       }
 
       try {
         final result = await index.search(
-          RecordSearchStore.normalize(query.text),
+          normalized,
           query.from,
           query.to,
           vector,
           model ?? state.model,
           fallback,
           semanticRequested,
-          onKeywordHit: record,
+          matchMode: query.matchMode,
+          onRank: record,
+          onConfirmationCandidate:
+              collectConfirmation && query.matchMode == SearchMatchMode.standard
+              ? consider
+              : null,
           summariesOnly: true,
           cancelled: () => active.cancelled || _closed,
         );
         for (final hit in result) {
-          record(hit);
+          record(
+            hit.record.id,
+            hit.record.createdAt.microsecondsSinceEpoch,
+            hit.score,
+          );
         }
         if (_invalid(active)) {
           final stopped = active.cancelled || _closed;
@@ -338,8 +609,10 @@ class SearchPagingStore {
           if (stopped) throw const NotebookException('查找已取消。');
           return SearchPage([], reset: true);
         }
+        _requireScratch();
         flush();
         state.ready = true;
+        state.semanticUsed = result.semanticUsed;
         state.approximate = result.semanticApproximate;
         state.fallback = result.fallbackReason;
         state.total =
@@ -347,6 +620,25 @@ class SearchPagingStore {
                   state.id,
                 ]).single['n']
                 as int;
+        final nominated = candidate;
+        if (state.total == 0 &&
+            state.fallback == null &&
+            vector != null &&
+            nominated != null &&
+            updateGeneration == index.sourceUpdateGeneration &&
+            (evidence == null ||
+                _withAnswerEvidence([nominated], evidence).isNotEmpty) &&
+            source.db
+                .select(
+                  'SELECT 1 FROM records LIMIT 1 OFFSET $_confirmationRecordLimit',
+                )
+                .isEmpty) {
+          state.confirmation = (
+            id: nominated,
+            vector: vector,
+            generation: updateGeneration,
+          );
+        }
       } catch (_) {
         _drop(active.id);
         rethrow;
@@ -369,14 +661,13 @@ class SearchPagingStore {
     final selected = rows.take(limit).toList();
     final byId = <String, SearchHitSummary>{};
     if (selected.isNotEmpty) {
-      final q = RecordSearchStore.normalize(query.text);
       final records = source.db.select(
         '''SELECT r.id,nianxia_search_excerpt_v1(r.body,?) AS excerpt,
         r.created_at,r.timezone,r.offset_minutes,r.parent_id,r.audio IS NOT NULL AS has_audio,r.duration_ms,
         parent.id AS parent_exists,substr(trim(parent.body),1,120) AS parent_title
         FROM records r LEFT JOIN records parent ON parent.id=r.parent_id
         WHERE r.id IN (${List.filled(selected.length, '?').join(',')})''',
-        [q, ...selected.map((r) => r['id'])],
+        [normalized, ...selected.map((r) => r['id'])],
       );
       for (final row in records) {
         final excerpt = jsonDecode(row['excerpt'] as String) as List<dynamic>;
@@ -425,9 +716,11 @@ class SearchPagingStore {
     return SearchPage(
       entries,
       next: next,
+      semanticUsed: state.semanticUsed,
       semanticApproximate: state.approximate,
       fallbackReason: state.fallback,
       knownTotal: state.total,
+      canConfirmEmpty: state.confirmation != null,
     );
   }
 
@@ -436,6 +729,11 @@ class SearchPagingStore {
     for (final state in _queries.values) {
       state.cancelled = true;
     }
+    _closeScratch();
+  }
+
+  void _closeScratch() {
+    _queries.clear();
     try {
       _insert?.close();
     } finally {

@@ -6,17 +6,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/data/model_store.dart';
+import 'package:nianxia/domain/search_page.dart';
 import 'package:nianxia/platform/local_models.dart';
 import 'package:nianxia/data/record_repository.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'support/test_sandbox.dart';
+import '../test/compact_graph_store_test.dart' as compact_graph;
 import '../test/vector_bit_patterns_test.dart' as vector_bits;
 import '../test/search_candidate_batch_test.dart' as candidate_batches;
 
 void main() {
   requireModelTestSandbox();
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  compact_graph.main();
   vector_bits.main();
   candidate_batches.main();
   testWidgets('原生同日日期关键词分页使用tuple索引，不漏记录', (tester) async {
@@ -108,6 +111,21 @@ void main() {
               )).semanticApproximate,
               isTrue,
             );
+            final recorded = target.recordedLocal;
+            final day = DateTime.utc(
+              recorded.year,
+              recorded.month,
+              recorded.day,
+            );
+            final dated = await book.searchPage(
+              SearchQuery(text: '怎样优化数据库的查询性能', from: day, to: day),
+              embedder: models,
+            );
+            expect(dated.entries.first.id, target.id);
+            expect(dated.entries.first.kind, MatchKind.semantic);
+            expect(dated.reset, isFalse);
+            expect(dated.semanticApproximate, isFalse);
+            expect(dated.fallbackReason, isNull);
             expect(await book.search('月球上的火山如何喷发', embedder: models), isEmpty);
             for (final q in ['文', '中文', 'sqlite', 'a+b']) {
               final hits = await book.search(q);
@@ -145,7 +163,7 @@ void main() {
         expect(networkAttempts, 0);
       } finally {
         await book.close();
-        store.dispose();
+        await models.close();
         await home.delete(recursive: true);
       }
     });

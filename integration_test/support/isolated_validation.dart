@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 
 const validationApplicationId = 'app.nianxia.nianxia.test';
@@ -58,8 +60,26 @@ Future<Map<String, Object?>> _identity() async {
   return value;
 }
 
-Future<void> requireIsolatedValidation() async {
-  await _identity();
+Future<Map<String, Object?>> requireIsolatedValidation() => _identity();
+
+IntegrationTestWidgetsFlutterBinding initializeIsolatedValidation() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // Teardowns run in reverse registration order. Publish after the widget
+  // tests and before Flutter's binding makes the driver response available.
+  tearDownAll(() async {
+    final candidate = binding.reportData;
+    final failure = candidate?['passed'] == false
+        ? candidate!
+        : validationResult(passed: false);
+    final result =
+        candidate?['passed'] == true && binding.failureMethodsDetails.isEmpty
+        ? candidate!
+        : failure;
+    binding.reportData = failure;
+    await _publishValidationResult(result);
+    binding.reportData = result;
+  });
+  return binding;
 }
 
 Future<void> writeRecordingCheckpoint() async {
@@ -89,11 +109,10 @@ Future<void> writeRecordingCheckpoint() async {
   await partial.rename(output.path);
 }
 
-Future<Map<String, Object?>> writeValidationResult({
+Map<String, Object?> validationResult({
   required bool passed,
   Map<String, num> metrics = const {},
-}) async {
-  final identity = await _identity();
+}) {
   const runId = String.fromEnvironment('VALIDATION_RUN_ID');
   const testCase = String.fromEnvironment('VALIDATION_CASE');
   if (!RegExp(
@@ -103,19 +122,29 @@ Future<Map<String, Object?>> writeValidationResult({
       metrics.values.any((value) => !value.isFinite)) {
     throw StateError('缺少有效的验证运行标识。');
   }
-  final data = <String, Object?>{
+  return {
     'applicationId': validationApplicationId,
     'runId': runId,
     'case': testCase,
     'passed': passed,
-    'metrics': metrics,
+    'metrics': Map<String, num>.unmodifiable(metrics),
   };
+}
+
+Future<void> writeValidationResult({
+  required bool passed,
+  Map<String, num> metrics = const {},
+}) => _publishValidationResult(
+  validationResult(passed: passed, metrics: metrics),
+);
+
+Future<void> _publishValidationResult(Map<String, Object?> data) async {
+  final identity = await _identity();
   final directory = await Directory(
     p.join(identity['cacheRoot'] as String, 'validation-results'),
   ).create(recursive: true);
-  final output = File(p.join(directory.path, '$runId.json'));
+  final output = File(p.join(directory.path, '${data['runId']}.json'));
   final partial = File('${output.path}.partial');
   await partial.writeAsString(jsonEncode(data), flush: true);
   await partial.rename(output.path);
-  return data;
 }

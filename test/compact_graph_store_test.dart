@@ -65,14 +65,29 @@ void main() {
         );
         store.close();
         store = CompactGraphStore(db, 512);
-        expect(store.read('n17')!.deleted, isTrue);
-        expect(store.read('n17')!.neighbors, [
+        final stored = store.read('n17')!;
+        expect(stored.deleted, isTrue);
+        expect(stored.level, 0);
+        expect(stored.vector, vector);
+        final n16 = store.read('n16')!;
+        n16.neighbors.add(['n1']);
+        expect(n16.level, 1);
+        db.execute('BEGIN');
+        store.write(n16);
+        store.flush();
+        db.execute('COMMIT');
+        store.close();
+        // Deferred adjacency must own its bytes across statement reuse and
+        // store closure.
+        expect(stored.neighbors, [
           ['n1', 'n100000'],
         ]);
-        expect(store.read('n17')!.vector, vector);
         db.execute("UPDATE nodes SET neighbors=x'80' WHERE id=17");
-        store.close();
         store = CompactGraphStore(db, 512);
+        expect(store.read('n16')!.neighbors, [
+          ['n15'],
+          ['n1'],
+        ]);
         expect(() => store.read('n17'), throwsFormatException);
       } finally {
         store.close();
@@ -165,6 +180,7 @@ void main() {
     "x'010100'",
     "x'22'",
     "'{}'",
+    'zeroblob(65537)',
   ]) {
     test('malformed compact links reject $fault', () {
       final db = sqlite3.openInMemory();
@@ -187,12 +203,30 @@ void main() {
         db.execute('UPDATE nodes SET neighbors=$fault');
         store = CompactGraphStore(db, 1);
         expect(() => store.read('n1'), throwsFormatException);
+        expect(store.read('n2'), isNull);
+        db.execute("UPDATE nodes SET neighbors=x'0100'");
+        expect(store.read('n1')!.neighbors, [[]]);
       } finally {
         store.close();
         db.close();
       }
     });
   }
+  test('closing the connection makes an uncached graph read fail safely', () {
+    final db = sqlite3.openInMemory();
+    db.execute('''CREATE TABLE nodes(id INTEGER PRIMARY KEY,dimension INTEGER,slot INTEGER,neighbors BLOB,deleted INTEGER);
+      CREATE TABLE vector_blocks(dimension INTEGER,block INTEGER,payload BLOB,PRIMARY KEY(dimension,block));
+      CREATE TABLE entries(dimension INTEGER PRIMARY KEY,key TEXT);
+      CREATE TABLE docs(dimension INTEGER,vector_key TEXT);''');
+    final store = CompactGraphStore(db, 1);
+    try {
+      db.close();
+      expect(() => store.read('n1'), throwsStateError);
+    } finally {
+      store.close();
+      db.close();
+    }
+  });
   for (final cursor in [null, '0']) {
     test(
       'missing or regressed slot cursor never overwrites existing vectors: $cursor',

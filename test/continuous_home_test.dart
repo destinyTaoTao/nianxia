@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/ui/app.dart';
+import 'package:nianxia/ui/home_notebook.dart';
 
 import 'support/async_storage_tester.dart';
 import 'support/storage_probe.dart';
@@ -140,6 +141,58 @@ void main() {
     await tester.tap(find.byTooltip('返回'));
     await pumpStorageAndSettle(tester);
     expect(controller.offset, closeTo(offset, 1));
+
+    final unaffected = tester
+        .widgetList<NotebookEntry>(find.byType(NotebookEntry))
+        .firstWhere((entry) => entry.record.id != oldest.id)
+        .record;
+    await storageRead(
+      tester,
+      () => book.edit(oldest.id, '深页编辑后的想法', expectedRevision: oldest.revision),
+    );
+    await pumpStorageAndSettle(tester);
+    expect(find.text('深页编辑后的想法'), findsOneWidget);
+    expect(controller.offset, closeTo(offset, 1));
+    expect(
+      tester
+          .widgetList<NotebookEntry>(find.byType(NotebookEntry))
+          .singleWhere((entry) => entry.record.id == unaffected.id)
+          .record,
+      same(unaffected),
+    );
+  });
+  testWidgets('切换筛选后旧便笺动作不会打开或收藏当前位置的其他记录', (tester) async {
+    final kept = await storageRead(tester, () async {
+      final record = await book.saveText('收藏视图里的原记录');
+      await book.favorite(record.id, true);
+      return record;
+    });
+    await storageRead(tester, () => book.saveText('只在全部里显示的便笺'));
+    await tester.pumpWidget(NianxiaApp(book: book));
+    await pumpStorageAndSettle(tester);
+    final oldCard = tester
+        .widgetList<NotebookEntry>(find.byType(NotebookEntry))
+        .singleWhere((entry) => entry.record.id != kept.id);
+
+    final oldTitle = find.text('只在全部里显示的便笺');
+    await tester.ensureVisible(oldTitle);
+    await tester.pumpAndSettle();
+    final press = await tester.startGesture(tester.getCenter(oldTitle));
+    tester
+        .widget<TextButton>(find.widgetWithText(TextButton, '收藏'))
+        .onPressed!();
+    await pumpStorageAndSettle(tester);
+    await press.up();
+    await tester.pumpAndSettle();
+    expect(oldTitle, findsNothing);
+    oldCard.onFavorite();
+    oldCard.onOpen();
+    await pumpStorageAndSettle(tester);
+    expect(find.byKey(const Key('home-search')), findsOneWidget);
+    expect(
+      (await storageRead(tester, () => book.get(kept.id)))!.favorite,
+      isTrue,
+    );
   });
   testWidgets('320窄屏双倍字体与键盘下文字保存仍可达', (tester) async {
     tester.view.physicalSize = const Size(320, 720);

@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'pcm_wave.dart';
+
 // A sample-count boundary, independent of wall-clock timer or device stop
 // latency. The UI announces the two-minute cap before capture starts.
 class PcmWaveWriter {
   PcmWaveWriter._(this.file, {required this.onLimit, required this.onFailure});
-  static const maxDataBytes = 16000 * 2 * 120;
+  static const maxDataBytes = maxPcmDataBytes;
   final RandomAccessFile file;
   final void Function() onLimit, onFailure;
   Future<void> _writes = Future.value();
@@ -24,33 +26,9 @@ class PcmWaveWriter {
       onLimit: onLimit,
       onFailure: onFailure,
     );
-    await file.writeFrom(_header(0));
+    await file.writeFrom(pcmWaveHeader(0));
     await file.flush();
     return writer;
-  }
-
-  static Uint8List _header(int bytes) {
-    final b = ByteData(44);
-    void tag(int offset, String value) {
-      for (var i = 0; i < value.length; i++) {
-        b.setUint8(offset + i, value.codeUnitAt(i));
-      }
-    }
-
-    tag(0, 'RIFF');
-    b.setUint32(4, 36 + bytes, Endian.little);
-    tag(8, 'WAVE');
-    tag(12, 'fmt ');
-    b.setUint32(16, 16, Endian.little);
-    b.setUint16(20, 1, Endian.little);
-    b.setUint16(22, 1, Endian.little);
-    b.setUint32(24, 16000, Endian.little);
-    b.setUint32(28, 32000, Endian.little);
-    b.setUint16(32, 2, Endian.little);
-    b.setUint16(34, 16, Endian.little);
-    tag(36, 'data');
-    b.setUint32(40, bytes, Endian.little);
-    return b.buffer.asUint8List();
   }
 
   void add(Uint8List chunk) {
@@ -92,7 +70,7 @@ class PcmWaveWriter {
         throw _failure!;
       }
       await file.setPosition(0);
-      await file.writeFrom(_header(_bytes));
+      await file.writeFrom(pcmWaveHeader(_bytes));
       await file.flush();
     } finally {
       await file.close();

@@ -1,9 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
-import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import 'backup_codec.dart';
@@ -44,6 +42,7 @@ Future<int> encodeReadableExport(
       ),
     );
     final count = db.select('SELECT count(*) n FROM records').first['n'] as int;
+    final archivedAudio = <String>{};
     var after = '';
     while (true) {
       checkBackupCancel(work);
@@ -65,14 +64,10 @@ Future<int> encodeReadableExport(
         encoder.addArchiveFile(
           ArchiveFile.bytes('notes/${record.id}.txt', utf8.encode(text)),
         );
-        if (record.audio != null) {
-          final audio = File(p.join(home, 'audio', record.audio!));
+        if (record.audio case final name? when archivedAudio.add(name)) {
+          final audio = backupAudioFile(home, name);
           await validateWave(audio);
-          await encoder.addFile(
-            audio,
-            'audio/${record.audio}',
-            ZipFileEncoder.store,
-          );
+          await encoder.addFile(audio, 'audio/$name', ZipFileEncoder.store);
         }
         done++;
         progress.send(count == 0 ? 1.0 : done / count);

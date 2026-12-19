@@ -20,6 +20,14 @@ Future<void> main(List<String> args) async {
   if (count < 1 || count > 1000000) {
     throw ArgumentError('records must be 1..1000000');
   }
+  final warmSamples = int.parse(option('--warm-samples') ?? '0');
+  if (warmSamples < 0 || warmSamples > 50) {
+    throw ArgumentError('warm-samples must be 0..50');
+  }
+  final reopenSamples = int.parse(option('--reopen-samples') ?? '0');
+  if (reopenSamples < 0 || reopenSamples > 10) {
+    throw ArgumentError('reopen-samples must be 0..10');
+  }
   final output = option('--output');
   final home = await Directory.systemTemp.createTemp('nx-paging-synthetic-');
   await File(p.join(home.path, 'SYNTHETIC_FIXTURE'))
@@ -69,6 +77,7 @@ Future<void> main(List<String> args) async {
     final firstWatch = Stopwatch()..start();
     var page = await pages.page(query, requestId: 'benchmark-query');
     firstWatch.stop();
+    final firstIds = page.entries.map((entry) => entry.id).toList();
     var returned = page.entries.length;
     var pageCount = 1;
     var maxPayload = utf8.encode(jsonEncode(page.toMap())).length;
@@ -92,6 +101,36 @@ Future<void> main(List<String> args) async {
       if (bytes > maxPayload) maxPayload = bytes;
     }
     traversal.stop();
+    void verifyFirstPage(SearchPage page) {
+      final ids = page.entries.map((entry) => entry.id).toList();
+      if (page.reset ||
+          page.knownTotal != count ||
+          ids.join(',') != firstIds.join(',')) {
+        throw StateError('Repeated query changed the total or first page');
+      }
+    }
+
+    final warmFirstPageUs = <int>[];
+    for (var i = 0; i < warmSamples; i++) {
+      final watch = Stopwatch()..start();
+      final warm = await pages.page(query, requestId: 'warm-$i');
+      watch.stop();
+      verifyFirstPage(warm);
+      warmFirstPageUs.add(watch.elapsedMicroseconds);
+    }
+    final reopenPreparationUs = <int>[];
+    for (var i = 0; i < reopenSamples; i++) {
+      pages?.close();
+      pages = null;
+      await index?.close();
+      index = SearchIndex(source, home);
+      final watch = Stopwatch()..start();
+      await index.waitForIndexing();
+      watch.stop();
+      reopenPreparationUs.add(watch.elapsedMicroseconds);
+      pages = SearchPagingStore(source, index, home);
+      verifyFirstPage(await pages.page(query, requestId: 'reopen-$i'));
+    }
     final after = await sourceHash();
     if (returned != count || before != after) {
       throw StateError('Incomplete traversal or changed source');
@@ -105,11 +144,15 @@ Future<void> main(List<String> args) async {
     final report = {
       'executionDate': DateTime.now().toUtc().toIso8601String(),
       'platform': Platform.operatingSystem,
-      'mode': 'Dart host JIT synthetic full-keyword match',
+      'mode': const bool.fromEnvironment('dart.vm.product')
+          ? 'Dart host AOT synthetic full-keyword match'
+          : 'Dart host JIT synthetic full-keyword match',
       'records': count,
       'setupMs': setup.elapsedMilliseconds,
       'indexPreparationMs': prepare.elapsedMilliseconds,
       'firstPageMs': firstWatch.elapsedMilliseconds,
+      if (warmSamples > 0) 'warmFirstPageUs': warmFirstPageUs,
+      if (reopenSamples > 0) 'reopenPreparationUs': reopenPreparationUs,
       'remainingPagesMs': traversal.elapsedMilliseconds,
       'totalTraversalMs':
           firstWatch.elapsedMilliseconds + traversal.elapsedMilliseconds,

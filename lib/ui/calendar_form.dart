@@ -47,9 +47,10 @@ class _CalendarFormState extends State<_CalendarForm> {
   TimeOfDay? start, end;
   int? reminder = 15;
   bool busy = false;
-  bool attempted = false;
+  bool needsCalendarCheck = false;
   CalendarOutcome? outcome;
   final bridge = CalendarBridge();
+  bool get locked => busy || outcome == CalendarOutcome.saved;
   String get plannedReminder => reminder == null
       ? '不提醒'
       : reminder == 0
@@ -62,24 +63,42 @@ class _CalendarFormState extends State<_CalendarForm> {
     super.dispose();
   }
 
-  CalendarEvent? event() {
-    if (day == null || start == null || end == null) {
+  ({DateTime? start, DateTime? end})? selectedTimes() {
+    final date = day;
+    final from = start;
+    final to = end;
+    if (date == null || from == null || to == null) return null;
+    return (
+      start: calendarLocalTime(date, from.hour, from.minute),
+      end: calendarLocalTime(date, to.hour, to.minute),
+    );
+  }
+
+  CalendarEvent? validatedEvent() {
+    final times = selectedTimes();
+    if (times == null) {
       notice(context, '请明确选择日期、开始和结束时间。');
       return null;
     }
-    return CalendarEvent(
+    final from = times.start;
+    final to = times.end;
+    if (from == null || to == null) {
+      notice(context, '当地时钟在所选时段有调整，请选择其他时刻。');
+      return null;
+    }
+    final event = CalendarEvent(
       title: title.text,
       location: location.text,
-      start: DateTime(
-        day!.year,
-        day!.month,
-        day!.day,
-        start!.hour,
-        start!.minute,
-      ),
-      end: DateTime(day!.year, day!.month, day!.day, end!.hour, end!.minute),
+      start: from,
+      end: to,
       reminderMinutes: reminder,
     );
+    final error = event.validate();
+    if (error != null) {
+      notice(context, error);
+      return null;
+    }
+    return event;
   }
 
   Future<void> chooseDay() async {
@@ -89,7 +108,7 @@ class _CalendarFormState extends State<_CalendarForm> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (d != null) {
+    if (mounted && d != null) {
       setState(() => day = d);
     }
   }
@@ -100,7 +119,7 @@ class _CalendarFormState extends State<_CalendarForm> {
       initialTime:
           (beginning ? start : end) ?? const TimeOfDay(hour: 9, minute: 0),
     );
-    if (t != null) {
+    if (mounted && t != null) {
       setState(() {
         if (beginning) {
           start = t;
@@ -112,33 +131,47 @@ class _CalendarFormState extends State<_CalendarForm> {
   }
 
   Future<void> send() async {
-    final e = event();
-    if (e == null) {
-      return;
-    }
-    final error = e.validate();
-    if (error != null) {
-      notice(context, error);
-      return;
-    }
-    if (attempted &&
-        !await confirm(
+    if (locked) return;
+    final event = validatedEvent();
+    if (event == null) return;
+    setState(() => busy = true);
+    try {
+      if (needsCalendarCheck) {
+        final accepted = await confirm(
           context,
           '再次打开日历？',
           '先检查日历中是否已经保存，重复操作可能创建重复事件。',
           action: '再次打开',
-        )) {
-      return;
+        );
+        if (!mounted || !accepted) return;
+      }
+      final result = await bridge.open(event);
+      if (mounted) {
+        setState(() {
+          outcome = result;
+          if (result == CalendarOutcome.unknown) needsCalendarCheck = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
-    setState(() => busy = true);
-    final result = await bridge.open(e);
-    if (mounted) {
-      setState(() {
-        busy = false;
-        attempted = true;
-        outcome = result;
-      });
+  }
+
+  Future<void> copy() async {
+    final event = validatedEvent();
+    if (event == null) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: event.copyText));
+      if (mounted) notice(context, '已复制事项');
+    } catch (_) {
+      if (mounted) notice(context, '复制失败，请重试。');
     }
+  }
+
+  int? get selectedDurationMinutes {
+    final times = selectedTimes();
+    final from = times?.start;
+    return from == null ? null : times?.end?.difference(from).inMinutes;
   }
 
   @override
@@ -167,12 +200,14 @@ class _CalendarFormState extends State<_CalendarForm> {
               children: [
                 TextField(
                   controller: title,
+                  readOnly: locked,
                   maxLength: 200,
                   decoration: const InputDecoration(labelText: '事项标题'),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: location,
+                  readOnly: locked,
                   maxLength: 200,
                   decoration: const InputDecoration(labelText: '地点（可选）'),
                 ),
@@ -187,7 +222,7 @@ class _CalendarFormState extends State<_CalendarForm> {
                 Text('时间与提醒', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
-                  onPressed: busy ? null : chooseDay,
+                  onPressed: locked ? null : chooseDay,
                   icon: const Icon(Icons.calendar_today_outlined),
                   label: Text(
                     day == null
@@ -201,13 +236,13 @@ class _CalendarFormState extends State<_CalendarForm> {
                   runSpacing: 12,
                   children: [
                     OutlinedButton(
-                      onPressed: busy ? null : () => chooseTime(true),
+                      onPressed: locked ? null : () => chooseTime(true),
                       child: Text(
                         start == null ? '开始时间' : '开始 ${start!.format(context)}',
                       ),
                     ),
                     OutlinedButton(
-                      onPressed: busy ? null : () => chooseTime(false),
+                      onPressed: locked ? null : () => chooseTime(false),
                       child: Text(
                         end == null ? '结束时间' : '结束 ${end!.format(context)}',
                       ),
@@ -215,9 +250,10 @@ class _CalendarFormState extends State<_CalendarForm> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                if (start != null && end != null)
+                if (selectedDurationMinutes case final int minutes
+                    when minutes > 0)
                   Text(
-                    '时长：${(end!.hour * 60 + end!.minute) - (start!.hour * 60 + start!.minute)} 分钟（同一天）',
+                    '时长 $minutes 分钟',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 const SizedBox(height: 16),
@@ -240,7 +276,7 @@ class _CalendarFormState extends State<_CalendarForm> {
                     DropdownMenuItem(value: 30, child: Text('开始前 30 分钟')),
                     DropdownMenuItem(value: 60, child: Text('开始前 1 小时')),
                   ],
-                  onChanged: busy
+                  onChanged: locked
                       ? null
                       : (v) => setState(() => reminder = v == -1 ? null : v),
                 ),
@@ -256,20 +292,13 @@ class _CalendarFormState extends State<_CalendarForm> {
           ),
           const SizedBox(height: 24),
           FilledButton.icon(
-            onPressed: busy || outcome == CalendarOutcome.saved ? null : send,
+            onPressed: locked ? null : send,
             icon: const Icon(Icons.open_in_new_rounded),
             label: Text(busy ? '正在打开' : '打开系统日历核对'),
           ),
           const SizedBox(height: 12),
           TextButton.icon(
-            onPressed: () {
-              final e = event();
-              if (e == null) {
-                return;
-              }
-              Clipboard.setData(ClipboardData(text: e.copyText));
-              notice(context, '已复制事项，尚未设置提醒');
-            },
+            onPressed: busy ? null : copy,
             icon: const Icon(Icons.copy_outlined),
             label: const Text('复制事项信息'),
           ),
@@ -277,6 +306,14 @@ class _CalendarFormState extends State<_CalendarForm> {
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: Semantics(liveRegion: true, child: Text(outcome!.message)),
+            ),
+          if (needsCalendarCheck && outcome != CalendarOutcome.unknown)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: const Text('先前一次保存仍未确认，请在日历中核对。'),
+              ),
             ),
         ],
       ),

@@ -40,17 +40,9 @@ class RecoveryCatalog {
       id.length == 38 &&
       (id.startsWith('d:') || id.startsWith('q:')) &&
       _uuid.hasMatch(id.substring(2));
-  Future<bool> _safe(String path, FileSystemEntityType type) async {
-    if (await FileSystemEntity.type(path, followLinks: false) != type) {
-      return false;
-    }
-    final relative = p.relative(path, from: home.path);
-    final root = await home.resolveSymbolicLinks();
-    final canonical = type == FileSystemEntityType.directory
-        ? await Directory(path).resolveSymbolicLinks()
-        : await File(path).resolveSymbolicLinks();
-    return canonical == p.join(root, relative);
-  }
+  late final _captures = CaptureStore(home);
+  Future<bool> _safe(String path, FileSystemEntityType type) =>
+      _captures.isManagedPath(path, type);
 
   Future<RecoveryItem> resolve(String managedId) async {
     if (!validId(managedId)) throw const NotebookException('待恢复资料标识无效。');
@@ -86,14 +78,8 @@ class RecoveryCatalog {
       }
       files.add((anchor, 'capture.json'));
       try {
-        if (await anchor.length() > 65536) throw const FormatException();
-        final j =
-            jsonDecode(await anchor.readAsString()) as Map<String, dynamic>;
-        if (j['id'] != id ||
-            (j.containsKey('nativeCaptureVersion') &&
-                j['nativeCaptureVersion'] != 1)) {
-          throw const FormatException();
-        }
+        final j = await _captures.readJournal(id);
+        if (j['discarded'] == true) throw const FormatException();
         native = j['nativeCaptureVersion'] == 1;
         nativeFailure = native && j['nativeRecoveryFailed'] == true;
         final request = CaptureRequest(

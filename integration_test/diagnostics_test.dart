@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/diagnostics.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/domain/diagnostic_event.dart';
@@ -12,7 +11,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'support/isolated_validation.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('隔离诊断资源预算、脱敏、未知版本与业务隔离', (tester) async {
     await requireIsolatedValidation();
     await tester.pumpWidget(
@@ -109,7 +108,7 @@ void main() {
         'contentSentinelsExported': 0,
       });
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       await diag.close();
@@ -118,9 +117,6 @@ void main() {
       await book.close();
       await work.delete(recursive: true);
     }
-    binding.reportData = await writeValidationResult(
-      passed: true,
-      metrics: metrics,
-    );
+    binding.reportData = validationResult(passed: true, metrics: metrics);
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

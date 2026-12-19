@@ -7,7 +7,6 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/domain/backup_operation.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/app/backup.dart';
@@ -32,7 +31,7 @@ Future<void> fixture(File file, int bytes) async {
 }
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('隔离应用的标准密码容器资源和失败边界', (tester) async {
     await requireIsolatedValidation();
     const testCase = String.fromEnvironment('VALIDATION_CASE');
@@ -59,10 +58,7 @@ void main() {
       DynamicLibrary.open('libnianxia_age_spike.so');
       if (testCase == 'backup-matrix') {
         await _backupChain(work, cipher, password, metrics);
-        binding.reportData = await writeValidationResult(
-          passed: true,
-          metrics: metrics,
-        );
+        binding.reportData = validationResult(passed: true, metrics: metrics);
         return;
       }
       final bad = File('${work.path}/bad')
@@ -171,17 +167,11 @@ void main() {
       expect(File('${work.path}/cancelled.partial').existsSync(), isFalse);
       await Future<void>.delayed(const Duration(milliseconds: 100));
       expect(File('${work.path}/cancelled.partial').existsSync(), isFalse);
-      binding.reportData = await writeValidationResult(
-        passed: true,
-        metrics: metrics,
-      );
+      binding.reportData = validationResult(passed: true, metrics: metrics);
     } catch (_) {
       metrics['failureStage'] = cipher.lastNativeStage;
       metrics['failureKdfStarts'] = cipher.lastKdfStarted;
-      binding.reportData = await writeValidationResult(
-        passed: false,
-        metrics: metrics,
-      );
+      binding.reportData = validationResult(passed: false, metrics: metrics);
       rethrow;
     } finally {
       password.fillRange(0, password.length, 0);
@@ -241,10 +231,40 @@ Future<void> _backupChain(
       throwsA(isA<BackupCipherFailure>()),
     );
     expect(await target.records, isEmpty);
-    final restored = await BackupService(
-      target,
-      cipher: cipher,
-    ).restore(archive, passwordUtf8: password);
+    final vault = Directory('${target.home.path}/audio');
+    var replaced = false;
+    await expectLater(
+      BackupService(target, cipher: cipher).restore(
+        archive,
+        passwordUtf8: password,
+        progress: (value) {
+          if (value != 1 || replaced) return;
+          final prepared = vault.listSync().whereType<File>().single;
+          prepared.deleteSync();
+          Link(prepared.path).createSync('${work.path}/missing.wav');
+          replaced = true;
+        },
+      ),
+      throwsA(isA<NotebookException>()),
+    );
+    expect(replaced, isTrue);
+    expect(await target.records, isEmpty);
+    expect(await target.repository.pendingMediaDeletions(), isEmpty);
+    expect(await vault.list(followLinks: false).isEmpty, isTrue);
+    metrics['danglingLinkCleanup'] = 1;
+
+    final enteredPassword = Uint8List.fromList(password);
+    var prompts = 0;
+    final restored = await BackupService(target, cipher: cipher).restore(
+      archive,
+      requestPassword: () async {
+        prompts++;
+        return enteredPassword;
+      },
+    );
+    expect(prompts, 1);
+    expect(enteredPassword, everyElement(0));
+    metrics['passwordCallback'] = prompts;
     expect(restored.added, 3);
     expect((await target.get(child.id))!.parentId, parent.id);
     final saved = (await target.get(recording.id))!;

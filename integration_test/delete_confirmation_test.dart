@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/platform/playback_coordinator.dart';
 import 'package:nianxia/ui/app.dart';
@@ -12,9 +11,10 @@ import 'package:path/path.dart' as p;
 import '../test/recording_search_test.dart' show writeWave;
 import '../test/support/storage_probe.dart';
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('confirmed deletion and source changes in isolated notebook', (
     tester,
   ) async {
@@ -32,7 +32,8 @@ void main() {
     );
     final shots = await Directory(p.join(root.path, 'screenshots'))
         .create(recursive: true);
-    var minute = 0, screenshotCount = 0;
+    final screenshots = ValidationScreenshots(binding, shots);
+    var minute = 0;
     final book = await Notebook.open(
       Directory(p.join(root.path, 'source')),
       clock: () => DateTime.utc(2026, 11, 20, 9, minute++),
@@ -66,10 +67,7 @@ void main() {
 
     Future<void> shot(String name) async {
       await tester.pump(const Duration(milliseconds: 250));
-      final bytes = await binding.takeScreenshot(name);
-      await File(p.join(shots.path, '$name.png'))
-          .writeAsBytes(bytes, flush: true);
-      screenshotCount++;
+      await screenshots.capture(name);
     }
 
     try {
@@ -80,11 +78,13 @@ void main() {
         await writeWave(draft.path);
         final audio = await book.finishCapture(draft);
         await book.saveThemeMode(mode.name);
-        await tester.pumpWidget(NianxiaApp(key: ValueKey(mode), book: book));
+        await tester.pumpWidget(
+          screenshots.wrap(NianxiaApp(key: ValueKey(mode), book: book)),
+        );
         await waitFor(() => find.text(parent.title).evaluate().isNotEmpty);
         await tap(find.text(parent.title));
         if (mode == ThemeMode.dark) {
-          await binding.convertFlutterSurfaceToImage();
+          await screenshots.prepare();
           await tester.pump();
         }
         Future<void> prompt() async {
@@ -148,10 +148,10 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
       }
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
-          'screenshots': screenshotCount,
+          ...screenshots.metrics,
           'themes': 2,
           'atomicScope': 1,
           'singlePreservesParent': 1,
@@ -160,7 +160,7 @@ void main() {
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());

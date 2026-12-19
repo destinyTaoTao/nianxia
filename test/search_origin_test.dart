@@ -218,6 +218,38 @@ void main() {
       await unmount(tester);
     }
   });
+  testWidgets('资料变更后旧播放回调即使音频仍在也不能开始播放', (tester) async {
+    try {
+      await launch(tester);
+      final button = find.byKey(ValueKey('result-play-${audio.id}'));
+      await reveal(tester, button);
+      final play = tester.widget<TextButton>(button).onPressed!;
+
+      // Let an old tap complete before Flutter rebuilds the result list.
+      await tester.runAsync(() async {
+        await book.edit(
+          parent.id,
+          '已复核原记录的条件',
+          expectedRevision: parent.revision,
+        );
+        play();
+        for (var i = 0; i < 10 && device.loads.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        expect(device.loads, isEmpty);
+      });
+      await until(
+        tester,
+        () => find.text('所属：已复核原记录的条件').evaluate().isNotEmpty,
+      );
+      await reveal(tester, button);
+      await tester.tap(button);
+      await until(tester, () => device.playing);
+      expect(device.loads, [book.audioPath(audio)]);
+    } finally {
+      await unmount(tester);
+    }
+  });
   testWidgets('320双倍字体下所属链接与播放控件可达', (tester) async {
     final semantics = tester.ensureSemantics();
     tester.view.physicalSize = const Size(320, 740);

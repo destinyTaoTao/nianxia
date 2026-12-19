@@ -159,8 +159,16 @@ void main() {
     await tester.pump();
     await gesture.up();
     await pumpStorageAndSettle(tester);
+    await until(tester, () => !book.captureActive);
     expect(await storageRead(tester, () => book.records), isEmpty);
     expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      await storageRead(
+        tester,
+        () => Directory('${root.path}/drafts').list().toList(),
+      ),
+      isEmpty,
+    );
     expect(
       (await storageRead(
         tester,
@@ -210,6 +218,13 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     expect(book.captureActive, isFalse);
     expect(await storageRead(tester, () => book.records), isEmpty);
+    expect(
+      await storageRead(
+        tester,
+        () => Directory('${root.path}/drafts').list().toList(),
+      ),
+      isEmpty,
+    );
   });
   testWidgets('保存故障保留片段，重试只提交一次，不自动转文字', (tester) async {
     await launch(tester);

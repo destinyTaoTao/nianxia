@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,6 +15,31 @@ class PagingEmbedder implements Embedder {
   Future<List<double>> embed(String text, {required bool query}) async {
     calls++;
     return [1, 0];
+  }
+}
+
+class PendingPagingEmbedder implements Embedder {
+  final started = Completer<void>();
+  final result = Completer<List<double>>();
+
+  @override
+  Future<List<double>> embed(String text, {required bool query}) {
+    started.complete();
+    return result.future;
+  }
+}
+
+class PendingCancellablePagingEmbedder extends PendingPagingEmbedder
+    implements CancellableQueryEmbedder {
+  SearchCancellation? receivedCancellation;
+
+  @override
+  Future<List<double>> embedQuery(
+    String text, {
+    required SearchCancellation cancellation,
+  }) {
+    receivedCancellation = cancellation;
+    return embed(text, query: true);
   }
 }
 
@@ -49,6 +75,34 @@ void main() {
   tearDown(() async {
     await book.close();
     await home.delete(recursive: true);
+  });
+  test('分页与完整搜索从带前导空白的原始正文摘出同一关键词证据', () async {
+    final record = await book.saveText('占位');
+    final original = '${'　 \n' * 90}${'🔒' * 80}x数据库复盘${'尾部' * 70}';
+    StorageProbe(book)
+        .execute('UPDATE records SET body=? WHERE id=?', [original, record.id]);
+    await book.repository.waitForSearchIndex();
+
+    final page = await book.searchPage(SearchQuery(text: '数据库复盘'));
+    final complete = await book.search('数据库复盘');
+    expect(page.entries.single.snippet, contains('数据库复盘'));
+    expect(complete.single.snippet, page.entries.single.snippet);
+    expect(original, contains(page.entries.single.snippet));
+    expect(page.entries.single.snippet.runes.length, lessThanOrEqualTo(150));
+  });
+
+  test('完整与分页搜索在关键词前后裁切时保留有效的 Unicode 字符', () async {
+    final record = await book.saveText('${'🔒' * 80}x数据库复盘${'🔒' * 90}');
+    await book.repository.waitForSearchIndex();
+
+    final page = await book.searchPage(SearchQuery(text: '数据库复盘'));
+    final complete = await book.search('数据库复盘');
+    expect(
+      utf8.decode(utf8.encode(complete.single.snippet)),
+      complete.single.snippet,
+    );
+    expect(complete.single.snippet, page.entries.single.snippet);
+    expect(record.body, contains(page.entries.single.snippet));
   });
   test(
     'tiePagesNoDuplicates and wideMatchesStayBounded for 10001 real rows',
@@ -117,6 +171,135 @@ void main() {
       book.searchPage(query, after: first.next, cancellation: token),
       throwsA(isA<NotebookException>()),
     );
+  });
+
+  test('取消首屏查找无需等嵌入返回，迟到的失败不会影响下次查找', () async {
+    final note = await book.saveText('取消后仍能查找这条记录');
+    final embedder = PendingPagingEmbedder();
+    final token = SearchCancellation();
+    final query = SearchQuery(text: '查找这条记录');
+    final operation = book.searchPage(
+      query,
+      embedder: embedder,
+      cancellation: token,
+    );
+    try {
+      await embedder.started.future;
+      final outcome = expectLater(
+        operation.timeout(const Duration(milliseconds: 300)),
+        throwsA(
+          isA<NotebookException>().having(
+            (error) => error.toString(),
+            'message',
+            contains('查找已取消'),
+          ),
+        ),
+      );
+      token.cancel();
+      await outcome;
+    } finally {
+      embedder.result.completeError(StateError('late embedding failure'));
+      await operation.then<void>((_) {}, onError: (Object _) {});
+    }
+    final next = await book.searchPage(query);
+    expect(next.entries.single.id, note.id);
+  });
+
+  test('支持取消的适配器仍在等待时，查找请求可以先结束', () async {
+    final token = SearchCancellation();
+    final embedder = PendingCancellablePagingEmbedder();
+    final operation = book.searchPage(
+      SearchQuery(text: '等待适配器收尾'),
+      embedder: embedder,
+      cancellation: token,
+    );
+    try {
+      await embedder.started.future;
+      final outcome = expectLater(
+        operation.timeout(const Duration(milliseconds: 300)),
+        throwsA(same(SearchCancellation.error)),
+      );
+      token.cancel();
+      await outcome;
+      expect(embedder.receivedCancellation?.requested, isTrue);
+    } finally {
+      embedder.result.complete([1, 0]);
+      await operation.then<void>((_) {}, onError: (Object _) {});
+    }
+  });
+
+  test('资料库关闭只撤销自己的推理请求，调用者令牌仍可复用', () async {
+    final token = SearchCancellation();
+    final embedder = PendingCancellablePagingEmbedder();
+    final operation = book.searchPage(
+      SearchQuery(text: '等待资料库关闭'),
+      embedder: embedder,
+      cancellation: token,
+    );
+    try {
+      await embedder.started.future;
+      await book.close();
+      expect((await operation).entries, isEmpty);
+      expect(embedder.receivedCancellation?.requested, isTrue);
+      expect(token.requested, isFalse);
+    } finally {
+      embedder.result.complete([1, 0]);
+    }
+  });
+
+  test('相近查找分数有界，续页不能混用默认查找的范围', () async {
+    await book.setSearchModelVersion('related-page-v1');
+    final records = [
+      await book.saveText('缓存手记甲'),
+      await book.saveText('缓存手记乙'),
+      await book.saveText('无关出处'),
+    ];
+    for (var i = 0; i < records.length; i++) {
+      final score = i == 2 ? 0.49 : 0.55;
+      expect(
+        await book.repository.embedding(records[i].id, records[i].revision, [
+          score,
+          i == 2 ? 0.872 : 0.835,
+        ]),
+        isTrue,
+      );
+    }
+    await book.repository.waitForSearchIndex();
+    final model = PagingEmbedder();
+    final standard = SearchQuery(text: '断网处置');
+    final related = SearchQuery(
+      text: standard.text,
+      matchMode: SearchMatchMode.related,
+    );
+    final strict = await book.searchPage(standard, embedder: model);
+    expect(strict.entries, isEmpty);
+    expect(strict.semanticUsed, isTrue);
+    final first = await book.searchPage(related, embedder: model, limit: 1);
+    expect(first.knownTotal, 2);
+    expect(first.next, isNotNull);
+    final second = await book.searchPage(
+      related,
+      after: first.next,
+      embedder: model,
+      limit: 1,
+    );
+    expect(second.reset, isFalse);
+    expect(second.next, isNull);
+    expect([
+      first.entries.single.id,
+      second.entries.single.id,
+    ], unorderedEquals(records.take(2).map((r) => r.id)));
+    expect(model.calls, 2);
+    expect((await book.searchPage(standard, after: first.next)).reset, isTrue);
+
+    final futureDay = DateTime.utc(2090);
+    final outside = await book.searchPage(
+      SearchQuery(text: standard.text, from: futureDay, to: futureDay),
+      embedder: model,
+    );
+    expect(outside.entries, isEmpty);
+    expect(outside.semanticUsed, isFalse);
+    expect(outside.fallbackReason, isNull);
   });
   test(
     'cursor sorts mixed millisecond and microsecond timestamps chronologically',

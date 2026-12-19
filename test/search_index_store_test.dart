@@ -97,13 +97,14 @@ void main() {
   );
   for (final failure in ['ABORT', 'ROLLBACK']) {
     test(
-      '$failure cache maintenance retries from source without losing dirty edits',
+      '$failure after earlier postings rolls back all keyword changes before retry',
       () async {
         final home = await Directory.systemTemp.createTemp(
           'nianxia-index-fault-',
         );
         final source = RecordRepository(home);
         final index = SearchIndex(source, home);
+        Database? cache;
         try {
           source.insert(
             Record(
@@ -116,11 +117,22 @@ void main() {
           );
           await index.search('旧', null, null, null, 'unversioned', null, false);
           await index.waitForIndexing();
-          final cache = sqlite3.open('${home.path}/search-index.sqlite');
+          cache = sqlite3.open('${home.path}/search-index.sqlite');
+          const postings = 'SELECT term,doc FROM postings ORDER BY term,doc';
+          const terms = 'SELECT id,term,count FROM terms ORDER BY id';
+          final oldPostings = cache.select(postings).toList();
+          final oldTerms = cache.select(terms).toList();
           cache.execute(
-            "CREATE TRIGGER fail_posting BEFORE INSERT ON postings BEGIN SELECT RAISE($failure,'fixture'); END",
+            """
+            CREATE TRIGGER fail_posting BEFORE INSERT ON postings
+            WHEN (SELECT term FROM terms WHERE id=NEW.term)='1:锚'
+              AND (SELECT count(*) FROM postings WHERE doc=NEW.doc)>64
+            BEGIN SELECT RAISE($failure,'fixture'); END
+            """,
           );
-          source.edit('r', '新的正文', 1);
+          const edited =
+              '新的正文涉及时区假期行程账单会议审批合同归档提醒收藏共享测试步骤离线备份权限校验锚';
+          source.edit('r', edited, 1);
           final fallback = await index.search(
             '新的',
             null,
@@ -130,10 +142,15 @@ void main() {
             null,
             false,
           );
-          expect(fallback.single.record.body, '新的正文');
+          expect(fallback.single.record.body, edited);
           expect(fallback.fallbackReason, isNotNull);
+          expect(cache.select(postings).toList(), oldPostings);
+          expect(cache.select(terms).toList(), oldTerms);
+          expect(cache.select('SELECT body FROM docs').single['body'], '旧正文');
+          expect(source.get('r')?.body, edited);
           cache.execute('DROP TRIGGER fail_posting');
           await index.waitForIndexing();
+          expect(cache.select(postings).length, greaterThan(64));
           expect(
             cache.select(
               'SELECT t.id FROM terms t LEFT JOIN postings p ON p.term=t.id GROUP BY t.id HAVING t.count<>count(p.doc)',
@@ -141,7 +158,6 @@ void main() {
             isEmpty,
           );
           expect(cache.select('SELECT id FROM terms WHERE count<=0'), isEmpty);
-          cache.close();
           expect(
             (await index.search(
               '新的',
@@ -167,6 +183,7 @@ void main() {
             isEmpty,
           );
         } finally {
+          cache?.close();
           await index.close();
           source.close();
           await home.delete(recursive: true);
@@ -174,6 +191,61 @@ void main() {
       },
     );
   }
+  test(
+    'keyword terms preserve code points, embedded NUL and deduplication',
+    () async {
+      final home = await Directory.systemTemp.createTemp(
+        'nianxia-index-runes-',
+      );
+      final source = RecordRepository(home);
+      final index = SearchIndex(source, home);
+      Database? cache;
+      try {
+        const body = '𠮷😀\u0000cafe\u0301𠮷😀';
+        source.insert(
+          Record(
+            id: 'r',
+            body: body,
+            createdAt: DateTime.utc(2026),
+            timezone: 'UTC',
+            offsetMinutes: 0,
+          ),
+        );
+        expect(
+          (await index.search(
+            '𠮷😀',
+            null,
+            null,
+            null,
+            'unversioned',
+            null,
+            false,
+          )).single.record.id,
+          'r',
+        );
+        await index.waitForIndexing();
+        cache = sqlite3.open('${home.path}/search-index.sqlite');
+        final runes = body.runes.toList();
+        final expected = <String>{
+          for (var at = 0; at < runes.length; at++)
+            for (var n = 1; n <= 3 && at + n <= runes.length; n++)
+              '$n:${String.fromCharCodes(runes, at, at + n)}',
+        };
+        final terms = cache.select('SELECT term,count FROM terms');
+        expect(terms.map((row) => row['term']), unorderedEquals(expected));
+        expect(terms.map((row) => row['count']), everyElement(1));
+        expect(
+          cache.select('SELECT count(*) AS n FROM postings').single['n'],
+          expected.length,
+        );
+      } finally {
+        cache?.close();
+        await index.close();
+        source.close();
+        await home.delete(recursive: true);
+      }
+    },
+  );
   test('a removed embedding can return to the same value without reusing a tombstone', () async {
     final home = await Directory.systemTemp.createTemp(
       'nianxia-index-replace-',

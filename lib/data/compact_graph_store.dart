@@ -9,6 +9,8 @@ import 'hnsw.dart';
 /// transaction. Discard this adapter after rollback; cached nodes are tentative.
 /// Immutable Float32 vectors are packed separately from mutable adjacency.
 class CompactGraphStore implements HnswStore {
+  static const _maxLinkBytes = 65536;
+
   CompactGraphStore(this.db, this.dimensions) {
     if (dimensions < 1 || dimensions > 4096) {
       throw ArgumentError.value(dimensions, 'dimensions');
@@ -85,43 +87,80 @@ class CompactGraphStore implements HnswStore {
     _check();
     final pending = _pending[key];
     if (pending != null) return pending;
-    var node = _cache.remove(key);
-    if (node == null) {
-      final rows = _read.select([_bytes, _bytes, _id(key), dimensions]);
-      if (rows.isEmpty) return null;
-      final row = rows.single;
-      final bytes = row['vector'];
-      if (bytes is! Uint8List || bytes.length != _bytes) {
+    final node = _cache.remove(key) ?? _readNode(key);
+    if (node != null) _remember(node);
+    return node;
+  }
+
+  HnswNode? _readNode(String key) {
+    // The managed getter checks that the connection and statement are open.
+    // Keep the raw cursor synchronous and confined to this one cache miss.
+    if (_read.parameterCount != 4) {
+      throw StateError('Unexpected graph read parameters');
+    }
+    // ignore: experimental_member_use
+    final cursor = _read.raw;
+    final Uint8List bytes;
+    final Uint8List links;
+    final int deleted;
+    try {
+      cursor.bindInt64(1, _bytes);
+      cursor.bindInt64(2, _bytes);
+      cursor.bindInt64(3, _id(key));
+      cursor.bindInt64(4, dimensions);
+      if (!cursor.step()) return null;
+      if (cursor.columnType(2) != SqlType.SQLITE_BLOB ||
+          cursor.columnBytes(2) != _bytes) {
         throw const FormatException('Invalid graph vector block');
       }
-      final Float32List vector;
-      if (Endian.host == Endian.little && bytes.offsetInBytes % 4 == 0) {
-        vector = bytes.buffer.asFloat32List(bytes.offsetInBytes, dimensions);
-      } else {
-        final data = ByteData.sublistView(bytes);
-        vector = Float32List(dimensions);
-        for (var i = 0; i < dimensions; i++) {
-          vector[i] = data.getFloat32(i * 4, Endian.little);
-        }
+      if (cursor.columnType(0) != SqlType.SQLITE_BLOB) {
+        throw const FormatException('Invalid graph links');
       }
-      var norm = 0.0;
-      for (var i = 0; i < vector.length; i++) {
-        norm += vector[i] * vector[i];
+      final linkBytes = cursor.columnBytes(0);
+      if (linkBytes < 1 || linkBytes > _maxLinkBytes) {
+        throw const FormatException('Invalid graph links');
       }
-      if (!norm.isFinite ||
-          (norm - 1).abs() > 1e-4 ||
-          (row['deleted'] != 0 && row['deleted'] != 1)) {
-        throw const FormatException('Invalid graph vector');
+      if (cursor.columnType(1) != SqlType.SQLITE_INTEGER) {
+        throw const FormatException('Invalid graph deletion flag');
       }
-      node = HnswNode(
-        key: key,
-        vector: vector,
-        neighbors: _decode(row['neighbors']),
-        deleted: row['deleted'] == 1,
-      );
+      deleted = cursor.columnInt64(1);
+      if (deleted != 0 && deleted != 1) {
+        throw const FormatException('Invalid graph deletion flag');
+      }
+      // These copies remain valid after advancing and resetting the statement.
+      bytes = cursor.columnBlob(2);
+      links = cursor.columnBlob(0);
+      if (cursor.step()) throw const FormatException('Duplicate graph node');
+    } finally {
+      _read.reset();
     }
-    _remember(node);
-    return node;
+
+    final Float32List vector;
+    if (Endian.host == Endian.little && bytes.offsetInBytes % 4 == 0) {
+      vector = bytes.buffer.asFloat32List(bytes.offsetInBytes, dimensions);
+    } else {
+      final data = ByteData.sublistView(bytes);
+      vector = Float32List(dimensions);
+      for (var i = 0; i < dimensions; i++) {
+        vector[i] = data.getFloat32(i * 4, Endian.little);
+      }
+    }
+    var norm = 0.0;
+    for (var i = 0; i < vector.length; i++) {
+      norm += vector[i] * vector[i];
+    }
+    if (!norm.isFinite || (norm - 1).abs() > 1e-4) {
+      throw const FormatException('Invalid graph vector');
+    }
+    // Validate even nodes visited only for distance. Their edge strings are
+    // needed only if the search expands the node.
+    return _PackedNode(
+      links,
+      _readLinks(links, null),
+      key: key,
+      vector: vector,
+      deleted: deleted == 1,
+    );
   }
 
   @override
@@ -233,10 +272,7 @@ class CompactGraphStore implements HnswStore {
     return out.takeBytes();
   }
 
-  static List<List<String>> _decode(Object? payload) {
-    if (payload is! Uint8List || payload.isEmpty || payload.length > 65536) {
-      throw const FormatException('Invalid graph links');
-    }
+  static int _readLinks(Uint8List payload, List<List<String>>? layers) {
     var at = 0;
     int get() {
       var value = 0, shift = 0;
@@ -258,21 +294,47 @@ class CompactGraphStore implements HnswStore {
     if (count < 1 || count > 33) {
       throw const FormatException('Invalid graph layers');
     }
-    final layers = <List<String>>[];
     for (var layer = 0; layer < count; layer++) {
       final size = get();
       if (size > 256) throw const FormatException('Invalid graph links');
-      final keys = <String>[];
+      final keys = layers == null ? null : <String>[];
       for (var i = 0; i < size; i++) {
         final id = get();
         if (id < 1) throw const FormatException('Invalid graph key');
-        keys.add('n$id');
+        keys?.add('n$id');
       }
-      layers.add(keys);
+      layers?.add(keys!);
     }
     if (at != payload.length) {
       throw const FormatException('Trailing graph links');
     }
-    return layers;
+    return count;
   }
+}
+
+class _PackedNode extends HnswNode {
+  _PackedNode(
+    Uint8List this._links,
+    this._layerCount, {
+    required super.key,
+    required super.vector,
+    required super.deleted,
+  }) : super(neighbors: const []);
+
+  Uint8List? _links;
+  final int _layerCount;
+  List<List<String>>? _layers;
+
+  @override
+  List<List<String>> get neighbors {
+    final existing = _layers;
+    if (existing != null) return existing;
+    final layers = <List<String>>[];
+    CompactGraphStore._readLinks(_links!, layers);
+    _links = null;
+    return _layers = layers;
+  }
+
+  @override
+  int get level => (_layers?.length ?? _layerCount) - 1;
 }

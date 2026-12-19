@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -20,6 +21,9 @@ abstract interface class CloudTransport {
 }
 
 class DirectCloudTransport implements CloudTransport {
+  static const _maxResponseBytes = 64 * 1024;
+  static const _oversized = NotebookException('整理响应过大，原文已保留；重试可能产生重复费用。');
+
   @override
   Future<CloudResponse> post(
     Uri uri,
@@ -33,16 +37,29 @@ class DirectCloudTransport implements CloudTransport {
         final req = await client.postUrl(uri);
         req.followRedirects = false;
         headers.forEach(req.headers.set);
-        req.write(body);
+        final payload = utf8.encode(body);
+        req.contentLength = payload.length;
+        req.add(payload);
         final response = await req.close();
-        final bytes = <int>[];
-        await for (final chunk in response) {
-          if (bytes.length + chunk.length > 65536) {
-            throw const NotebookException('整理响应过大，原文已保留。');
-          }
-          bytes.addAll(chunk);
+        if (response.statusCode != HttpStatus.ok) {
+          return CloudResponse(response.statusCode, '');
         }
-        return CloudResponse(response.statusCode, utf8.decode(bytes));
+        if (response.compressionState !=
+                HttpClientResponseCompressionState.decompressed &&
+            response.contentLength > _maxResponseBytes) {
+          throw _oversized;
+        }
+        final bytes = BytesBuilder();
+        await for (final chunk in response) {
+          if (bytes.length + chunk.length > _maxResponseBytes) {
+            throw _oversized;
+          }
+          bytes.add(chunk);
+        }
+        return CloudResponse(
+          response.statusCode,
+          utf8.decode(bytes.takeBytes()),
+        );
       })().timeout(const Duration(seconds: 30));
     } finally {
       client.close(force: true);
@@ -92,7 +109,7 @@ class DeepSeekOrganizer implements Organizer {
           .post(
             endpoint,
             {
-              'Content-Type': 'application/json',
+              'Content-Type': 'application/json; charset=utf-8',
               'Authorization': 'Bearer $key',
             },
             jsonEncode({

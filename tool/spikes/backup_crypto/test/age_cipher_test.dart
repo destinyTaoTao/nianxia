@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nianxia/app/backup.dart';
+import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/domain/backup_operation.dart';
 
 // Experimental adapter intentionally stays outside the production package.
@@ -10,6 +12,7 @@ import 'package:nianxia/domain/backup_operation.dart';
 import '../lib/age_cipher_spike.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory work;
   late AgeCipherSpike cipher;
   setUp(() async {
@@ -20,6 +23,30 @@ void main() {
   });
   tearDown(() async => work.delete(recursive: true));
   Uint8List password() => Uint8List.fromList(utf8.encode(' 中文🔒e\u0301 '));
+
+  test(
+    'staged ZIP round-trips through the native cipher and restore',
+    () async {
+      final source = await Notebook.open(Directory('${work.path}/source'));
+      addTearDown(source.close);
+      final target = await Notebook.open(Directory('${work.path}/target'));
+      addTearDown(target.close);
+      final original = await source.saveText('合成备份验收记录');
+      final archive = await BackupService(
+        source,
+        cipher: cipher,
+      ).exportEncrypted(passwordUtf8: password());
+      expect(archive.path, endsWith('.zip.age'));
+      final remaining = await archive.parent.list().toList();
+      expect(remaining.map((entry) => entry.path), [archive.path]);
+      final report = await BackupService(
+        target,
+        cipher: cipher,
+      ).restore(archive, passwordUtf8: password());
+      expect(report.added, 1);
+      expect((await target.get(original.id))?.body, '合成备份验收记录');
+    },
+  );
   test('rejectWorkFactorBeforeKdf', () async {
     final input = File('${work.path}/bad')
       ..writeAsStringSync(

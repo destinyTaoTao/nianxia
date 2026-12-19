@@ -7,8 +7,10 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/record.dart';
 import '../domain/restore_report.dart';
-import 'record_repository.dart';
 import 'backup_codec.dart';
+import 'media_cleanup.dart';
+import 'pcm_wave.dart' show validateWave;
+import 'record_repository.dart';
 
 /// Runs only in the database-owning isolate. Preparation yields for file I/O;
 /// the final original-data transaction is synchronous and indivisible there.
@@ -17,40 +19,75 @@ class RestoreStore {
   final RecordRepository repository;
   final Directory home;
 
+  // The app creates a distinct work directory for every restore. The vault
+  // name can be recomputed without trusting the scratch SQLite file.
+  static String preparedMediaName(String work, String id) {
+    final key = jsonEncode([p.normalize(p.absolute(work)), id]);
+    return '${const Uuid().v5(Namespace.url.value, 'nianxia:restore:audio:$key')}.wav';
+  }
+
   Future<void> prepare(String work, void Function(double)? progress) async {
     final stage = openIncoming(work);
     final count =
         stage.select('SELECT count(*) n FROM incoming').single['n'] as int;
     try {
-      // Hash only local candidates. The disk-backed incoming table also owns
-      // destination names, allowing cleanup without retaining an audio list.
+      stage.execute(
+        'CREATE TABLE IF NOT EXISTS local_audio(name TEXT PRIMARY KEY,hash TEXT NOT NULL,stamp TEXT NOT NULL)',
+      );
+      // Hash local originals only when they may be duplicates. The incoming
+      // table owns destination names so cleanup can stream the same rows.
       var prepared = 0;
       for (final row in incomingPages(stage)) {
         checkBackupCancel(work);
-        final j = jsonDecode(row['json'] as String) as Map<String, dynamic>;
         final audio = row['audio'] as String?;
         if (audio != null) {
-          final name = '${const Uuid().v4()}.wav';
+          final staged = backupAudioFile(work, audio);
+          final bytes = row['audio_bytes'] as int?;
+          if (bytes == null ||
+              bytes > backupAudioBytes ||
+              staged.lengthSync() != bytes) {
+            invalidBackup();
+          }
+          final vault = backupAudioDirectory(home.path);
+          final name = preparedMediaName(work, row['id'] as String);
+          final destination = p.join(vault, name);
+          // Persist cleanup intent before copying into the media vault. An
+          // existing reservation or filesystem entry belongs to someone else.
+          if (FileSystemEntity.typeSync(destination, followLinks: false) !=
+                  FileSystemEntityType.notFound ||
+              !repository.reserveMediaForCleanup(name)) {
+            throw const NotebookException('原音目标位置已占用，恢复未提交。');
+          }
           stage.execute('UPDATE incoming SET new_audio=? WHERE id=?', [
             name,
             row['id'],
           ]);
-          // Persist cleanup intent before copying into the media vault. A
-          // terminated import is distinguishable from an unknown original.
-          repository.reserveMediaForCleanup(name);
-          await File(p.join(work, 'audio', audio))
-              .copy(p.join(home.path, 'audio', name));
+          await staged.copy(destination);
+          final prepared = backupAudioFile(home.path, name);
+          final stamp = _audioStamp(prepared, expectedBytes: bytes);
+          if (await validateWave(prepared) != row['duration_ms']) {
+            invalidBackup();
+          }
+          // Record the commit stamp only after checking the vault copy
+          // against the digest expected by the archive.
+          final hash = await fileHash(prepared);
+          if (hash != row['hash'] ||
+              _audioStamp(backupAudioFile(home.path, name)) != stamp) {
+            throw const NotebookException('准备好的原音与备份校验不一致，恢复未提交。');
+          }
+          stage.execute('UPDATE incoming SET new_audio_stamp=? WHERE id=?', [
+            stamp,
+            row['id'],
+          ]);
+          checkBackupCancel(work);
+          // Only incoming audio can match local audio. The media lease keeps
+          // existing file contents stable while asynchronous reads yield.
+          for (final hash in incomingFingerprints(row)) {
+            final mapped = repository.restoredId(hash);
+            if (mapped != null) await _localAudioHash(stage, mapped);
+          }
+          await _localAudioHash(stage, row['id'] as String);
         }
-        // Store candidate hashes in the stage database. These describe audio
-        // immutable under the media lease; edits may still proceed safely.
-        for (final hash in [
-          row['fingerprint'],
-          row['legacy'],
-        ].whereType<String>()) {
-          final mapped = repository.restoredId(hash);
-          if (mapped != null) await _localAudioHash(stage, mapped);
-        }
-        await _localAudioHash(stage, j['id'] as String);
         prepared++;
         progress?.call(count == 0 ? 1 : prepared / count);
         // Yield even for text-only libraries so cancellation and UI edits are
@@ -85,10 +122,16 @@ class RestoreStore {
         if (jsonEncode(left) != jsonEncode(right)) return false;
         if (local.audio != null) {
           final rows = stage.select(
-            'SELECT hash FROM local_audio WHERE name=?',
+            'SELECT hash,stamp FROM local_audio WHERE name=?',
             [local.audio],
           );
-          return rows.isNotEmpty && rows.first['hash'] == audioHash;
+          if (rows.isEmpty || rows.first['hash'] != audioHash) return false;
+          try {
+            final current = backupAudioFile(home.path, local.audio!);
+            return _audioStamp(current) == rows.first['stamp'];
+          } on NotebookException {
+            return false;
+          }
         }
         return true;
       }
@@ -105,7 +148,19 @@ class RestoreStore {
           )) {
             if (++processed % 64 == 0) checkBackupCancel(work);
             final j = jsonDecode(row['json'] as String) as Map<String, dynamic>;
+            final audio = row['new_audio'];
             final id = row['id'] as String, parent = row['parent'] as String?;
+            if (j['audio'] != null) {
+              if (audio is! String || audio != preparedMediaName(work, id)) {
+                invalidBackup();
+              }
+              final file = backupAudioFile(home.path, audio);
+              if (_audioStamp(file) != row['new_audio_stamp']) {
+                throw const NotebookException('准备好的原音已变化，恢复未提交。');
+              }
+            } else if (audio != null) {
+              invalidBackup();
+            }
             final parentRows = parent == null
                 ? null
                 : stage.select('SELECT mapped FROM incoming WHERE id=?', [
@@ -113,25 +168,29 @@ class RestoreStore {
                   ]);
             final expectedParent = parentRows?.first['mapped'] as String?;
             final existing = repository.get(id);
-            Record? restored;
-            for (final hash in [
-              row['fingerprint'],
-              row['legacy'],
-            ].whereType<String>()) {
+            final fingerprints = incomingFingerprints(row);
+            final candidatesById = <String, Record>{};
+            for (final hash in fingerprints) {
               final mapped = repository.restoredId(hash);
-              if (mapped != null) {
-                restored = repository.get(mapped);
-                if (restored != null) break;
+              if (mapped == null || candidatesById.containsKey(mapped)) {
+                continue;
               }
+              final restored = mapped == existing?.id
+                  ? existing
+                  : repository.get(mapped);
+              if (restored != null) candidatesById[mapped] = restored;
             }
-            final candidates = [?restored, ?existing];
-            final matching = candidates.where(
-              (r) => same(r, j, expectedParent, row['hash'] as String?),
-            );
+            if (existing != null) candidatesById[existing.id] = existing;
+            final candidates = candidatesById.values;
+            final matching = candidates
+                .where(
+                  (r) => same(r, j, expectedParent, row['hash'] as String?),
+                )
+                .firstOrNull;
             String mapped;
             var insert = false;
-            if (matching.isNotEmpty) {
-              mapped = matching.first.id;
+            if (matching != null) {
+              mapped = matching.id;
               skipped++;
             } else {
               final parentChanged = parent != null && parent != expectedParent;
@@ -157,16 +216,15 @@ class RestoreStore {
                 ...j,
                 'id': mapped,
                 'parentId': expectedParent,
-                'audio': row['new_audio'],
+                'audio': audio,
                 'transcription': j['transcription'] == 'running'
                     ? 'pending'
                     : j['transcription'],
               };
               repository.insert(rawRecord(raw));
             }
-            repository.markRestored(row['fingerprint'] as String, mapped);
-            if (row['legacy'] != null) {
-              repository.markRestored(row['legacy'] as String, mapped);
+            for (final hash in fingerprints) {
+              repository.markRestored(hash, mapped);
             }
           }
         }
@@ -180,51 +238,77 @@ class RestoreStore {
 
   Future<int> cleanup(String work) async {
     final stage = openIncoming(work);
+    final cleanup = MediaCleanup(repository, home);
     var warnings = 0;
+    var after = '';
     try {
-      for (final row in incomingPages(stage)) {
-        final name = row['new_audio'] as String?;
-        if (name == null) continue;
-        try {
-          // The committed vault is authoritative, including when a response or
-          // process was lost after COMMIT. Never delete a referenced original.
-          final referenced = repository.db.select(
-            'SELECT 1 FROM records WHERE audio=? LIMIT 1',
-            [name],
-          ).isNotEmpty;
-          if (!referenced) {
-            final file = File(p.join(home.path, 'audio', name));
-            if (await file.exists()) await file.delete();
+      while (true) {
+        final page = stage.select(
+          '''
+          SELECT id, new_audio FROM incoming
+          WHERE id > ? AND new_audio IS NOT NULL ORDER BY id LIMIT ?
+        ''',
+          [after, MediaCleanup.pageSize],
+        );
+        final names = <String>[];
+        for (final row in page) {
+          final name = row['new_audio'];
+          if (name is String &&
+              name == preparedMediaName(work, row['id'] as String)) {
+            names.add(name);
+          } else {
+            warnings++;
           }
-          repository.completeMediaDeletion(name);
-        } on FileSystemException {
-          warnings++;
-        } on SqliteException {
-          warnings++;
         }
+        warnings += cleanup.cleanNamedBatch(names);
+        if (page.length < MediaCleanup.pageSize) return warnings;
+        after = page.last['id'] as String;
+        await Future<void>.delayed(Duration.zero);
       }
-      return warnings;
     } finally {
       stage.close();
     }
   }
 
   Future<void> _localAudioHash(Database stage, String id) async {
-    stage.execute(
-      'CREATE TABLE IF NOT EXISTS local_audio(name TEXT PRIMARY KEY,hash TEXT NOT NULL)',
-    );
-    final r = repository.get(id);
-    if (r?.audio == null) return;
-    if (stage.select('SELECT name FROM local_audio WHERE name=?', [
-      r!.audio,
-    ]).isNotEmpty) {
+    final name =
+        repository.db.select('SELECT audio FROM records WHERE id=?', [
+              id,
+            ]).firstOrNull?['audio']
+            as String?;
+    if (name == null ||
+        stage.select('SELECT 1 FROM local_audio WHERE name=?', [
+          name,
+        ]).isNotEmpty) {
       return;
     }
-    final path = p.join(home.path, 'audio', r.audio!);
-    // A missing original is a conflict, not an invalid incoming backup. Restore
-    // a complete copy while retaining the existing row for user inspection.
-    if (!await File(path).exists()) return;
-    final hash = await fileHash(File(path));
-    stage.execute('INSERT INTO local_audio VALUES(?,?)', [r.audio, hash]);
+    try {
+      final file = backupAudioFile(home.path, name);
+      final stamp = _audioStamp(file);
+      final hash = await fileHash(file);
+      final current = backupAudioFile(home.path, name);
+      if (_audioStamp(current) != stamp) return;
+      stage.execute('INSERT INTO local_audio VALUES(?,?,?)', [
+        name,
+        hash,
+        stamp,
+      ]);
+    } on NotebookException {
+      // A missing or invalid original cannot establish duplicate media.
+      // Retain the local row and allow restore to make a complete copy.
+      return;
+    } on FileSystemException {
+      return;
+    }
+  }
+
+  String _audioStamp(File audio, {int? expectedBytes}) {
+    final stat = audio.statSync();
+    if (stat.type != FileSystemEntityType.file ||
+        expectedBytes != null && stat.size != expectedBytes) {
+      invalidBackup();
+    }
+    return '${stat.size}:${stat.mode}:${stat.modified.microsecondsSinceEpoch}:'
+        '${stat.changed.microsecondsSinceEpoch}';
   }
 }

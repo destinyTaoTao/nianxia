@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/data/derived_store.dart';
+import 'package:nianxia/data/record_search_store.dart';
 import 'package:nianxia/domain/record.dart';
 import 'package:nianxia/domain/semantic_vector.dart';
 
@@ -22,6 +23,108 @@ String bits(double value) {
 }
 
 void main() {
+  test('SQLite 向量直接评分保留 Float64 分数位模式和原始载荷', () {
+    final random = math.Random(20261129);
+    for (var trial = 0; trial < 42; trial++) {
+      final length = [1, 2, 3, 511, 512, 513][trial % 6];
+      final packed = ByteData(length * 4);
+      for (var i = 0; i < length; i++) {
+        var word = random.nextInt(0x100000000);
+        if ((word & 0x7f800000) == 0x7f800000) word ^= 0x00800000;
+        packed.setUint32(i * 4, word, Endian.little);
+      }
+      final firstWord = [0x00000001, 0x7f7fffff, 0x80000000][trial % 3];
+      if (length > 1 || firstWord != 0x80000000) {
+        packed.setUint32(0, firstWord, Endian.little);
+      }
+      final raw = packed.buffer.asUint8List();
+      final normalized = referenceUnit(DerivedCodec.vector(raw, length)!);
+      final query = unitVector(
+        List.generate(length, (_) => random.nextDouble() * 2 - 1),
+      ) as Float64List;
+      var expected = 0.0;
+      for (var i = 0; i < length; i++) {
+        expected += normalized[i] * query[i];
+      }
+      final workspace = Float64List(length);
+      for (final offset in [0, 1, 4]) {
+        final shifted = Uint8List(raw.length + offset)
+          ..setRange(offset, offset + raw.length, raw);
+        final payload = Uint8List.sublistView(shifted, offset);
+        final actual = RecordSearchStore.storedCosine(
+          payload,
+          query,
+          workspace,
+        );
+        expect(
+          bits(actual!),
+          bits(expected),
+          reason: 'case $trial offset $offset',
+        );
+        expect(payload, orderedEquals(raw));
+      }
+    }
+    final x = Float64List.fromList([1]);
+    final workspace = Float64List(1);
+    for (final word in [0, 0x80000000, 0x7fc00000, 0x7f800000, 0xff800000]) {
+      final payload = (ByteData(
+        4,
+      )..setUint32(0, word, Endian.little)).buffer.asUint8List();
+      expect(RecordSearchStore.storedCosine(payload, x, workspace), isNull);
+    }
+    for (final payload in [null, 'abcd', Uint8List(3), Uint8List(5)]) {
+      expect(RecordSearchStore.storedCosine(payload, x, workspace), isNull);
+    }
+    final axis = Float64List.fromList([1, 0]);
+    for (final word in [0x403fffff, 0x40400000, 0x40400001]) {
+      final payload =
+          (ByteData(8)
+                ..setUint32(0, word, Endian.little)
+                ..setFloat32(4, 4, Endian.little))
+              .buffer
+              .asUint8List();
+      final score = RecordSearchStore.storedCosine(
+        payload,
+        axis,
+        Float64List(2),
+      )!;
+      final expected = referenceUnit(DerivedCodec.vector(payload, 2)!)[0];
+      expect(bits(score), bits(expected));
+      expect(score >= .60, word >= 0x40400000);
+    }
+  });
+
+  test('SQLite 余弦评分拒绝长向量任意位置的非有限 Float32', () {
+    const dimension = 512;
+    final query = Float64List(dimension)..[0] = 1;
+    final workspace = Float64List(dimension);
+    for (final position in [0, dimension ~/ 2, dimension - 1]) {
+      for (final word in [
+        0x7f800000, // +infinity
+        0xff800000, // -infinity
+        0x7f800001, // signaling NaN
+        0xffc00001, // negative quiet NaN
+      ]) {
+        for (final offset in [0, 1]) {
+          final bytes = ByteData(dimension * 4 + offset)
+            ..setFloat32(
+              offset + ((position + 1) % dimension) * 4,
+              1,
+              Endian.little,
+            )
+            ..setUint32(offset + position * 4, word, Endian.little);
+          final payload = bytes.buffer.asUint8List(offset, dimension * 4);
+          expect(
+            RecordSearchStore.storedCosine(payload, query, workspace),
+            isNull,
+            reason:
+                'word ${word.toRadixString(16)}, index $position, offset $offset',
+          );
+        }
+      }
+    }
+  });
+
   test(
     'normalization preserves literal Float64 signed-zero and boundary bits',
     () {

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
+import 'package:nianxia/data/pcm_wave.dart';
 import 'package:nianxia/platform/capture_controller.dart';
 import 'package:nianxia/platform/local_models.dart';
 import 'package:nianxia/platform/playback_coordinator.dart';
@@ -82,6 +83,14 @@ class _ObserverCancelFault extends _UncertainMicrophone {
     await super.close();
     if (!levelEvents.isClosed) await levelEvents.close();
     if (!stateEvents.isClosed) await stateEvents.close();
+  }
+}
+
+class _IndependentPcmMicrophone extends _UncertainMicrophone {
+  @override
+  Future<void> stop() async {
+    if (stopFails) throw const FileSystemException('controlled stop fault');
+    hardwareActive = false;
   }
 }
 
@@ -248,6 +257,95 @@ void main() {
       expect(mic.hardwareActive, isFalse);
       expect(mic.chunks.hasListener, isFalse);
       expect(unhandled, isEmpty);
+    } finally {
+      capture.dispose();
+      await mic.close();
+    }
+  });
+
+  test('停录已确认时 PCM 取消报错仍保存完整样本', () async {
+    final mic = _IndependentPcmMicrophone();
+    mic.chunks.onCancel = () async {
+      throw const FileSystemException('controlled PCM detach fault');
+    };
+    final capture = CaptureController(book, microphone: mic);
+    final pcm = Uint8List.fromList(List.generate(3200, (i) => i % 251));
+    try {
+      await capture.start();
+      mic.chunks.add(pcm);
+      await Future<void>.delayed(Duration.zero);
+      await capture.finish();
+      expect(capture.state, 'done');
+      expect(mic.hardwareActive, isFalse);
+      expect(book.captureActive, isFalse);
+      final saved = (await book.records).single;
+      final wave = File(book.audioPath(saved));
+      expect(await validateWave(wave), 100);
+      expect((await wave.readAsBytes()).sublist(44), pcm);
+    } finally {
+      capture.dispose();
+      await mic.close();
+    }
+  });
+
+  test('PCM 取消未应答仍封口，重试须等待设备确认后才能保存', () async {
+    final cancellation = Completer<void>();
+    final detachRequested = Completer<void>();
+    final mic = _IndependentPcmMicrophone()
+      ..stopFails = true
+      ..cancelFails = true
+      ..closeFails = true;
+    mic.chunks.onCancel = () {
+      detachRequested.complete();
+      return cancellation.future;
+    };
+    final capture = CaptureController(book, microphone: mic);
+    try {
+      await capture.start();
+      mic.chunks.add(Uint8List(3200));
+      await Future<void>.delayed(Duration.zero);
+      await capture.finish().timeout(const Duration(seconds: 2));
+      expect(detachRequested.isCompleted, isTrue);
+      expect(capture.state, 'failed');
+      expect(book.captureActive, isTrue);
+      expect(await book.records, isEmpty);
+      final draft = capture.draft!;
+      expect(await validateWave(File(draft.path)), 100);
+      expect(book.recoveryDrafts.map((clip) => clip.id), contains(draft.id));
+
+      mic.stopFails = false;
+      await capture.retry().timeout(const Duration(seconds: 2));
+      expect(capture.state, 'done');
+      expect(book.captureActive, isFalse);
+      expect((await book.records).single.id, draft.id);
+      expect(cancellation.isCompleted, isFalse);
+    } finally {
+      cancellation.complete();
+      mic.stopFails = false;
+      mic.cancelFails = false;
+      mic.closeFails = false;
+      capture.dispose();
+      await PlaybackCoordinator.startCapture(book, () async {});
+      await mic.close();
+    }
+  });
+
+  test('明确丢弃时 PCM 取消报错仍完成草稿和日志清理', () async {
+    final mic = _IndependentPcmMicrophone();
+    mic.chunks.onCancel = () async {
+      throw const FileSystemException('controlled PCM detach fault');
+    };
+    final capture = CaptureController(book, microphone: mic);
+    try {
+      await capture.start();
+      mic.chunks.add(Uint8List(3200));
+      final draft = capture.draft!;
+      await capture.discard();
+      expect(capture.state, 'cancelled');
+      expect(File(draft.path).existsSync(), isFalse);
+      expect(book.captures.marker(draft.id).existsSync(), isFalse);
+      expect(await book.records, isEmpty);
+      expect(book.captureActive, isFalse);
     } finally {
       capture.dispose();
       await mic.close();

@@ -90,6 +90,7 @@ void main() {
       const password = '  密码 AbC123中文+  ';
       final cipher = _Cipher();
       late File archive;
+      late File replacement;
       await storageRead(tester, () async {
         final original = await book.saveText('synthetic original retained');
         await source.repository.insert(
@@ -101,6 +102,11 @@ void main() {
         archive = await BackupService(source, cipher: cipher).exportEncrypted(
           passwordUtf8: Uint8List.fromList(utf8.encode(password)),
         );
+        await source.saveText('synthetic replacement only');
+        replacement = await BackupService(source, cipher: cipher)
+            .exportEncrypted(
+              passwordUtf8: Uint8List.fromList(utf8.encode(password)),
+            );
       });
       picker.select = () async => _Picked(archive);
       await tester.pumpWidget(
@@ -132,6 +138,7 @@ void main() {
         await pumpStorageAndSettle(tester);
       }
       expect(find.byKey(const Key('backup-password')), findsOneWidget);
+      await storageRead(tester, () => replacement.copy(archive.path));
       await tester.enterText(
         find.byKey(const Key('backup-password')),
         password,
@@ -143,7 +150,13 @@ void main() {
       }
       expect(find.textContaining('冲突 1'), findsOneWidget);
       expect(cipher.seen, utf8.encode(password));
-      expect((await storageRead(tester, () => book.records)).length, 2);
+      expect(
+        (await storageRead(tester, () => book.records)).map((row) => row.body),
+        unorderedEquals([
+          'synthetic original retained',
+          'synthetic incoming conflict',
+        ]),
+      );
     },
   );
   testWidgets('diagnostic export requires content preview before sharing', (

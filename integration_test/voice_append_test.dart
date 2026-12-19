@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/capture_session_controller.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/platform/native_capture.dart';
@@ -14,9 +13,10 @@ import 'package:path/path.dart' as p;
 import '../test/recording_search_test.dart' show TextTranscriber;
 import '../test/support/ui_native_capture.dart' show UiCaptureRuntime;
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('actual ordinary and native voice append, playback and origin', (
     tester,
   ) async {
@@ -38,9 +38,10 @@ void main() {
     final root = await Directory(p.join(cache, 'voice-append', runId))
         .create(recursive: true);
     final shots = await Directory(p.join(root.path, 'screenshots')).create();
+    final screenshots = ValidationScreenshots(binding, shots);
     final workspace = Directory(p.join(cache, 'validation-ui', runId));
     const channel = MethodChannel('app.nianxia/capture');
-    var configured = false, screenshotCount = 0, savedCount = 0;
+    var configured = false, savedCount = 0;
     Notebook? opened;
     CaptureSessionController? capture;
     PlaybackCoordinator? playback;
@@ -75,10 +76,7 @@ void main() {
     Future<void> shot(String name) async {
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pumpAndSettle();
-      final bytes = await binding.takeScreenshot(name);
-      await File(p.join(shots.path, '$name.png'))
-          .writeAsBytes(bytes, flush: true);
-      screenshotCount++;
+      await screenshots.capture(name);
     }
 
     try {
@@ -110,16 +108,18 @@ void main() {
           }
           await book.saveThemeMode(mode.name);
           await tester.pumpWidget(
-            NianxiaApp(
-              key: ValueKey(suffix),
-              book: book,
-              captureSession: native ? capture : null,
+            screenshots.wrap(
+              NianxiaApp(
+                key: ValueKey(suffix),
+                book: book,
+                captureSession: native ? capture : null,
+              ),
             ),
           );
           await waitFor(() => find.text(parent.title).evaluate().isNotEmpty);
           await tap(find.text(parent.title).first);
           if (!native && mode == ThemeMode.dark) {
-            await binding.convertFlutterSurfaceToImage();
+            await screenshots.prepare();
             await tester.pump();
           }
           await tap(find.text('追加内容'));
@@ -185,13 +185,13 @@ void main() {
           expect(tester.takeException(), isNull);
         }
       }
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
           'themes': 2,
           'capturePaths': 2,
           'actualSavedAudio': savedCount,
-          'screenshots': screenshotCount,
+          ...screenshots.metrics,
           'actualOrdinaryMicrophone': 1,
           'actualNativeMicrophone': 1,
           'actualPlayback': 1,
@@ -203,7 +203,7 @@ void main() {
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());

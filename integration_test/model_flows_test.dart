@@ -83,7 +83,7 @@ void main() {
         // ignore: avoid_print
         print('Fixture ASR: public=$public; note=$note; query=$query');
       } finally {
-        store.dispose();
+        await models.close();
       }
     });
   });
@@ -251,7 +251,7 @@ void main() {
       await models.queue.run(() async {});
       RecordPlatform.instance = nativeRecorder;
       await book.close();
-      store.dispose();
+      await models.close();
       await home.delete(recursive: true);
     }
   });
@@ -297,7 +297,7 @@ void main() {
       await models.queue.run(() async {});
       RecordPlatform.instance = nativeRecorder;
       await book.close();
-      store.dispose();
+      await models.close();
       await home.delete(recursive: true);
     }
   });

@@ -20,8 +20,20 @@ Future<void> main() async {
   // Use production frame scheduling. LiveTest's fullyLive policy continuously
   // repaints idle views, contaminating frame counts and emulator raster timings.
   final binding = WidgetsFlutterBinding.ensureInitialized();
-  final tester = LiveWidgetController(binding);
   await requireIsolatedValidation();
+  try {
+    final metrics = await _measureThemePerformance(binding);
+    await writeValidationResult(passed: true, metrics: metrics);
+  } catch (_) {
+    await writeValidationResult(passed: false);
+    rethrow;
+  }
+}
+
+Future<Map<String, num>> _measureThemePerformance(
+  WidgetsBinding binding,
+) async {
+  final tester = LiveWidgetController(binding);
   const runId = String.fromEnvironment('VALIDATION_RUN_ID');
   if (!RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
@@ -263,18 +275,11 @@ Future<void> main() async {
     };
     await File(p.join(root.path, 'timings.json'))
         .writeAsString(jsonEncode(data), flush: true);
-    await writeValidationResult(
-      passed: true,
-      metrics: {
-        'switchCount': 30,
-        'sourceRows': 100,
-        'refreshRate':
-            binding.platformDispatcher.views.first.display.refreshRate,
-      },
-    );
-  } catch (_) {
-    await writeValidationResult(passed: false);
-    rethrow;
+    return {
+      'switchCount': 30,
+      'sourceRows': 100,
+      'refreshRate': binding.platformDispatcher.views.first.display.refreshRate,
+    };
   } finally {
     SchedulerBinding.instance.removeTimingsCallback(collect);
     runApp(const SizedBox.shrink());

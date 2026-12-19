@@ -7,7 +7,6 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/diagnostics.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/platform/playback_coordinator.dart';
@@ -16,6 +15,7 @@ import 'package:path/path.dart' as p;
 
 import '../test/recording_search_test.dart' show TextTranscriber;
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
 
 Future<void> tone(String path) async {
   const samples = 16000 * 8;
@@ -48,7 +48,7 @@ Future<void> tone(String path) async {
 }
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets(
     'real playback, editing conflicts and capture in isolated workspace',
     (tester) async {
@@ -65,6 +65,7 @@ void main() {
         p.join(identity['cacheRoot'] as String, 'detail-edit', runId),
       ).create(recursive: true);
       final shots = await Directory(p.join(root.path, 'screenshots')).create();
+      final screenshots = ValidationScreenshots(binding, shots);
       var now = DateTime(2026, 11, 19, 9, 40);
       final book = await Notebook.open(
         Directory(p.join(root.path, 'source')),
@@ -77,7 +78,7 @@ void main() {
         book,
         diagnostics: diagnostics,
       );
-      var screenshots = 0, rows = 2;
+      var rows = 2;
       Future<void> waitFor(bool Function() condition) async {
         final until = DateTime.now().add(const Duration(seconds: 20));
         while (!condition() && DateTime.now().isBefore(until)) {
@@ -99,10 +100,7 @@ void main() {
       Future<void> shot(String name) async {
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pumpAndSettle();
-        final bytes = await binding.takeScreenshot(name);
-        await File(p.join(shots.path, '$name.png'))
-            .writeAsBytes(bytes, flush: true);
-        screenshots++;
+        await screenshots.capture(name);
       }
 
       Future<void> tapText(String text) async {
@@ -149,10 +147,12 @@ void main() {
         for (final mode in [ThemeMode.dark, ThemeMode.light]) {
           await book.saveThemeMode(mode.name);
           await tester.pumpWidget(
-            NianxiaApp(
-              key: ValueKey(mode),
-              book: book,
-              diagnostics: diagnostics,
+            screenshots.wrap(
+              NianxiaApp(
+                key: ValueKey(mode),
+                book: book,
+                diagnostics: diagnostics,
+              ),
             ),
           );
           final latest = (await book.get(parent.id))!;
@@ -160,7 +160,7 @@ void main() {
           tester.testTextInput.register();
           await tapText(latest.title);
           if (mode == ThemeMode.dark && Platform.isAndroid) {
-            await binding.convertFlutterSurfaceToImage();
+            await screenshots.prepare();
             await tester.pump();
           }
           await shot('detail-${mode.name}');
@@ -313,12 +313,12 @@ void main() {
           await shot('microphone-saved-${mode.name}');
           expect(tester.takeException(), isNull);
         }
-        binding.reportData = await writeValidationResult(
+        binding.reportData = validationResult(
           passed: true,
           metrics: {
             'themes': 2,
             'sourceRows': rows,
-            'screenshots': screenshots,
+            ...screenshots.metrics,
             'actualPlayback': 1,
             'pauseAndSeek': 1,
             'actualKeyboard': 1,
@@ -331,7 +331,7 @@ void main() {
           },
         );
       } catch (_) {
-        binding.reportData = await writeValidationResult(passed: false);
+        binding.reportData = validationResult(passed: false);
         rethrow;
       } finally {
         tester.testTextInput.unregister();

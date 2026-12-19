@@ -1,10 +1,31 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/data/record_repository.dart';
 import 'package:nianxia/data/storage.dart';
 import 'package:nianxia/domain/record.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+Future<void> _moveRecordDuringRead(String directory) => Isolate.run(() {
+  final check = Stopwatch()..start();
+  while (!File('$directory/allow-write').existsSync()) {
+    if (check.elapsed > const Duration(seconds: 5)) {
+      throw StateError('Timeline read did not reach its query');
+    }
+    sleep(const Duration(milliseconds: 5));
+  }
+  final db = sqlite3.open('$directory/records.sqlite');
+  try {
+    db.execute(
+      "UPDATE records SET created_at='2027-01-01T00:00:00.000Z' WHERE id='older'",
+    );
+  } finally {
+    db.close();
+  }
+  File('$directory/write-complete').createSync();
+});
 
 void main() {
   late Directory home;
@@ -96,6 +117,256 @@ void main() {
     } finally {
       await storage.close();
     }
+  });
+
+  test('首页和收藏跨时间边界续页按时间和标识索引定位', () {
+    final raw = RecordRepository(home);
+    addTearDown(raw.close);
+    for (var i = 0; i < 12; i++) {
+      raw.insert(
+        Record(
+          id: 'note-${i.toString().padLeft(2, '0')}',
+          body: '正文',
+          createdAt: DateTime.utc(2026, 1, 1, 0, 0, i ~/ 4),
+          timezone: 'UTC',
+          offsetMinutes: 0,
+          favorite: i.isEven,
+        ),
+      );
+    }
+    raw.insert(
+      Record(
+        id: 'child',
+        parentId: 'note-08',
+        body: '收藏的追加',
+        createdAt: DateTime.utc(2026, 1, 1, 0, 0, 1),
+        timezone: 'UTC',
+        offsetMinutes: 0,
+        favorite: true,
+      ),
+    );
+    for (final favorites in [false, true]) {
+      final first = raw.page(limit: 1, favorites: favorites);
+      expect(first.entries.single.record.id, 'note-08');
+      expect(first.entries.single.appendCount, 1);
+      final sql = <String>[];
+      raw.db.trace = SqliteTraceCallback(
+        (trace) {
+          if (trace is SqliteTraceStatement && trace.sql != null) {
+            sql.add(trace.sql!);
+          }
+          return 0;
+        },
+        row: false,
+        profile: false,
+      );
+      final second = raw.page(
+        after: first.next,
+        generation: first.generation,
+        limit: 5,
+        favorites: favorites,
+      );
+      raw.db.trace = null;
+      expect(
+        second.entries.map((entry) => entry.record.id),
+        favorites
+            ? ['note-10', 'child', 'note-04', 'note-06', 'note-00']
+            : ['note-09', 'note-10', 'note-11', 'note-04', 'note-05'],
+      );
+      expect(second.next, isNotNull);
+      final plans = sql
+          .expand(
+            (statement) => raw.db.select(
+              'EXPLAIN QUERY PLAN $statement',
+              List<Object?>.filled('?'.allMatches(statement).length, ''),
+            ),
+          )
+          .map((row) => row['detail'] as String)
+          .toList();
+      final index = favorites
+          ? 'records_favorite_timeline'
+          : 'records_timeline';
+      final accessPaths = plans.where((line) => line.contains(index));
+      expect(
+        accessPaths.any((line) => line.contains('created_at<?')),
+        isTrue,
+        reason: plans.join('\n'),
+      );
+      expect(
+        accessPaths.any((line) => line.contains('created_at=? AND id>?')),
+        isTrue,
+        reason: plans.join('\n'),
+      );
+    }
+  });
+
+  test('时间线局部更新合并同一行的变化，续页保持同一窗口', () async {
+    final raw = RecordRepository(home);
+    raw.transaction(() {
+      for (var i = 0; i < 45; i++) {
+        raw.insert(
+          Record(
+            id: 'note-${i.toString().padLeft(2, '0')}',
+            body: '原正文',
+            createdAt: DateTime.utc(2026),
+            timezone: 'UTC',
+            offsetMinutes: 0,
+            favorite: true,
+          ),
+        );
+      }
+    });
+    raw.close();
+    final storage = await Storage.open(home);
+    addTearDown(storage.close);
+    final original = await storage.page();
+    final followed = await storage.page(favorites: true);
+    await storage.edit('note-10', '正' * 800, 1);
+    await storage.transcriptionState('note-10', 'running', expectedRevision: 2);
+    expect(
+      (await storage.timelineUpdate(
+        followed.generation,
+        favorites: true,
+      ))!.entries.single.record.transcription,
+      'running',
+    );
+    expect(await storage.transcript('note-10', 2, '原始转写'), isTrue);
+    await storage.favorite('note-10', false);
+    expect(
+      await storage.timelineUpdate(followed.generation, favorites: true),
+      isNull,
+    );
+
+    final patch = (await storage.timelineUpdate(original.generation))!;
+    final record = patch.entries.single.record;
+    expect(record.id, 'note-10');
+    expect(record.body.length, 600);
+    expect(record.revision, 3);
+    expect(record.transcription, 'done');
+    expect(record.transcript, isNull);
+    expect(record.favorite, isFalse);
+    final next = await storage.page(
+      after: original.next,
+      generation: patch.generation,
+    );
+    expect(next.reset, isFalse);
+    expect(next.entries.map((entry) => entry.record.id), [
+      'note-40',
+      'note-41',
+      'note-42',
+      'note-43',
+      'note-44',
+    ]);
+  });
+
+  test('时间线历史过期、追加、删除和外部写入后请求新窗口', () {
+    final raw = RecordRepository(home);
+    addTearDown(raw.close);
+    raw.insert(
+      Record(
+        id: 'parent',
+        body: '正文',
+        createdAt: DateTime.utc(2026),
+        timezone: 'UTC',
+        offsetMinutes: 0,
+      ),
+    );
+    final initial = raw.page().generation;
+    for (var i = 0; i < 128; i++) {
+      raw.favorite('parent', i.isEven);
+    }
+    expect(
+      raw.timelineUpdate(initial)!.entries.single.record.favorite,
+      isFalse,
+    );
+    raw.favorite('parent', true);
+    expect(raw.timelineUpdate(initial), isNull);
+
+    var before = raw.page().generation;
+    raw.insert(
+      Record(
+        id: 'child',
+        parentId: 'parent',
+        body: '追加',
+        createdAt: DateTime.utc(2026),
+        timezone: 'UTC',
+        offsetMinutes: 0,
+      ),
+    );
+    expect(raw.timelineUpdate(before), isNull);
+    final withChild = raw.page();
+    expect(withChild.entries.single.appendCount, 1);
+    raw.delete('child');
+    expect(raw.timelineUpdate(withChild.generation), isNull);
+    final afterDelete = raw.page();
+    expect(afterDelete.entries.single.appendCount, 0);
+    before = afterDelete.generation;
+
+    final external = sqlite3.open('${home.path}/records.sqlite');
+    try {
+      external.execute("UPDATE records SET body='另一连接提交' WHERE id='parent'");
+    } finally {
+      external.close();
+    }
+    expect(raw.timelineUpdate(before), isNull);
+    expect(raw.page().entries.single.record.body, '另一连接提交');
+  });
+
+  test('外部提交发生在版本检查与续页读取之间时不返回混合窗口', () async {
+    final raw = RecordRepository(home);
+    addTearDown(raw.close);
+    for (final (id, year) in [('older', 2025), ('newer', 2026)]) {
+      raw.insert(
+        Record(
+          id: id,
+          body: '正文',
+          createdAt: DateTime.utc(year),
+          timezone: 'UTC',
+          offsetMinutes: 0,
+        ),
+      );
+    }
+    final first = raw.page(limit: 1);
+    expect(first.entries.single.record.id, 'newer');
+    final writer = _moveRecordDuringRead(home.path);
+    final allowWrite = File('${home.path}/allow-write');
+    final complete = File('${home.path}/write-complete');
+    raw.db.trace = SqliteTraceCallback(
+      (event) {
+        if (event is SqliteTraceStatement &&
+            event.sql?.contains('append_count') == true) {
+          allowWrite.createSync();
+          // A different isolate owns the writer connection. The reader is paused
+          // after checking its generation and before executing its page query.
+          final elapsed = Stopwatch()..start();
+          while (!complete.existsSync() &&
+              elapsed.elapsed < const Duration(seconds: 5)) {
+            sleep(const Duration(milliseconds: 5));
+          }
+        }
+        return 0;
+      },
+      row: false,
+      profile: false,
+    );
+    try {
+      expect(
+        () =>
+            raw.page(after: first.next, generation: first.generation, limit: 1),
+        throwsA(isA<NotebookException>()),
+      );
+      expect(complete.existsSync(), isTrue);
+    } finally {
+      raw.db.trace = null;
+      await writer;
+    }
+    final retry = raw.page(
+      after: first.next,
+      generation: first.generation,
+      limit: 1,
+    );
+    expect(retry.reset, isTrue);
+    expect(retry.entries.single.record.id, 'older');
   });
 
   test('关闭排空已接收写入，幂等释放，并拒绝新请求', () async {

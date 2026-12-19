@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/domain/capture_session.dart';
 import 'package:nianxia/data/capture_store.dart';
 import 'package:nianxia/platform/native_capture.dart';
@@ -14,7 +13,7 @@ import 'package:uuid/uuid.dart';
 import 'support/isolated_validation.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('原生两分钟期限在后台自动结束，无Flutter停止调用', (tester) async {
     await requireIsolatedValidation();
     await tester.pumpWidget(
@@ -77,12 +76,9 @@ void main() {
       };
       await bridge.cancel(id);
       expect(file.existsSync(), isFalse);
-      binding.reportData = await writeValidationResult(
-        passed: true,
-        metrics: metrics,
-      );
+      binding.reportData = validationResult(passed: true, metrics: metrics);
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       if (started) {

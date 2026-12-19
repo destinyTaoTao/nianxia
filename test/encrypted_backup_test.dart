@@ -21,10 +21,15 @@ class ControlledCipher implements BackupCipher {
     required BackupCancel cancel,
     void Function(double)? progress,
   }) async {
-    await File(outputPath).writeAsBytes([
-      ...('age-encryption.org/v1\n').codeUnits,
-      ...await File(inputPath).readAsBytes(),
-    ]);
+    final output = File(outputPath);
+    await output.writeAsString('age-encryption.org/v1\n');
+    started?.complete();
+    if (release != null) await release!.future;
+    if (failure != null) throw failure!;
+    await output.writeAsBytes(
+      await File(inputPath).readAsBytes(),
+      mode: FileMode.append,
+    );
   }
 
   @override
@@ -68,6 +73,64 @@ void main() {
     await home.delete(recursive: true);
     await other.delete(recursive: true);
   });
+  for (final outcome in [
+    null,
+    BackupCipherFailureKind.ioFailure,
+    BackupCipherFailureKind.cancelled,
+  ]) {
+    test(
+      'encrypted export publishes only a complete cipher result (${outcome?.name ?? 'success'})',
+      () async {
+        await source.saveText('private synthetic record');
+        cipher.started = Completer();
+        cipher.release = Completer();
+        if (outcome == BackupCipherFailureKind.ioFailure) {
+          cipher.failure = BackupCipherFailure(outcome!);
+        }
+        final exports = Directory('${other.path}/exports');
+        final service = BackupService(source, cipher: cipher);
+        final operation = service.exportEncrypted(passwordUtf8: password);
+        final assertion = expectLater(operation, switch (outcome) {
+          null => completion(isA<File>()),
+          BackupCipherFailureKind.cancelled => throwsA(
+            isA<NotebookException>(),
+          ),
+          _ => throwsA(
+            isA<BackupCipherFailure>().having(
+              (error) => error.kind,
+              'kind',
+              outcome,
+            ),
+          ),
+        });
+        await cipher.started!.future;
+        try {
+          expect(
+            await exports
+                .list(followLinks: false)
+                .where((entry) => entry is! Directory)
+                .toList(),
+            isEmpty,
+          );
+          if (outcome == BackupCipherFailureKind.cancelled) {
+            // Even an adapter that completes despite cancellation cannot publish.
+            service.cancelled = true;
+          }
+        } finally {
+          cipher.release!.complete();
+          await assertion;
+        }
+        final remaining = await exports.list().toList();
+        if (outcome != null) {
+          expect(remaining, isEmpty);
+        } else {
+          final published = await operation;
+          expect(remaining.map((entry) => entry.path), [published.path]);
+          expect(published.path, endsWith('.zip.age'));
+        }
+      },
+    );
+  }
   test(
     'authFailureDoesNotOpenRestoreTransaction and no plain ZIP fallback',
     () async {
@@ -116,6 +179,36 @@ void main() {
       );
     },
   );
+  test('closing the notebook releases a pending password prompt and wipes a late answer', () async {
+    await source.saveText('fixture');
+    final archive = await BackupService(
+      source,
+      cipher: cipher,
+    ).exportEncrypted(passwordUtf8: password);
+    final asked = Completer<void>();
+    final answer = Completer<Uint8List?>();
+    final operation = BackupService(book, cipher: cipher).restore(
+      archive,
+      requestPassword: () {
+        asked.complete();
+        return answer.future;
+      },
+    );
+    final assertion = expectLater(operation, throwsA(isA<NotebookException>()));
+    final timeout = const Duration(seconds: 5);
+    await asked.future.timeout(timeout);
+    try {
+      await book.close().timeout(timeout);
+      await assertion.timeout(timeout);
+      expect(cipher.decryptions, 0);
+      expect(await Directory('${home.path}/imports').list().isEmpty, isTrue);
+    } finally {
+      final latePassword = Uint8List.fromList(password);
+      answer.complete(latePassword);
+      await Future<void>.delayed(Duration.zero);
+      expect(latePassword, everyElement(0));
+    }
+  });
   test(
     'cancelBeforeFinalNeverMerges and cleanup waits for worker join',
     () async {

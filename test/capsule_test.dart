@@ -47,13 +47,24 @@ void main() {
     });
   });
   Future<void> untilVisible(WidgetTester tester, String text) async {
-    for (var i = 0; i < 50 && find.text(text).evaluate().isEmpty; i++) {
+    final expected = find.text(text);
+    final deadline = DateTime.now().add(const Duration(seconds: 8));
+    while (expected.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+      if (text == '音频已保存' && find.text('录音未保存').evaluate().isNotEmpty) break;
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
       await tester.pump();
     }
-    expect(find.text(text), findsOneWidget);
+    expect(
+      expected,
+      findsOneWidget,
+      reason: tester
+          .widgetList<Text>(find.byType(Text))
+          .map((text) => text.data)
+          .whereType<String>()
+          .join(' | '),
+    );
   }
 
   testWidgets('外部呼出只显示录音胶囊，重复呼出不重启，保存后才可返回', (tester) async {
@@ -81,6 +92,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await untilVisible(tester, '音频已保存');
     expect(find.text('音频已保存'), findsOneWidget);
+    expect(returned, isFalse);
     expect(
       (await storageRead(tester, () => book.records)).single.durationMs,
       1000,

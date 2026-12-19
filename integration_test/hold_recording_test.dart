@@ -3,16 +3,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/ui/app.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('hold record saves, cancels and retries with device microphone', (
     tester,
   ) async {
@@ -29,6 +29,7 @@ void main() {
       p.join(identity['cacheRoot'] as String, 'hold-recording', runId),
     ).create(recursive: true);
     final shots = await Directory(p.join(root.path, 'screenshots')).create();
+    final screenshots = ValidationScreenshots(binding, shots);
     final book = await Notebook.open(Directory(p.join(root.path, 'source')));
     Future<void> waitFor(bool Function() ready) async {
       final end = DateTime.now().add(const Duration(seconds: 20));
@@ -43,9 +44,7 @@ void main() {
     Future<void> shot(String name) async {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
-      final bytes = await binding.takeScreenshot(name);
-      await File(p.join(shots.path, '$name.png'))
-          .writeAsBytes(bytes, flush: true);
+      await screenshots.capture(name);
     }
 
     final button = find.byKey(const Key('hold-record'));
@@ -75,11 +74,13 @@ void main() {
       var count = 1;
       for (final mode in [ThemeMode.dark, ThemeMode.light]) {
         await book.saveThemeMode(mode.name);
-        await tester.pumpWidget(NianxiaApp(key: ValueKey(mode), book: book));
+        await tester.pumpWidget(
+          screenshots.wrap(NianxiaApp(key: ValueKey(mode), book: book)),
+        );
         await tester.pumpAndSettle();
         await waitFor(() => find.text('合成想法').evaluate().isNotEmpty);
         if (mode == ThemeMode.dark && Platform.isAndroid) {
-          await binding.convertFlutterSurfaceToImage();
+          await screenshots.prepare();
           await tester.pump();
         }
         await shot('home-${mode.name}');
@@ -145,7 +146,7 @@ void main() {
       expect((await book.records).length, ++count);
       await shot('retry-saved-light');
       expect(tester.takeException(), isNull);
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
           'sourceRows': count,
@@ -154,10 +155,11 @@ void main() {
           'saveFailureAndRetry': 1,
           'lightAndDarkScreens': 1,
           'deviceMicrophone': 1,
+          ...screenshots.metrics,
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/data/capture_store.dart';
 import 'package:nianxia/domain/capture_session.dart';
 import 'package:nianxia/platform/native_capture.dart';
@@ -15,7 +14,7 @@ import 'support/isolated_validation.dart';
 import 'support/capture_kill_scenario.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('原生记录会话在应用隐藏后继续采集并完成有效WAV', (tester) async {
     await requireIsolatedValidation();
     const testCase = String.fromEnvironment('VALIDATION_CASE');
@@ -27,12 +26,9 @@ void main() {
     }.contains(testCase)) {
       try {
         final metrics = await runCaptureKillScenario(testCase);
-        binding.reportData = await writeValidationResult(
-          passed: true,
-          metrics: metrics,
-        );
+        binding.reportData = validationResult(passed: true, metrics: metrics);
       } catch (_) {
-        binding.reportData = await writeValidationResult(passed: false);
+        binding.reportData = validationResult(passed: false);
         rethrow;
       }
       return;
@@ -99,7 +95,7 @@ void main() {
       expect(done.pcmBytes, await file.length() - 44);
       await bridge.cancel(id); // This test never claims a record was committed.
       expect(await file.exists(), isFalse);
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
           'startMs': startTime.elapsedMilliseconds,
@@ -109,7 +105,7 @@ void main() {
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       if (started) {

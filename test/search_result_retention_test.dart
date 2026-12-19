@@ -52,6 +52,9 @@ void main() {
   test('已完成的搜索结果在资料库仍打开时可以回收', () async {
     final service = (await developer.Service.getInfo()).serverWebSocketUri;
     if (service == null) {
+      if (const bool.fromEnvironment('NIANXIA_REQUIRE_VM_SERVICE')) {
+        fail('VM service is required for the search result retention gate');
+      }
       markTestSkipped(
         'Run this heap gate with flutter test --enable-vmservice --no-dds',
       );

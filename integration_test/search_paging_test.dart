@@ -4,10 +4,13 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/notebook.dart';
+import 'package:nianxia/data/model_store.dart';
 import 'package:nianxia/data/record_repository.dart';
+import 'package:nianxia/domain/ports.dart';
 import 'package:nianxia/domain/search_page.dart';
+import 'package:nianxia/platform/local_models.dart';
+import 'package:path/path.dart' as p;
 
 import 'support/isolated_validation.dart';
 
@@ -17,8 +20,68 @@ class _NoNetwork extends HttpOverrides {
       throw StateError('此合成检索验证禁止网络');
 }
 
+class _FixtureEmbedding implements Embedder {
+  @override
+  Future<List<double>> embed(String text, {required bool query}) async => [
+    1,
+    0,
+  ];
+}
+
+class _HeldModelReadiness extends ModelStore {
+  _HeldModelReadiness(Directory home) : super(home, const []);
+
+  final entered = Completer<void>();
+  final release = Completer<bool>();
+  int specLookups = 0;
+
+  @override
+  Future<bool> ready(String id) {
+    entered.complete();
+    return release.future;
+  }
+
+  @override
+  ModelSpec spec(String id) {
+    specLookups++;
+    return super.spec(id);
+  }
+}
+
+Future<int> _checkCancelledInference(Notebook book, Directory home) async {
+  final store = _HeldModelReadiness(Directory(p.join(home.path, 'models')));
+  final runtime = LocalModels(store);
+  try {
+    final token = SearchCancellation();
+    final query = SearchQuery(text: 'marker');
+    final request = book.searchPage(
+      query,
+      embedder: runtime,
+      cancellation: token,
+    );
+    await store.entered.future;
+    final cancelled = expectLater(
+      request.timeout(const Duration(seconds: 1)),
+      throwsA(same(SearchCancellation.error)),
+    );
+    final watch = Stopwatch()..start();
+    token.cancel();
+    await cancelled;
+    watch.stop();
+    final drained = runtime.queue.run(() async {});
+    store.release.complete(true);
+    await drained;
+    expect(store.specLookups, 0);
+    expect((await book.searchPage(query, limit: 1)).knownTotal, 10001);
+    return watch.elapsedMicroseconds;
+  } finally {
+    if (!store.release.isCompleted) store.release.complete(false);
+    await runtime.close();
+  }
+}
+
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('独立应用10001条同分摘要分页与代际重置', (tester) async {
     await requireIsolatedValidation();
     final previous = HttpOverrides.current;
@@ -31,6 +94,8 @@ void main() {
     );
     final home = await Directory.systemTemp.createTemp('paging-synthetic-');
     final book = await Notebook.open(home);
+    const evidenceId = '00000000-0000-4000-8000-000000010000';
+    final evidenceBody = '${'　 ' * 90}${'🔒' * 80}xmarker synthetic 10000';
     try {
       final fixture = RecordRepository(home);
       fixture.db.execute('BEGIN');
@@ -41,7 +106,9 @@ void main() {
         for (var i = 0; i < 10001; i++) {
           insert.execute([
             '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
-            'marker synthetic $i ${List.filled(16, '正文🔒').join()}',
+            i == 10000
+                ? evidenceBody
+                : 'marker synthetic $i ${List.filled(16, '正文🔒').join()}',
             '2026-11-14T00:00:00.000Z',
           ]);
         }
@@ -70,7 +137,7 @@ void main() {
       final firstMs = watch.elapsedMilliseconds;
       final firstCursor = page.next;
       final seen = <String>{};
-      var count = 0, maxBytes = 0, pages = 0;
+      var count = 0, maxBytes = 0, pages = 0, evidenceChecked = 0;
       try {
         while (true) {
           expect(page.reset, isFalse);
@@ -80,6 +147,12 @@ void main() {
             expect(entry.title.runes.length, lessThanOrEqualTo(120));
             expect(entry.snippet.runes.length, lessThanOrEqualTo(150));
             expect(entry.toMap().containsKey('body'), isFalse);
+            if (entry.id == evidenceId) {
+              expect(entry.snippet, contains('marker synthetic 10000'));
+              expect(evidenceBody, contains(entry.snippet));
+              expect(utf8.decode(utf8.encode(entry.snippet)), entry.snippet);
+              evidenceChecked++;
+            }
           }
           final bytes = utf8.encode(jsonEncode(page.toMap())).length;
           if (bytes > maxBytes) maxBytes = bytes;
@@ -94,13 +167,74 @@ void main() {
       final allMs = watch.elapsedMilliseconds;
       expect(count, 10001);
       expect(pages, 251);
+      expect(evidenceChecked, 1);
       await book.edit(seen.first, 'edited marker', expectedRevision: 1);
       expect((await book.searchPage(query, after: firstCursor)).reset, isTrue);
-      binding.reportData = await writeValidationResult(
+
+      const ticketBody = '🔒工单 ＫＢ\u2011５１２\u00a0３\u202f０００';
+      final ticket = await book.saveText(ticketBody);
+      await book.repository.waitForSearchIndex();
+      final ticketPage = await book.searchPage(
+        SearchQuery(text: 'KB-512 3 000'),
+      );
+      expect(ticketPage.fallbackReason, isNull);
+      expect(ticketPage.knownTotal, 1);
+      expect(ticketPage.entries.single.id, ticket.id);
+      expect(ticketPage.entries.single.kind, MatchKind.keyword);
+      expect(ticketPage.entries.single.snippet, ticketBody);
+
+      const clue = '录音失败恢复完成，已核对文件和原记录。';
+      final longBody = '${'🔒这是一段常规说明。' * 35}\n$clue';
+      final saved = await book.saveText(longBody);
+      final embedder = _FixtureEmbedding();
+      expect(await book.index(saved.id, embedder), isTrue);
+      await book.repository.waitForSearchIndex();
+      final semantic = await book.searchPage(
+        SearchQuery(text: '录音失败恢复进展怎样'),
+        embedder: embedder,
+      );
+      expect(semantic.entries.single.id, saved.id);
+      expect(semantic.entries.single.kind, MatchKind.semantic);
+      expect(semantic.entries.single.snippet, contains(clue));
+      expect(longBody, contains(semantic.entries.single.snippet));
+      expect(
+        semantic.entries.single.snippet.runes.length,
+        lessThanOrEqualTo(150),
+      );
+
+      final scratchRoot = Directory(p.join(home.path, 'search-pages'));
+      final active = scratchRoot.listSync().whereType<Directory>().single;
+      final outside = await Directory(p.join(home.path, 'outside-paging'))
+          .create();
+      final sameName = await Directory(
+        p.join(outside.path, p.basename(active.path)),
+      ).create();
+      final retained = await File(p.join(sameName.path, 'retained.txt'))
+          .writeAsString('retained');
+      final parked = await scratchRoot.rename(
+        p.join(home.path, 'parked-search-pages'),
+      );
+      final redirected = await Link(scratchRoot.path).create(outside.path);
+      await expectLater(
+        book.searchPage(query),
+        throwsA(isA<NotebookException>()),
+      );
+      expect(await retained.readAsString(), 'retained');
+      expect(await book.get(saved.id), isNotNull);
+      await redirected.delete();
+      await parked.rename(scratchRoot.path);
+      final cancelledInferenceUs = await _checkCancelledInference(book, home);
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
           'records': count,
           'pages': pages,
+          'originalExcerptChecked': evidenceChecked,
+          'compatibilitySeparatorsChecked': 1,
+          'semanticExcerptChecked': 1,
+          'rankScratchRecoveryChecked': 1,
+          'cancelledInferenceChecked': 1,
+          'cancelledInferenceUs': cancelledInferenceUs,
           'indexPreparationMs': preparing.elapsedMilliseconds,
           'firstPageMs': firstMs,
           'allPagesMs': allMs,
@@ -110,7 +244,7 @@ void main() {
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       await book.close();

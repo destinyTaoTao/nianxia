@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+import 'dart:collection';
 
 import 'package:crypto/crypto.dart';
 
@@ -43,16 +44,6 @@ class RecordRepository {
       // (~8 MiB at 4 KiB/page). This does not change the source file format.
       db.execute('PRAGMA cache_size=-2048');
       SchemaMigrations.open(db, path, hook: hook);
-      // Rebuildable access paths; no original fields or schema version change.
-      db.execute(
-        'CREATE INDEX IF NOT EXISTS records_timeline ON records(parent_id,created_at DESC,id)',
-      );
-      db.execute(
-        'CREATE INDEX IF NOT EXISTS records_favorite_timeline ON records(favorite,created_at DESC,id)',
-      );
-      db.execute(
-        'CREATE INDEX IF NOT EXISTS records_transcription ON records(transcription,id)',
-      );
       // A killed process cannot still be transcribing. No paid work is replayed.
       db.execute(
         "UPDATE records SET transcription = 'pending' WHERE transcription = 'running'",
@@ -65,10 +56,91 @@ class RecordRepository {
   }
 
   final Database db;
+  PreparedStatement? _rankBatch, _rankRowIdBatch;
   // Invalidates an asynchronous paged search after raw content changes.
   // Extra increments after a rolled-back transaction are harmless.
   int _contentGeneration = 0;
   int get contentGeneration => _contentGeneration;
+  int _searchModelGeneration = 0;
+  int get searchModelGeneration => _searchModelGeneration;
+  Object get searchSourceVersion => (
+    _contentGeneration,
+    _searchModelGeneration,
+    indexModelVersion,
+    db.select('PRAGMA data_version').single.values.first,
+  );
+
+  static const _timelineHistoryLimit = 128;
+  // Only changes that preserve window membership can replace a projection
+  // in place. Structural changes and aged-out history invalidate the window.
+  final _timelineHistory =
+      Queue<({int generation, String id, bool favoriteMembership})>();
+  int _timelineGeneration = 0;
+  int _timelineResetAt = 0;
+  int? _dataVersion;
+
+  void _timelineChanged({String? id, bool favoriteMembership = false}) {
+    _timelineGeneration++;
+    if (id == null) {
+      _timelineResetAt = _timelineGeneration;
+      _timelineHistory.clear();
+      return;
+    }
+    _timelineHistory.addLast((
+      generation: _timelineGeneration,
+      id: id,
+      favoriteMembership: favoriteMembership,
+    ));
+    if (_timelineHistory.length > _timelineHistoryLimit) {
+      _timelineResetAt = _timelineHistory.removeFirst().generation;
+    }
+  }
+
+  int _currentTimelineGeneration() {
+    final version =
+        db.select('PRAGMA data_version').single.values.single as int;
+    if (_dataVersion != null && version != _dataVersion) _timelineChanged();
+    _dataVersion = version;
+    return _timelineGeneration;
+  }
+
+  static final _listColumns = SchemaMigrations.rawColumns
+      .split(',')
+      .map(
+        (column) => switch (column) {
+          'body' => 'substr(r.body,1,600) AS body',
+          'transcript' => 'NULL AS transcript',
+          _ => 'r.$column',
+        },
+      )
+      .join(',');
+  static const _appendCount =
+      '(SELECT count(*) FROM records c WHERE c.parent_id=r.id) AS append_count';
+
+  RecordListEntry _listEntry(Row row) =>
+      RecordListEntry(_rawRecord(row), row['append_count'] as int);
+
+  TimelineUpdate? timelineUpdate(int since, {bool favorites = false}) {
+    final generation = _currentTimelineGeneration();
+    if (since < _timelineResetAt || since > generation) return null;
+    final ids = <String>{};
+    for (final change in _timelineHistory) {
+      if (change.generation <= since) continue;
+      if (favorites && change.favoriteMembership) return null;
+      ids.add(change.id);
+    }
+    if (ids.isEmpty) {
+      return (generation: generation, entries: <RecordListEntry>[]);
+    }
+    final scope = favorites ? 'r.favorite=1' : 'r.parent_id IS NULL';
+    final rows = db.select(
+      'SELECT $_listColumns,$_appendCount FROM records r'
+      ' WHERE $scope AND r.id IN (${List.filled(ids.length, '?').join(',')})',
+      ids.toList(),
+    );
+    if (_currentTimelineGeneration() != generation) return null;
+    return (generation: generation, entries: rows.map(_listEntry).toList());
+  }
 
   RecordPage page({
     RecordCursor? after,
@@ -82,10 +154,13 @@ class RecordRepository {
     if (before != null && (after != null || parentId == null)) {
       throw ArgumentError('Previous windows require a parent and one cursor.');
     }
+    final pageGeneration = parentId == null
+        ? _currentTimelineGeneration()
+        : contentGeneration;
     final reset =
         (after != null || before != null) &&
         generation != null &&
-        generation != contentGeneration;
+        generation != pageGeneration;
     if (reset) {
       after = null;
       before = null;
@@ -101,38 +176,54 @@ class RecordRepository {
     if (favorites) where.add('r.favorite=1');
     final ascending = parentId != null;
     final cursor = before ?? after;
-    if (cursor != null) {
-      final comparison = before != null || !ascending ? '<' : '>';
+    final timelineCursor = ascending ? null : after;
+    if (cursor != null && timelineCursor == null) {
+      final comparison = before != null ? '<' : '>';
       where.add(
         '(r.created_at $comparison ? OR (r.created_at=? AND r.id${before != null ? '<' : '>'}?))',
       );
       args.addAll([cursor.createdAt, cursor.createdAt, cursor.id]);
     }
-    final columns = SchemaMigrations.rawColumns
-        .split(',')
-        .map(
-          (c) => c == 'body'
-              ? 'substr(r.body,1,600) AS body'
-              : c == 'transcript'
-              ? 'NULL AS transcript'
-              : 'r.$c',
+    final scope = where.join(' AND ');
+    final batchSize = limit + 1;
+    var from = 'records r WHERE $scope';
+    if (timelineCursor != null) {
+      // The timeline index sorts timestamp descending and ID ascending.
+      // Seek the rest of the timestamp group and the older groups separately;
+      // an OR predicate on both keys otherwise walks the already-read prefix.
+      from =
+          '''(
+        SELECT id FROM (
+          SELECT r.id FROM records r WHERE $scope AND r.created_at=? AND r.id>?
+          ORDER BY r.id LIMIT ?
         )
-        .join(',');
+        UNION ALL
+        SELECT id FROM (
+          SELECT r.id FROM records r WHERE $scope AND r.created_at<?
+          ORDER BY r.created_at DESC,r.id LIMIT ?
+        )
+      ) candidates JOIN records r ON r.id=candidates.id''';
+      args.addAll([
+        timelineCursor.createdAt,
+        timelineCursor.id,
+        batchSize,
+        timelineCursor.createdAt,
+        batchSize,
+      ]);
+    }
     final rows = db.select(
-      '''SELECT $columns,
-      (SELECT count(*) FROM records c WHERE c.parent_id=r.id) AS append_count
-      FROM records r ${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}'}
+      '''SELECT $_listColumns,$_appendCount
+      FROM $from
       ORDER BY r.created_at ${ascending && before == null ? 'ASC' : 'DESC'},r.id ${before != null ? 'DESC' : 'ASC'} LIMIT ?''',
-      [...args, limit + 1],
+      [...args, batchSize],
     );
+    if (parentId == null && _currentTimelineGeneration() != pageGeneration) {
+      throw const NotebookException('本地记录正在更新，请重试。');
+    }
     final visible = before == null
         ? rows.take(limit).toList()
         : rows.take(limit).toList().reversed.toList();
-    final entries = visible
-        .map(
-          (row) => RecordListEntry(_rawRecord(row), row['append_count'] as int),
-        )
-        .toList();
+    final entries = visible.map(_listEntry).toList();
     final last = visible.lastOrNull;
     final first = visible.firstOrNull;
     bool exists(String direction, Row row) => db.select(
@@ -147,7 +238,7 @@ class RecordRepository {
       hasNext
           ? RecordCursor(last['created_at'] as String, last['id'] as String)
           : null,
-      contentGeneration,
+      pageGeneration,
       reset: reset,
       previous: parentId != null && first != null && exists('<', first)
           ? RecordCursor(first['created_at'] as String, first['id'] as String)
@@ -243,21 +334,32 @@ class RecordRepository {
       .map((r) => r['audio'] as String)
       .toList();
 
-  List<Record> pendingJobs({required bool transcription, String after = ''}) {
+  List<Record> pendingJobs({required bool transcription, String after = ''}) =>
+      _pendingJobRows(
+        transcription,
+        after,
+        SchemaMigrations.rawColumns.split(',').map((c) => 'r.$c').join(','),
+      ).map(_rawRecord).toList();
+
+  List<({String id, int revision})> pendingJobSources({
+    required bool transcription,
+    required String after,
+  }) => _pendingJobRows(transcription, after, 'r.id,r.revision')
+      .map((row) => (id: row['id'] as String, revision: row['revision'] as int))
+      .toList();
+
+  ResultSet _pendingJobRows(bool transcription, String after, String columns) {
     final condition = transcription
         ? "r.transcription='pending'"
         : '''r.body<>'' AND NOT EXISTS (
       SELECT 1 FROM record_embeddings e WHERE e.record_id=r.id AND e.source_revision=r.revision
       AND e.model_version=? AND e.format_version=1 AND e.dimension BETWEEN 1 AND 4096
       AND typeof(e.payload)='blob' AND length(e.payload)=e.dimension*4)''';
-    return db
-        .select(
-          '''SELECT ${SchemaMigrations.rawColumns.split(',').map((c) => 'r.$c').join(',')}
+    return db.select(
+      '''SELECT $columns
       FROM records r WHERE r.id>? AND $condition ORDER BY r.id LIMIT 32''',
-          [after, if (!transcription) indexModelVersion],
-        )
-        .map(_rawRecord)
-        .toList();
+      [after, if (!transcription) indexModelVersion],
+    );
   }
 
   String? get themeMode {
@@ -281,9 +383,13 @@ class RecordRepository {
   String get organizationModelVersion =>
       _model('organization_model', 'organization-v1');
 
-  String _query(bool vectors, {bool organization = true}) =>
+  String _query(
+    bool vectors, {
+    bool organization = true,
+    bool transcript = true,
+  }) =>
       '''SELECT
-    ${SchemaMigrations.rawColumns.split(',').map((c) => 'r.$c').join(',')},
+    ${SchemaMigrations.rawColumns.split(',').map((c) => !transcript && c == 'transcript' ? 'NULL AS transcript' : 'r.$c').join(',')},
     o.source_revision AS org_revision,o.format_version AS org_format,
     o.model_version AS org_model,
     ${organization ? 'CASE WHEN length(CAST(o.payload AS BLOB)) <= ${DerivedCodec.maxOrganizationBytes} THEN o.payload END' : 'NULL'} AS org_payload,
@@ -313,9 +419,17 @@ class RecordRepository {
 
   /// Keyset pages bound decoded vector memory. Search does not need cloud
   /// organization payloads; do not decode them just to discard most records.
-  List<Record> searchPage({String? after, required bool includeVectors}) {
+  List<Record> searchPage({
+    String? after,
+    required bool includeVectors,
+    bool includeTranscript = true,
+  }) {
     final vectorModel = indexModelVersion;
-    final query = _query(includeVectors, organization: false);
+    final query = _query(
+      includeVectors,
+      organization: false,
+      transcript: includeTranscript,
+    );
     return db
         .select(
           '$query ${after == null ? '' : 'WHERE r.id > ?'} ORDER BY r.id LIMIT 64',
@@ -332,14 +446,17 @@ class RecordRepository {
         .toList();
   }
 
-  /// Bounded source materialization for the pending-vector retrieval path.
-  List<Record> searchRecords(List<String> ids) {
+  /// Bounded source materialization for candidate scoring and body matching.
+  List<Record> searchRecords(
+    List<String> ids, {
+    bool includeTranscript = true,
+  }) {
     if (ids.isEmpty) return [];
     if (ids.length > 64) throw ArgumentError.value(ids.length, 'ids');
     final model = indexModelVersion;
     return db
         .select(
-          '${_query(true, organization: false)} WHERE r.id IN (${List.filled(ids.length, '?').join(',')})',
+          '${_query(true, organization: false, transcript: includeTranscript)} WHERE r.id IN (${List.filled(ids.length, '?').join(',')})',
           ids,
         )
         .map(
@@ -388,6 +505,84 @@ class RecordRepository {
         )
         .toList();
   }
+
+  /// Projects only fields needed to score paged candidates against the source.
+  List<Row> searchRankRows(List<String> ids, int dimension) =>
+      _searchRankRows(ids, dimension);
+
+  List<Row> searchRankRowsByRowId(
+    Map<int, String> owners,
+    int dimension, {
+    String? requiredHan,
+  }) {
+    final rows = _searchRankRows(
+      owners.keys.toList(),
+      dimension,
+      byRowId: true,
+      requiredHan: requiredHan,
+    );
+    // A rowid is an access path, while the original record ID owns the match.
+    // A stale mapping must not silently rank a different record or lose one.
+    if (rows.length != owners.length ||
+        rows.any((row) => owners[row['source_rowid']] != row['id'])) {
+      return searchRankRows(owners.values.toList(), dimension);
+    }
+    return rows;
+  }
+
+  List<Row> _searchRankRows(
+    List<Object> keys,
+    int dimension, {
+    bool byRowId = false,
+    String? requiredHan,
+  }) {
+    if (keys.isEmpty) return [];
+    if (keys.length > 64) throw ArgumentError.value(keys.length, 'keys');
+    final arguments = [
+      if (byRowId) requiredHan,
+      indexModelVersion,
+      DerivedCodec.formatVersion,
+      dimension,
+      dimension * 4,
+      ...keys,
+    ];
+    if (keys.length < 64) {
+      return db.select(_searchRankSql(keys.length, byRowId), arguments);
+    }
+    final batch = byRowId
+        ? (_rankRowIdBatch ??= db.prepare(_searchRankSql(64, true)))
+        : (_rankBatch ??= db.prepare(_searchRankSql(64, false)));
+    return batch.select(arguments);
+  }
+
+  static String _searchRankSql(int size, bool byRowId) {
+    final body = byRowId
+        ? 'r.rowid AS source_rowid, CASE WHEN coalesce(instr(r.body,?),1)>0 THEN r.body END AS body'
+        : 'r.body';
+    return '''SELECT r.id,$body,r.created_at,r.offset_minutes,e.payload AS vector_payload
+      FROM records r LEFT JOIN record_embeddings e ON $_rankVectorJoin
+      WHERE r.${byRowId ? 'rowid' : 'id'} IN (${List.filled(size, '?').join(',')})''';
+  }
+
+  static const _rankVectorJoin =
+      '''e.record_id=r.id AND e.source_revision=r.revision
+    AND e.model_version=? AND e.format_version=?
+    AND e.dimension=? AND typeof(e.dimension)='integer'
+    AND e.dimension BETWEEN 1 AND ${DerivedCodec.maxDimensions}
+    AND typeof(e.payload)='blob' AND length(e.payload)=?''';
+
+  List<Row> searchVectorPage(String? after, int dimension) => db.select(
+    '''SELECT r.id,r.created_at,r.offset_minutes,e.payload AS vector_payload
+      FROM records r JOIN record_embeddings e ON $_rankVectorJoin
+      ${after == null ? '' : 'WHERE r.id>?'} ORDER BY r.id LIMIT 64''',
+    [
+      indexModelVersion,
+      DerivedCodec.formatVersion,
+      dimension,
+      dimension * 4,
+      ?after,
+    ],
+  );
 
   Record _record(
     Row r, {
@@ -454,6 +649,7 @@ class RecordRepository {
       ],
     );
     _contentGeneration++;
+    _timelineChanged();
     if (r.organization != null && r.organizationRevision != null) {
       _writeOrganization(r.id, r.organizationRevision!, r.organization!);
     }
@@ -505,6 +701,7 @@ class RecordRepository {
       throw const NotebookException('记录已修改或删除，请重新打开后再编辑。');
     }
     _contentGeneration++;
+    _timelineChanged(id: id);
     // The source revision invalidates the old cache without coupling a saved
     // user edit to a second cache write. Reindexing replaces the stale payload.
   }
@@ -515,6 +712,7 @@ class RecordRepository {
       id,
     ]);
     _contentGeneration++;
+    _timelineChanged(id: id, favoriteMembership: true);
   }
 
   DeletionScope deletionScope(String id) {
@@ -577,6 +775,7 @@ class RecordRepository {
       db.execute('DELETE FROM records WHERE id = ?', [id]);
       db.execute('RELEASE delete_records');
       _contentGeneration++;
+      _timelineChanged();
     } catch (_) {
       db.execute('ROLLBACK TO delete_records');
       db.execute('RELEASE delete_records');
@@ -592,13 +791,21 @@ class RecordRepository {
       .map((r) => r['audio'] as String)
       .toList();
 
+  bool isAudioProtected(String name) => db.select(
+    'SELECT 1 FROM records WHERE audio=? UNION ALL SELECT 1 FROM pending_media_deletions WHERE audio=? LIMIT 1',
+    [name, name],
+  ).isNotEmpty;
+
   void completeMediaDeletion(String audio) =>
       db.execute('DELETE FROM pending_media_deletions WHERE audio=?', [audio]);
 
-  void reserveMediaForCleanup(String audio) => db.execute(
-    'INSERT OR IGNORE INTO pending_media_deletions (audio) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM records WHERE audio=?)',
-    [audio, audio],
-  );
+  bool reserveMediaForCleanup(String audio) {
+    db.execute(
+      'INSERT OR IGNORE INTO pending_media_deletions (audio) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM records WHERE audio=?)',
+      [audio, audio],
+    );
+    return db.updatedRows == 1;
+  }
 
   bool completeReferencedMediaDeletions() {
     try {
@@ -618,13 +825,26 @@ class RecordRepository {
     );
     if (db.updatedRows != 1) return false;
     _contentGeneration++;
+    _timelineChanged(id: id);
     return true;
   }
 
-  void transcriptionState(String id, String state) => db.execute(
-    'UPDATE records SET transcription = ? WHERE id = ?',
-    [state, id],
-  );
+  bool transcriptionState(
+    String id,
+    String state, {
+    int? expectedRevision,
+    String? expectedState,
+  }) {
+    db.execute(
+      'UPDATE records SET transcription=? WHERE id=?'
+      '${expectedRevision == null ? '' : ' AND revision=?'}'
+      '${expectedState == null ? '' : ' AND transcription=?'}',
+      [state, id, ?expectedRevision, ?expectedState],
+    );
+    if (db.updatedRows != 1) return false;
+    _timelineChanged(id: id);
+    return true;
+  }
 
   void _writeOrganization(
     String id,
@@ -700,18 +920,23 @@ class RecordRepository {
     [hash, id],
   );
 
-  void _ensureModel(String key, String version, String table) =>
+  bool _ensureModel(String key, String version, String table) =>
       transaction(() {
         final rows = db.select('SELECT value FROM metadata WHERE key=?', [key]);
-        if (rows.isNotEmpty && rows.first['value'] == version) return;
+        if (rows.isNotEmpty && rows.first['value'] == version) return false;
         db.execute('DELETE FROM $table');
         db.execute('INSERT OR REPLACE INTO metadata (key,value) VALUES (?,?)', [
           key,
           version,
         ]);
+        return true;
       });
-  void ensureIndexVersion(String version) =>
-      _ensureModel('search_model', version, 'record_embeddings');
+  void ensureIndexVersion(String version) {
+    if (_ensureModel('search_model', version, 'record_embeddings')) {
+      _searchModelGeneration++;
+    }
+  }
+
   void ensureOrganizationVersion(String version) =>
       _ensureModel('organization_model', version, 'record_organizations');
 
@@ -724,7 +949,18 @@ class RecordRepository {
     db.execute('VACUUM INTO ?', [path]);
   }
 
-  void close() => db.close();
+  void close() {
+    final batches = [_rankBatch, _rankRowIdBatch];
+    _rankBatch = null;
+    _rankRowIdBatch = null;
+    try {
+      for (final batch in batches) {
+        batch?.close();
+      }
+    } finally {
+      db.close();
+    }
+  }
 }
 
 class _ScopeDigest implements Sink<Digest> {

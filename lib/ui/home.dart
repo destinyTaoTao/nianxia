@@ -60,6 +60,7 @@ class _HomePageState extends State<HomePage> {
   bool? speechReady;
   int modelCheck = 0;
   List<RecordListEntry> entries = [];
+  final entryPositions = <String, int>{};
   RecordCursor? next;
   int? generation;
   int request = 0;
@@ -135,7 +136,7 @@ class _HomePageState extends State<HomePage> {
     if (mounted) await loadRecoveryState();
   }
 
-  void recordsChanged() => unawaited(loadRecords(reset: true));
+  void recordsChanged() => unawaited(loadRecords(reset: true, tryUpdate: true));
 
   void scrolled() {
     if (scroll.hasClients &&
@@ -147,20 +148,49 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> loadRecords({bool reset = false}) async {
+  Future<void> loadRecords({bool reset = false, bool tryUpdate = false}) async {
     if (!reset && (loading || next == null)) return;
     final current = ++request;
     final wanted = reset
         ? (entries.length < 40 ? 40 : entries.length)
         : entries.length + 40;
-    var refreshed = reset ? <RecordListEntry>[] : [...entries];
+    final refreshed = <RecordListEntry>[];
+    var prefixLength = reset ? 0 : entries.length;
     var cursor = reset ? null : next;
     var pageGeneration = reset ? null : generation;
     setState(() {
       loading = true;
       loadError = null;
     });
+    void publish(VoidCallback apply) {
+      setState(() {
+        apply();
+        loading = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && current == request) scrolled();
+      });
+    }
+
     try {
+      final displayedGeneration = generation;
+      if (tryUpdate && displayedGeneration != null) {
+        final result = await widget.book.timelineUpdate(
+          displayedGeneration,
+          favorites: favorites,
+        );
+        if (!mounted || current != request) return;
+        if (result != null) {
+          publish(() {
+            for (final entry in result.entries) {
+              final index = entryPositions[entry.record.id];
+              if (index != null) entries[index] = entry;
+            }
+            generation = result.generation;
+          });
+          return;
+        }
+      }
       do {
         final page = await widget.book.page(
           after: cursor,
@@ -170,19 +200,26 @@ class _HomePageState extends State<HomePage> {
         if (!mounted || current != request) return;
         // A storage generation change starts a new window; never combine it
         // with entries read before the change.
-        if (page.reset) refreshed = [];
+        if (page.reset) {
+          prefixLength = 0;
+          refreshed.clear();
+        }
         refreshed.addAll(page.entries);
         cursor = page.next;
         pageGeneration = page.generation;
-      } while (refreshed.length < wanted && cursor != null);
-      setState(() {
-        entries = refreshed;
+      } while (prefixLength + refreshed.length < wanted && cursor != null);
+      publish(() {
+        if (prefixLength == 0) {
+          entries = refreshed;
+          entryPositions.clear();
+        } else {
+          entries.addAll(refreshed);
+        }
+        for (var i = prefixLength; i < entries.length; i++) {
+          entryPositions[entries[i].record.id] = i;
+        }
         next = cursor;
         generation = pageGeneration;
-        loading = false;
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && current == request) scrolled();
       });
     } catch (error) {
       if (!mounted || current != request) return;
@@ -199,6 +236,7 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       favorites = value;
       entries = [];
+      entryPositions.clear();
       next = null;
       generation = null;
     });
@@ -245,6 +283,7 @@ class _HomePageState extends State<HomePage> {
       widget.book.addListener(statusChanged);
       unawaited(loadRecoveryState());
       entries = [];
+      entryPositions.clear();
       next = null;
       generation = null;
       unawaited(loadRecords(reset: true));
@@ -396,6 +435,8 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final visibleEntries = entries;
+    final visibleBook = widget.book;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: theme.appBarTheme.systemOverlayStyle!,
       child: Scaffold(
@@ -647,35 +688,50 @@ class _HomePageState extends State<HomePage> {
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                         sliver: SliverList.builder(
-                          itemCount: entries.length,
-                          itemBuilder: (context, i) => ReadingWidth(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (i == 0 ||
-                                    !sameRecordedDay(
-                                      entries[i - 1].record,
-                                      entries[i].record,
-                                    ))
-                                  NotebookDayHeading(
-                                    record: entries[i].record,
-                                    now: DateTime.now(),
+                          itemCount: visibleEntries.length,
+                          itemBuilder: (context, i) {
+                            final entry = visibleEntries[i];
+                            final record = entry.record;
+                            bool isCurrent() =>
+                                mounted &&
+                                context.mounted &&
+                                identical(visibleBook, widget.book) &&
+                                i < entries.length &&
+                                identical(entries[i], entry);
+                            return ReadingWidth(
+                              key: ValueKey((visibleBook, record.id)),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (i == 0 ||
+                                      !sameRecordedDay(
+                                        visibleEntries[i - 1].record,
+                                        record,
+                                      ))
+                                    NotebookDayHeading(
+                                      record: record,
+                                      now: DateTime.now(),
+                                    ),
+                                  NotebookEntry(
+                                    record: record,
+                                    appendCount: entry.appendCount,
+                                    onFavorite: () {
+                                      if (isCurrent()) toggleFavorite(record);
+                                    },
+                                    onOpen: () {
+                                      if (!isCurrent()) return;
+                                      openDetail(
+                                        context,
+                                        visibleBook,
+                                        record.id,
+                                        models: widget.models,
+                                      );
+                                    },
                                   ),
-                                NotebookEntry(
-                                  record: entries[i].record,
-                                  appendCount: entries[i].appendCount,
-                                  onFavorite: () =>
-                                      toggleFavorite(entries[i].record),
-                                  onOpen: () => openDetail(
-                                    context,
-                                    widget.book,
-                                    entries[i].record.id,
-                                    models: widget.models,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ),
                     if (entries.isNotEmpty &&

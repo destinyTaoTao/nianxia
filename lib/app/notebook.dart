@@ -109,6 +109,8 @@ class Notebook extends ChangeNotifier {
     generation: generation,
     favorites: favorites,
   );
+  Future<TimelineUpdate?> timelineUpdate(int since, {bool favorites = false}) =>
+      repository.timelineUpdate(since, favorites: favorites);
   Future<RecordDetail?> detail(
     String id, {
     RecordCursor? after,
@@ -353,6 +355,12 @@ class Notebook extends ChangeNotifier {
     }
     if (await nativeCaptureDiscarded(id)) return;
     final flag = _nativeDiscardFlag(id);
+    if (!await captures.isManagedPath(
+      flag.parent.path,
+      FileSystemEntityType.directory,
+    )) {
+      throw const NotebookException('原生录音标记目录无法核验。');
+    }
     final stage = File('${flag.path}.${const Uuid().v4()}.partial');
     try {
       await stage.writeAsString('v1', flush: true);
@@ -366,7 +374,7 @@ class Notebook extends ChangeNotifier {
     final file = _nativeDiscardFlag(id);
     final type = await FileSystemEntity.type(file.path, followLinks: false);
     if (type == FileSystemEntityType.notFound) return false;
-    if (type != FileSystemEntityType.file ||
+    if (!await captures.isManagedPath(file.path, FileSystemEntityType.file) ||
         await file.length() > 16 ||
         await file.readAsString() != 'v1') {
       throw const NotebookException('丢弃标记无法识别，原始片段已保留。');
@@ -392,11 +400,9 @@ class Notebook extends ChangeNotifier {
             await stage.writeAsString('v1', flush: true);
             await stage.rename(flag.path);
           }
-          for (final f in item.files.where((f) => f.$2 != 'capture.json')) {
-            await f.$1.delete();
-          }
+          await _deleteNativeRecoveryAudio(item, id.substring(2));
         } else if (item.draft != null) {
-          await captures.discard(item.draft!);
+          await _discardLocalCapture(item.draft!.id);
         } else {
           for (final f in item.files) {
             await f.$1.delete();
@@ -446,6 +452,12 @@ class Notebook extends ChangeNotifier {
           return;
         }
         final marker = captures.marker(value.sessionId);
+        if (!await captures.isManagedPath(
+          marker.parent.path,
+          FileSystemEntityType.directory,
+        )) {
+          throw const NotebookException('原生录音标记目录无法核验。');
+        }
         if (await marker.exists()) {
           return; // Unknown/newer recovery metadata is never overwritten.
         }
@@ -480,14 +492,13 @@ class Notebook extends ChangeNotifier {
       if (!item.native || !item.entry.canDiscard) {
         throw const NotebookException('恢复标记格式已变化，未清理原文件。');
       }
-      for (final f in item.files.where((f) => f.$2 != 'capture.json')) {
-        await f.$1.delete();
-      }
+      await _deleteNativeRecoveryAudio(item, id);
       await marker.delete();
     } else {
       // Native acknowledgement already succeeded. Finish an interrupted Dart
       // cleanup without requiring the marker that was just removed.
-      for (final root in ['native-captures', 'audio']) {
+      final keepVault = await repository.audioProtected('$id.wav');
+      for (final root in ['native-captures', if (!keepVault) 'audio']) {
         final path = p.join(home.path, root, '$id.wav');
         final type = await FileSystemEntity.type(path, followLinks: false);
         if (type == FileSystemEntityType.notFound) continue;
@@ -502,6 +513,18 @@ class Notebook extends ChangeNotifier {
     await _nativeDiscardFlag(id).delete();
   });
 
+  Future<void> _deleteNativeRecoveryAudio(RecoveryItem item, String id) async {
+    final name = '$id.wav';
+    final vault = captures.audio(name);
+    final keepVault = await repository.audioProtected(name);
+    for (final (file, archiveName) in item.files) {
+      if (archiveName == 'capture.json' || keepVault && file.path == vault) {
+        continue;
+      }
+      await file.delete();
+    }
+  }
+
   Future<Record> acceptNativeCapture(
     FinalizedCapture clip, {
     bool standalone = false,
@@ -513,10 +536,34 @@ class Notebook extends ChangeNotifier {
         if (await nativeCaptureDiscarded(draft.id)) {
           throw const NotebookException('此待恢复片段已被丢弃。');
         }
-        if (await get(draft.id) == null) await captures.persistNative(clip);
+        if (await get(draft.id) == null) {
+          await _prepareNativeJournal(draft);
+        }
         return _finishCapture(draft, standalone: standalone);
       }),
     );
+  }
+
+  Future<void> _prepareNativeJournal(CaptureDraft draft) async {
+    final path = captures.marker(draft.id).path;
+    if (await FileSystemEntity.type(path, followLinks: false) ==
+        FileSystemEntityType.notFound) {
+      await captures.persist(draft);
+      return;
+    }
+    try {
+      final existing = await captures.readJournal(draft.id);
+      final expected = draft.toJson();
+      if (existing.length == expected.length &&
+          expected.entries.every(
+            (entry) => existing[entry.key] == entry.value,
+          )) {
+        return;
+      }
+    } on FormatException {
+      // Leave unknown versions and linked paths intact.
+    }
+    throw const NotebookException('已有录音日志与原生回执不一致，原始资料保留。');
   }
 
   Future<Record> _finishCapture(
@@ -529,14 +576,17 @@ class Notebook extends ChangeNotifier {
     }
     final existing = await get(draft.id);
     if (existing != null) {
-      if (draft.nativePcmBytes != null) {
-        if (existing.audio != '${draft.id}.wav' ||
-            existing.createdAt != draft.createdAt ||
-            existing.timezone != draft.timezone ||
-            existing.offsetMinutes != draft.offsetMinutes ||
-            existing.parentId != draft.parentId &&
-                !(existing.parentId == null && draft.parentId != null) ||
-            existing.durationMs != draft.nativePcmBytes! * 1000 ~/ 32000) {
+      if (existing.audio != '${draft.id}.wav' ||
+          existing.createdAt != draft.createdAt ||
+          existing.timezone != draft.timezone ||
+          existing.offsetMinutes != draft.offsetMinutes ||
+          existing.parentId != draft.parentId && existing.parentId != null) {
+        throw const NotebookException('录音来源与已有记录不一致，原文件保留。');
+      }
+      if (draft.nativePcmBytes == null) {
+        await _confirmExistingLocalCapture(draft, existing);
+      } else {
+        if (existing.durationMs != draft.nativePcmBytes! * 1000 ~/ 32000) {
           throw const NotebookException('录音来源与已有记录不一致，原文件保留。');
         }
         final destination = File(audioPath(existing));
@@ -552,72 +602,241 @@ class Notebook extends ChangeNotifier {
       }
       return existing;
     }
-    final dest = captures.audio('${draft.id}.wav');
-    final src = await File(draft.path).exists() ? File(draft.path) : File(dest);
+    final name = '${draft.id}.wav';
+    final dest = File(captures.audio(name));
+    final source = File(draft.path);
+    final journal = draft.nativePcmBytes == null
+        ? await _readLocalCaptureJournal(draft)
+        : null;
+    var move = journal == null ? null : LocalCaptureMove.fromJournal(journal);
+    final hasSource =
+        await FileSystemEntity.type(source.path, followLinks: false) !=
+        FileSystemEntityType.notFound;
+    final hasDestination =
+        await FileSystemEntity.type(dest.path, followLinks: false) !=
+        FileSystemEntityType.notFound;
+    if (hasSource && hasDestination || await repository.audioProtected(name)) {
+      throw const NotebookException('目标音频已存在，原文件保留，请核对恢复资料。');
+    }
+    if (!hasSource && journal?['localCaptureVersion'] == 1 && move == null) {
+      throw const NotebookException('缺少音频移动凭据，同名文件已保留供核对。');
+    }
+    final src = hasSource ? source : dest;
+    if (!await captures.isManagedPath(src.path, FileSystemEntityType.file) ||
+        !await captures.isManagedPath(
+          dest.parent.path,
+          FileSystemEntityType.directory,
+        )) {
+      throw const NotebookException('录音路径无法核验，原始文件保留。');
+    }
+    final int duration;
     if (draft.nativePcmBytes != null) {
-      final destination = File(dest);
-      if (src.path != dest && await destination.exists()) {
-        throw const NotebookException('目标音频已存在，原文件保留，请核对恢复资料。');
-      }
       if (!standalone &&
           draft.parentId != null &&
           await get(draft.parentId!) == null) {
         throw const NotebookException('原记录已删除，请确认是否保存为独立记录。');
       }
-      await _validateNativeWave(src, draft.nativePcmBytes!);
+      duration = await _validateNativeWave(src, draft.nativePcmBytes!);
+    } else {
+      if (hasSource && move != null && !await move.matches(src)) {
+        throw const NotebookException('音频与移动凭据不一致，原文件保留。');
+      }
+      duration = await validateWave(
+        src,
+        repair: recovering && move == null,
+        allowIncompleteLocalSample:
+            journal?['localCaptureVersion'] == 1 &&
+            hasSource &&
+            source.path == captures.draftAudio(draft.id),
+      );
+      if (hasSource && move == null || standalone && move?.standalone != true) {
+        move = await captures.prepareLocalMove(
+          draft,
+          journal!,
+          src,
+          previous: move,
+          standalone: standalone,
+        );
+      }
     }
-    final duration = await validateWave(
-      src,
-      repair: recovering && draft.nativePcmBytes == null,
-    );
-    if (src.path != dest) {
-      await src.rename(dest);
+    if (hasSource) {
+      if (await FileSystemEntity.type(dest.path, followLinks: false) !=
+          FileSystemEntityType.notFound) {
+        throw const NotebookException('目标音频已出现，原文件保留，请核对恢复资料。');
+      }
+      await src.rename(dest.path);
+    }
+    final stamp = captures.vaultStamp(draft.id);
+    if (stamp == null) throw CaptureStore.commitAudioChanged;
+    final finalDuration = draft.nativePcmBytes == null
+        ? await validateWave(dest)
+        : await _validateNativeWave(dest, draft.nativePcmBytes!);
+    if (finalDuration != duration ||
+        (move != null && !await move.matches(dest)) ||
+        captures.vaultStamp(draft.id) != stamp) {
+      throw CaptureStore.commitAudioChanged;
     }
     final r = Record(
       id: draft.id,
       body: '',
-      parentId: standalone ? null : draft.parentId,
+      parentId: standalone || move?.standalone == true ? null : draft.parentId,
       createdAt: draft.createdAt,
       timezone: draft.timezone,
       offsetMinutes: draft.offsetMinutes,
-      audio: '${draft.id}.wav',
+      audio: name,
       durationMs: duration,
       transcription: 'pending',
     );
-    await _traceWrite(() => repository.insert(r), sourceRevision: r.revision);
-    final journal = captures.marker(draft.id);
-    // The SQLite commit is the save boundary. A cleanup failure must not turn
-    // a committed recording into an apparent draft that can be discarded.
-    try {
-      if (await journal.exists()) {
-        await journal.delete();
-      }
-    } catch (_) {
-      recoveryWarnings++;
-    }
-    recoveryDrafts.removeWhere((d) => d.id == draft.id);
+    await _traceWrite(
+      () => repository.insertCapture(r, stamp),
+      sourceRevision: r.revision,
+    );
+    await _clearCommittedCaptureJournal(draft.id);
     if (!_closed) {
       changed();
     }
     return r;
   }
 
-  Future<void> _validateNativeWave(File file, int bytes) async {
+  Future<Map<String, dynamic>> _readLocalCaptureJournal(
+    CaptureDraft draft,
+  ) async {
+    final journal = await captures.readJournal(draft.id);
+    if (journal['discarded'] == true) {
+      throw const NotebookException('此待恢复片段已被丢弃。');
+    }
+    if (journal.containsKey('nativeCaptureVersion') ||
+        journal['localCaptureVersion'] == 1 &&
+            !draft.toJson().entries.every(
+              (entry) => journal[entry.key] == entry.value,
+            )) {
+      throw const NotebookException('录音日志与当前采集不一致，原始资料保留。');
+    }
+    return journal;
+  }
+
+  Future<void> _confirmExistingLocalCapture(
+    CaptureDraft draft,
+    Record existing,
+  ) async {
+    final destination = File(audioPath(existing));
+    if (!await captures.isManagedPath(
+          destination.path,
+          FileSystemEntityType.file,
+        ) ||
+        await FileSystemEntity.type(draft.path, followLinks: false) !=
+            FileSystemEntityType.notFound) {
+      throw const NotebookException('已有录音文件无法核验，原始资料保留。');
+    }
+    if (await validateWave(destination) != existing.durationMs) {
+      throw const NotebookException('已有录音时长与记录不一致，原始资料保留。');
+    }
+    final marker = captures.marker(draft.id);
+    if (await FileSystemEntity.type(marker.path, followLinks: false) ==
+        FileSystemEntityType.notFound) {
+      return;
+    }
+    final journal = await _readLocalCaptureJournal(draft);
+    if (journal['localCaptureVersion'] == 1) {
+      final move = LocalCaptureMove.fromJournal(journal);
+      if (move == null ||
+          existing.parentId != (move.standalone ? null : draft.parentId) ||
+          !await move.matches(destination)) {
+        throw const NotebookException('已有录音与移动凭据不一致，原始资料保留。');
+      }
+    }
+    await _clearCommittedCaptureJournal(draft.id);
+  }
+
+  Future<void> _clearCommittedCaptureJournal(String id) async {
+    final marker = captures.marker(id);
+    // The SQLite commit is the save boundary. A cleanup failure must not turn
+    // a committed recording into an apparent draft that can be discarded.
+    try {
+      if (await marker.exists()) {
+        await marker.delete();
+      }
+    } catch (_) {
+      recoveryWarnings++;
+    }
+    recoveryDrafts.removeWhere((d) => d.id == id);
+  }
+
+  Future<int> _validateNativeWave(File file, int bytes) async {
     if (bytes <= 0 ||
         bytes > 3840000 ||
         bytes.isOdd ||
-        await FileSystemEntity.type(file.path, followLinks: false) !=
-            FileSystemEntityType.file ||
-        !p.isWithin(home.path, file.path) ||
-        await file.resolveSymbolicLinks() !=
-            p.join(
-              await home.resolveSymbolicLinks(),
-              p.relative(file.path, from: home.path),
-            ) ||
+        !await captures.isManagedPath(file.path, FileSystemEntityType.file) ||
         await file.length() != bytes + 44) {
       throw const NotebookException('原生录音文件不完整或路径无效，原文件保留。');
     }
-    await validateWave(file);
+    return validateWave(file);
+  }
+
+  /// Records a discard decision before the recorder closes its WAV writer.
+  Future<void> requestLocalCaptureDiscard(CaptureDraft draft) =>
+      _withCapture(draft.id, () async {
+        await _markLocalCaptureDiscard(draft.id);
+      });
+
+  Future<bool> _keepLocalVaultAudio(
+    String id,
+    Map<String, dynamic> journal,
+  ) async {
+    final name = '$id.wav';
+    final vault = captures.audio(name);
+    if (await repository.audioProtected(name) ||
+        (await FileSystemEntity.type(
+                  captures.draftAudio(id),
+                  followLinks: false,
+                ) !=
+                FileSystemEntityType.notFound &&
+            await FileSystemEntity.type(vault, followLinks: false) !=
+                FileSystemEntityType.notFound)) {
+      return true;
+    }
+    if (journal['localCaptureVersion'] != 1) return false;
+    final move = LocalCaptureMove.fromJournal(journal);
+    return move == null ||
+        !await captures.isManagedPath(vault, FileSystemEntityType.file) ||
+        !await move.matches(File(vault));
+  }
+
+  Future<bool?> _markLocalCaptureDiscard(String id) async {
+    if (await get(id) != null) {
+      throw const NotebookException('录音已经保存。若要删除，请从记录详情操作。');
+    }
+    if (await FileSystemEntity.type(
+              captures.marker(id).path,
+              followLinks: false,
+            ) ==
+            FileSystemEntityType.notFound &&
+        await FileSystemEntity.type(
+              captures.draftAudio(id),
+              followLinks: false,
+            ) ==
+            FileSystemEntityType.notFound) {
+      return null; // Cleanup has already removed this draft.
+    }
+    final journal = await captures.readJournal(id);
+    if (journal.containsKey('nativeCaptureVersion')) {
+      throw const NotebookException('此片段需要通过原生录音恢复入口处理。');
+    }
+    final keep =
+        journal['keepVaultAudio'] == true ||
+        await _keepLocalVaultAudio(id, journal);
+    if (journal['discarded'] != true ||
+        keep && journal['keepVaultAudio'] != true) {
+      await captures.markLocalDiscard(id, journal, keepVaultAudio: keep);
+    }
+    return keep;
+  }
+
+  Future<void> _discardLocalCapture(String id) async {
+    final keep = await _markLocalCaptureDiscard(id);
+    if (keep != null) {
+      await captures.cleanupLocalDiscard(id, keepVaultAudio: keep);
+    }
   }
 
   Future<void> cancelCapture(CaptureDraft draft) {
@@ -625,10 +844,11 @@ class Notebook extends ChangeNotifier {
       return discardRecoveryEntry('d:${draft.id}');
     }
     return _withCapture(draft.id, () async {
-      if (!draft.query && await get(draft.id) != null) {
-        throw const NotebookException('录音已经保存。若要删除，请从记录详情操作。');
+      if (draft.query) {
+        await captures.discardQuery(draft);
+      } else {
+        await _discardLocalCapture(draft.id);
       }
-      await captures.discard(draft);
       recoveryDrafts.removeWhere((d) => d.id == draft.id);
       if (!_closed) {
         changed(content: !draft.query);
@@ -639,12 +859,18 @@ class Notebook extends ChangeNotifier {
   Future<void> _recover() async {
     for (final name in ['imports', 'exports']) {
       final temporary = Directory(p.join(home.path, name));
-      if (await temporary.exists()) {
-        try {
+      try {
+        final type = await FileSystemEntity.type(
+          temporary.path,
+          followLinks: false,
+        );
+        if (type == FileSystemEntityType.directory) {
           await temporary.delete(recursive: true);
-        } on FileSystemException {
-          recoveryWarnings++;
+        } else if (type == FileSystemEntityType.link) {
+          await Link(temporary.path).delete();
         }
+      } on FileSystemException {
+        recoveryWarnings++;
       }
     }
     final queries = Directory(p.join(home.path, 'queries'));
@@ -655,42 +881,26 @@ class Notebook extends ChangeNotifier {
         recoveryWarnings++;
       }
     }
-    await for (final file in Directory(p.join(home.path, 'drafts')).list()) {
+    final drafts = Directory(p.join(home.path, 'drafts'));
+    await for (final file in drafts.list(followLinks: false)) {
       if (file is! File || !file.path.endsWith('.json')) {
         continue;
       }
       try {
-        final j = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-        if (j.containsKey('nativeCaptureVersion') &&
-            j['nativeCaptureVersion'] != 1) {
-          recoveryWarnings++;
-          continue;
-        }
+        final id = p.basenameWithoutExtension(file.path);
+        final j = await captures.readJournal(id);
         if (j['discarded'] == true) {
-          final id = p.basenameWithoutExtension(file.path);
           if (await get(id) != null) {
             await file.delete();
             continue;
           }
-          for (final f in [
-            File(p.join(home.path, 'drafts', '$id.wav')),
-            File(captures.audio('$id.wav')),
-          ]) {
-            if (await f.exists()) {
-              await f.delete();
-            }
-          }
-          await file.delete();
+          await _discardLocalCapture(id);
           continue;
         }
-        final id = j['id'] as String;
         final native = j['nativeCaptureVersion'] == 1;
         if (native) {
           validateCaptureId(id);
           if (await nativeCaptureDiscarded(id)) continue;
-        }
-        if (!RegExp(r'^[a-f0-9-]{36}$').hasMatch(id)) {
-          continue;
         }
         final draft = CaptureDraft(
           id: id,
@@ -709,13 +919,10 @@ class Notebook extends ChangeNotifier {
           recoveryDrafts.add(draft);
           continue;
         }
-        if (!native && await get(id) != null) {
-          await file.delete();
-          continue;
-        }
+        final alreadyCommitted = !native && await get(id) != null;
         try {
           await finishCapture(draft, recovering: true);
-          recoveredCount++;
+          if (!alreadyCommitted) recoveredCount++;
         } catch (_) {
           recoveryDrafts.add(draft);
         }
@@ -733,11 +940,17 @@ class Notebook extends ChangeNotifier {
   Future<void> runMaintenance() => _maintenance ??=
       _operation(() async {
         if (_mediaLeases > 0 || captureActive) return;
-        if (!await repository.completeReferencedMediaDeletions()) {
+        final vault = Directory(p.join(home.path, 'audio'));
+        if (!await captures.isManagedPath(
+          vault.path,
+          FileSystemEntityType.directory,
+        )) {
           recoveryWarnings++;
+          return;
         }
+        if (_closed || _mediaLeases > 0 || captureActive) return;
         await _drainMediaDeletions();
-        await for (final file in Directory(p.join(home.path, 'audio')).list()) {
+        await for (final file in vault.list(followLinks: false)) {
           if (_closed) break;
           if (file is! File) continue;
           final id = p.basenameWithoutExtension(file.path);
@@ -756,16 +969,22 @@ class Notebook extends ChangeNotifier {
                 return;
               }
               try {
-                final quarantine = await Directory(
-                  p.join(home.path, 'quarantine', const Uuid().v4()),
-                ).create(recursive: true);
-                await file.rename(
-                  p.join(quarantine.path, p.basename(file.path)),
+                final quarantineRoot = await Directory(
+                  p.join(home.path, 'quarantine'),
+                ).create();
+                if (!await captures.isManagedPath(
+                  quarantineRoot.path,
+                  FileSystemEntityType.directory,
+                )) {
+                  recoveryWarnings++;
+                  return;
+                }
+                recoveryWarnings += await repository.quarantineUntrackedMedia(
+                  p.basename(file.path),
                 );
               } on FileSystemException {
-                /* Preserve original if isolation fails. */
+                recoveryWarnings++;
               }
-              recoveryWarnings++;
             } finally {
               complete.complete();
               if (identical(_mediaMutation, complete.future)) {
@@ -782,91 +1001,124 @@ class Notebook extends ChangeNotifier {
 
   int recoveryWarnings = 0;
   Future<void>? _mediaCleanup;
+  bool _mediaCleanupRequested = false;
 
-  Future<void> _drainMediaDeletions() => _mediaCleanup ??= _cleanDeletedMedia()
-      .whenComplete(() => _mediaCleanup = null);
+  Future<void> _drainMediaDeletions() {
+    if (_closed) return Future.value();
+    _mediaCleanupRequested = true;
+    return _mediaCleanup ??= _cleanDeletedMedia();
+  }
 
   Future<void> _cleanDeletedMedia() async {
-    final blocked = <String>{};
-    while (!_closed) {
-      final pending = (await repository.pendingMediaDeletions())
-          .where((name) => !blocked.contains(name))
-          .toList();
-      if (pending.isEmpty) return;
-      for (final name in pending) {
-        if (_closed) return;
-        if (p.basename(name) != name ||
-            name == '.' ||
-            name == '..' ||
-            name.contains('\\') ||
-            p.isAbsolute(name)) {
-          blocked.add(name);
-          recoveryWarnings++;
-          continue;
-        }
-        try {
-          final path = p.join(home.path, 'audio', name);
-          final type = await FileSystemEntity.type(path, followLinks: false);
-          if (type == FileSystemEntityType.directory) {
-            throw const FileSystemException('Audio path is occupied');
-          }
-          if (type != FileSystemEntityType.notFound) await File(path).delete();
-          if (!_closed) await repository.completeMediaDeletion(name);
-        } on FileSystemException {
-          blocked.add(name);
-          recoveryWarnings++;
-        } on NotebookException {
-          // The record deletion already committed. Leave its durable intent
-          // for a later retry instead of reporting the user operation failed.
-          blocked.add(name);
-          recoveryWarnings++;
-        }
+    try {
+      while (!_closed && _mediaCleanupRequested) {
+        _mediaCleanupRequested = false;
+        String? after;
+        do {
+          final page = await repository.cleanupMediaPage(after);
+          recoveryWarnings += page.warnings;
+          after = page.after;
+        } while (!_closed && after != null);
+        // Deletions accepted during this pass can sort before the cursor.
       }
+    } on NotebookException {
+      if (!_closed) recoveryWarnings++;
+    } finally {
+      _mediaCleanup = null;
     }
   }
 
-  Future<bool> transcribe(String id, Transcriber engine) =>
-      _operation(() async {
-        final r = await get(id);
-        if (r == null || r.audio == null || !_transcribing.add(id)) {
-          return false;
-        }
+  Future<bool> transcribe(
+    String id,
+    Transcriber engine, {
+    int? expectedRevision,
+    bool Function()? canPublish,
+  }) => _operation(() async {
+    final r = await get(id);
+    if (r == null ||
+        r.audio == null ||
+        expectedRevision != null && r.revision != expectedRevision ||
+        canPublish?.call() == false ||
+        !_transcribing.add(id)) {
+      return false;
+    }
+    try {
+      if (!await repository.transcriptionState(
+        id,
+        'running',
+        expectedRevision: r.revision,
+      )) {
+        return false;
+      }
+      changed();
+      if (_closed) return false;
+      if (canPublish?.call() == false) {
+        await _settleUncommittedTranscription(r, 'pending');
+        return false;
+      }
+      final result = await _untilClosed(engine.transcribe(audioPath(r)));
+      final text = result?.trim() ?? '';
+      if (_closed) {
+        return false;
+      }
+      if (canPublish?.call() == false) {
+        await _settleUncommittedTranscription(r, 'pending');
+        return false;
+      }
+      if (text.isEmpty) {
+        throw const NotebookException('未识别到语音，音频已保留，可重试或编辑正文。');
+      }
+      if (text.length > 100000) {
+        throw const NotebookException('转写超过 100,000 字，未写入正文，音频已保留，可重试。');
+      }
+      final accepted = await repository.transcript(id, r.revision, text);
+      if (!accepted) {
+        await repository.transcriptionState(
+          id,
+          'stale',
+          expectedState: 'running',
+        );
+      }
+      changed();
+      return accepted;
+    } catch (_) {
+      if (!_closed) {
         try {
-          await repository.transcriptionState(id, 'running');
-          changed();
-          if (_closed) return false;
-          final result = await _untilClosed(engine.transcribe(audioPath(r)));
-          final text = result?.trim() ?? '';
-          if (_closed) {
-            return false;
-          }
-          if (text.isEmpty) {
-            throw const NotebookException('未识别到语音，音频已保留，可重试或编辑正文。');
-          }
-          if (text.length > 100000) {
-            throw const NotebookException('转写超过 100,000 字，未写入正文，音频已保留，可重试。');
-          }
-          final accepted = await repository.transcript(id, r.revision, text);
-          if (!accepted) {
-            await repository.transcriptionState(id, 'stale');
-          }
-          changed();
-          return accepted;
+          final superseded = canPublish?.call() == false;
+          await _settleUncommittedTranscription(
+            r,
+            superseded ? 'pending' : 'failed',
+          );
+          if (superseded) return false;
         } catch (_) {
-          if (!_closed) {
-            try {
-              await repository.transcriptionState(id, 'failed');
-              changed();
-            } catch (_) {
-              // Reporting failure is best effort; the original operation error
-              // and the retry guard must survive an unavailable status store.
-            }
-          }
-          rethrow;
-        } finally {
-          _transcribing.remove(id);
+          // Reporting failure is best effort; the original operation error
+          // and the retry guard must survive an unavailable status store.
         }
-      });
+      }
+      rethrow;
+    } finally {
+      _transcribing.remove(id);
+    }
+  });
+
+  Future<void> _settleUncommittedTranscription(
+    Record source,
+    String state,
+  ) async {
+    if (!await repository.transcriptionState(
+      source.id,
+      state,
+      expectedRevision: source.revision,
+      expectedState: 'running',
+    )) {
+      await repository.transcriptionState(
+        source.id,
+        'stale',
+        expectedState: 'running',
+      );
+    }
+    changed();
+  }
 
   Future<String> transcribeQuery(CaptureDraft draft, Transcriber engine) =>
       _operation(() async {
@@ -880,7 +1132,7 @@ class Notebook extends ChangeNotifier {
           if (result == null) throw const NotebookException('查询已结束。');
           return result;
         } finally {
-          await captures.discard(draft);
+          await captures.discardQuery(draft);
         }
       });
 
@@ -913,17 +1165,26 @@ class Notebook extends ChangeNotifier {
     SearchCancellation? cancellation,
     int limit = 40,
   }) => _traceSearch(
-    () async =>
-        await _untilClosed(
+    () async {
+      final workerCancellation = SearchCancellation();
+      final detach = cancellation?.listen(workerCancellation.cancel);
+      try {
+        final page = await _untilClosed(
           _search.searchPage(
             query,
             after: after,
             embedder: embedder,
-            cancellation: cancellation,
+            cancellation: workerCancellation,
             limit: limit,
           ),
-        ) ??
-        SearchPage([]),
+        );
+        if (page != null) return page;
+        workerCancellation.cancel();
+        return SearchPage([]);
+      } finally {
+        detach?.call();
+      }
+    },
     cancellation: cancellation,
   );
 
@@ -940,18 +1201,26 @@ class Notebook extends ChangeNotifier {
         SearchResults([]),
   );
 
-  Future<bool> index(String id, Embedder embedder) => _operation(() async {
+  Future<bool> index(
+    String id,
+    Embedder embedder, {
+    int? expectedRevision,
+    String? expectedModelVersion,
+    bool Function()? canPublish,
+  }) => _operation(() async {
     final modelVersion = await repository.indexModelVersion;
     final r = await get(id);
-    if (_closed || r == null || r.body.isEmpty) {
+    if (_closed ||
+        r == null ||
+        r.body.isEmpty ||
+        expectedRevision != null && r.revision != expectedRevision ||
+        expectedModelVersion != null && modelVersion != expectedModelVersion ||
+        canPublish?.call() == false) {
       return false;
     }
     final result = await _untilClosed(embedder.embed(r.body, query: false));
-    if (result == null) return false;
+    if (result == null || _closed || canPublish?.call() == false) return false;
     final vector = unitVector(result);
-    if (_closed) {
-      return false;
-    }
     final ok = await repository.embedding(
       id,
       r.revision,
@@ -963,13 +1232,18 @@ class Notebook extends ChangeNotifier {
   });
 
   final Set<String> _organizing = {};
+  // Weak keys keep this notebook's issued/spent markers without retaining the
+  // consent snapshots after their callers are done with them.
+  final _organizationConsents = Expando<bool>();
   Future<OrganizationConsent> prepareOrganization(String id) =>
       _operation(() async {
         final r = await get(id);
         if (r == null || r.body.trim().isEmpty || r.body.length > 8000) {
           throw const NotebookException('请选择 1–8,000 字的单条正文。');
         }
-        return OrganizationConsent(r.id, r.revision, r.body);
+        final consent = OrganizationConsent(r.id, r.revision, r.body);
+        _organizationConsents[consent] = false;
+        return consent;
       });
 
   Future<bool> organize(OrganizationConsent consent, Organizer organizer) =>
@@ -984,9 +1258,13 @@ class Notebook extends ChangeNotifier {
           throw const NotebookException('正文已改变，请重新核对发送内容。');
         }
         if (_closed) return false;
+        if (_organizationConsents[consent] != false) {
+          throw const NotebookException('请重新核对正文并确认发送。');
+        }
         if (!_organizing.add(r.id)) {
           throw const NotebookException('正在整理，请勿重复发送。');
         }
+        _organizationConsents[consent] = true;
         try {
           final result = await _untilClosed(organizer.organize(consent.text));
           if (_closed || result == null) {

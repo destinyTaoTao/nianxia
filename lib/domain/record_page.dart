@@ -28,6 +28,10 @@ class RecordPage {
   final bool reset;
 }
 
+/// Replacement projections for an existing timeline window. A null response
+/// from storage means membership or ordering may have changed.
+typedef TimelineUpdate = ({int generation, List<RecordListEntry> entries});
+
 class RecordDetail {
   const RecordDetail(this.record, this.children, this.childCount);
   final Record record;

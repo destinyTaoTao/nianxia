@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/capture_session_controller.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/ui/app.dart';
@@ -14,9 +13,20 @@ import '../test/support/search_runtime.dart';
 import '../test/support/storage_probe.dart';
 import '../test/support/ui_native_capture.dart';
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
+
+class _ExplicitSearchRuntime extends SearchRuntime {
+  _ExplicitSearchRuntime() : super(holdQueries: false);
+
+  @override
+  Future<List<double>> embed(String text, {required bool query}) async {
+    if (text == '前后两次如何调度' && !holdQueries && !unavailable) return [-1, 0];
+    return super.embed(text, query: query);
+  }
+}
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('explicit search, dates and recovery in isolated source', (
     tester,
   ) async {
@@ -34,6 +44,7 @@ void main() {
     );
     final shots = await Directory(p.join(root.path, 'screenshots'))
         .create(recursive: true);
+    final screenshots = ValidationScreenshots(binding, shots);
     var now = DateTime(2026, 11, 18, 10);
     final book = await Notebook.open(
       Directory(p.join(root.path, 'source')),
@@ -41,7 +52,7 @@ void main() {
     );
     // Only inference timing is controlled. Source, lookup, date filtering and
     // SQLite errors use the real notebook; this is not model quality testing.
-    final runtime = SearchRuntime(holdQueries: false);
+    final runtime = _ExplicitSearchRuntime();
     final capture = CaptureSessionController(
       UiCaptureEndpoint(book),
       book,
@@ -51,9 +62,30 @@ void main() {
     try {
       await book.saveText('缓存一致性\n先检查失效时机，再决定是否增加缓存。');
       now = DateTime(2026, 11, 19, 9, 40);
-      await book.saveText('离线存储方案\n保留原始内容，索引可重新构建。');
+      final related = await book.saveText('离线存储方案\n保留原始内容，索引可重新构建。');
+      expect(
+        await book.repository.embedding(related.id, related.revision, [
+          0.55,
+          0.835,
+        ]),
+        isTrue,
+      );
       now = DateTime(2026, 11, 19, 10, 20);
       await book.saveText('缓存查询优化\n先测量慢查询，再评估索引效果。');
+      final earlier = await book.saveText('初版采用定时入队');
+      expect(
+        await book.repository.embedding(earlier.id, earlier.revision, [
+          -0.55,
+          0.835,
+        ]),
+        isTrue,
+      );
+      final later = await book.saveText('新版保留两个并行槽位');
+      expect(
+        await book.repository.embedding(later.id, later.revision, [-1, 0]),
+        isTrue,
+      );
+      await book.repository.waitForSearchIndex();
       final input = find.byKey(const Key('search-input'));
       Future<void> waitFor(bool Function() condition) async {
         final deadline = DateTime.now().add(const Duration(seconds: 15));
@@ -79,15 +111,15 @@ void main() {
         } else {
           await tester.pumpAndSettle();
         }
-        final bytes = await binding.takeScreenshot(name);
-        await File(p.join(shots.path, '$name.png'))
-            .writeAsBytes(bytes, flush: true);
+        await screenshots.capture(name);
       }
 
       for (final mode in [ThemeMode.dark, ThemeMode.light]) {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(
-          NianxiaApp(book: book, captureSession: capture, initialTheme: mode),
+          screenshots.wrap(
+            NianxiaApp(book: book, captureSession: capture, initialTheme: mode),
+          ),
         );
         await waitFor(
           () => find.byKey(const Key('home-search')).evaluate().isNotEmpty,
@@ -96,7 +128,7 @@ void main() {
         await tester.tap(find.byKey(const Key('home-search')));
         await tester.pumpAndSettle();
         if (mode == ThemeMode.dark && Platform.isAndroid) {
-          await binding.convertFlutterSurfaceToImage();
+          await screenshots.prepare();
           await tester.pump();
         }
         final suffix = mode.name;
@@ -197,39 +229,77 @@ void main() {
           () => find.textContaining('找到 2 条记录').evaluate().isNotEmpty,
         );
         await shot('retry-$suffix');
-        await tester.enterText(input, '月球旅行');
+        await tester.enterText(input, '离线重建');
         await tester.testTextInput.receiveAction(TextInputAction.search);
         await waitFor(() => find.text('没有找到相关记录').evaluate().isNotEmpty);
         await shot('empty-$suffix');
+        final broaden = find.widgetWithText(OutlinedButton, '查找相近手记');
+        await tester.ensureVisible(broaden);
+        await tester.tap(broaden);
+        await waitFor(() => find.text('相近手记，供参考').evaluate().isNotEmpty);
+        expect(find.text('离线存储方案'), findsOneWidget);
+        expect(
+          tester
+              .widget<ChoiceChip>(find.byKey(const Key('search-date-week')))
+              .selected,
+          isTrue,
+        );
+        await shot('related-$suffix');
+        await tester.ensureVisible(find.byKey(const Key('search-submit')));
+        await tester.tap(find.byKey(const Key('search-submit')));
+        await waitFor(() => find.text('没有找到相关记录').evaluate().isNotEmpty);
+        expect(find.text('相近手记，供参考'), findsNothing);
         await tester.tap(find.text('清除日期条件'));
         await waitFor(
           () => tester
               .widget<ChoiceChip>(find.byKey(const Key('search-date-all')))
               .selected,
         );
+        await tester.ensureVisible(find.text('今天'));
+        await tester.tap(find.text('今天'));
+        await tester.enterText(input, '前后两次如何调度');
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await waitFor(() => find.text('新版保留两个并行槽位').evaluate().isNotEmpty);
+        expect(find.byType(SearchSummaryRow), findsOneWidget);
+        await shot('partial-$suffix');
+        final broadenPartial = find.widgetWithText(TextButton, '查找相近手记');
+        await tester.ensureVisible(broadenPartial);
+        await tester.tap(broadenPartial);
+        await waitFor(() => find.text('初版采用定时入队').evaluate().isNotEmpty);
+        expect(find.text('新版保留两个并行槽位'), findsOneWidget);
+        expect(find.text('相近手记，供参考'), findsOneWidget);
+        expect(
+          tester
+              .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '今天'))
+              .selected,
+          isTrue,
+        );
+        await shot('broadened-partial-$suffix');
         await tester.tap(find.byTooltip('清空查找内容'));
         await tester.pumpAndSettle();
         expect(find.byType(SearchSummaryRow), findsNothing);
         expect(find.text('找回之前的想法'), findsOneWidget);
-        expect((await book.records).length, 3);
+        expect((await book.records).length, 5);
         expect(tester.takeException(), isNull);
       }
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
-          'sourceRows': 3,
+          'sourceRows': 5,
           'themes': 2,
-          'screenshots': 20,
+          ...screenshots.metrics,
           'explicitSubmission': 1,
           'dateShortcuts': 1,
           'oldResultsDuringLoading': 1,
           'failureAndRetry': 1,
           'detailReturn': 1,
           'queryCreatedNoRecords': 1,
+          'relatedSearchOptIn': 1,
+          'relatedSearchFromResults': 1,
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       if (renamed) {

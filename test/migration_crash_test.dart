@@ -2,28 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:nianxia/data/record_repository.dart';
 
-String _dartExecutable() {
-  var directory = File(Platform.resolvedExecutable).parent;
-  while (directory.parent.path != directory.path) {
-    final candidate = File(
-      p.join(
-        directory.path,
-        'bin',
-        'cache',
-        'dart-sdk',
-        'bin',
-        Platform.isWindows ? 'dart.exe' : 'dart',
-      ),
-    );
-    if (candidate.existsSync()) return candidate.path;
-    directory = directory.parent;
-  }
-  throw StateError('Cannot find the Flutter Dart SDK for the host crash test');
-}
+import 'support/host_dart_executable.dart';
 
 void main() {
   test('迁移关键阶段被操作系统强制终止，DELETE与WAL日志均可重启升级且原件不变', () async {
@@ -50,7 +32,7 @@ void main() {
           seed.close();
           final audio = await File('${home.path}/original.wav')
               .writeAsBytes([0, 1, 255, 42], flush: true);
-          final child = await Process.start(_dartExecutable(), [
+          final child = await Process.start(hostDartExecutable(), [
             '--packages=${File('.dart_tool/package_config.json').absolute.path}',
             File('test/support/migration_crash_child.dart').absolute.path,
             home.path,

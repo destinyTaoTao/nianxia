@@ -3,16 +3,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/ui/app.dart';
 import 'package:path/path.dart' as p;
 
 import '../test/support/storage_probe.dart';
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('text append identity, bounded navigation and parent loss', (
     tester,
   ) async {
@@ -29,12 +29,12 @@ void main() {
       p.join(identity['cacheRoot'] as String, 'text-append', runId),
     ).create(recursive: true);
     final shots = await Directory(p.join(root.path, 'screenshots')).create();
+    final screenshots = ValidationScreenshots(binding, shots);
     var minute = 0;
     final book = await Notebook.open(
       Directory(p.join(root.path, 'source')),
       clock: () => DateTime.utc(2026, 11, 19, 9, minute++),
     );
-    var count = 0;
     final input = find.byKey(const Key('body-editor'));
     Future<void> waitFor(bool Function() ready) async {
       final deadline = DateTime.now().add(const Duration(seconds: 20));
@@ -65,10 +65,7 @@ void main() {
     Future<void> shot(String name) async {
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pumpAndSettle();
-      final bytes = await binding.takeScreenshot(name);
-      await File(p.join(shots.path, '$name.png'))
-          .writeAsBytes(bytes, flush: true);
-      count++;
+      await screenshots.capture(name);
     }
 
     Future<void> openAppend() async {
@@ -95,12 +92,14 @@ void main() {
           await book.saveText('之前补充$i', parentId: parent.id);
         }
         await book.saveThemeMode(mode.name);
-        await tester.pumpWidget(NianxiaApp(key: ValueKey(mode), book: book));
+        await tester.pumpWidget(
+          screenshots.wrap(NianxiaApp(key: ValueKey(mode), book: book)),
+        );
         await waitFor(() => find.text(title).evaluate().isNotEmpty);
         tester.testTextInput.register();
         await tap(find.text(title));
         if (mode == ThemeMode.dark && Platform.isAndroid) {
-          await binding.convertFlutterSurfaceToImage();
+          await screenshots.prepare();
           await tester.pump();
         }
         await shot('detail-before-${mode.name}');
@@ -196,11 +195,11 @@ void main() {
         await shot('standalone-saved-${mode.name}');
         expect(tester.takeException(), isNull);
       }
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
           'themes': 2,
-          'screenshots': count,
+          ...screenshots.metrics,
           'initialAppendsPerTheme': 95,
           'savedIdentityLocated': 1,
           'boundedWindowMaximum': 40,
@@ -211,7 +210,7 @@ void main() {
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       tester.testTextInput.unregister();

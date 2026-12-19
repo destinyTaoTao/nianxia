@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -5,10 +6,258 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/data/record_repository.dart';
 import 'package:nianxia/data/record_search_store.dart';
 import 'package:nianxia/data/search_index.dart';
+import 'package:nianxia/data/search_paging_store.dart';
 import 'package:nianxia/domain/record.dart';
+import 'package:nianxia/domain/search_page.dart';
 import 'package:nianxia/domain/semantic_vector.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 void main() {
+  test('日期查找只读取范围内尚未建图的向量', () async {
+    final home = await Directory.systemTemp.createTemp('nianxia-date-pending-');
+    final source = RecordRepository(home);
+    final index = SearchIndex(source, home);
+    final day = DateTime.utc(2026, 11, 28);
+    try {
+      for (final (id, date) in [
+        ('inside', day),
+        ('outside', day.add(const Duration(days: 1))),
+      ]) {
+        source.insert(
+          Record(
+            id: id,
+            body: '记得买豆子',
+            createdAt: date,
+            timezone: 'UTC',
+            offsetMinutes: 0,
+          ),
+        );
+      }
+      await index.waitForIndexing();
+      expect(source.embedding('inside', 1, [1, 0]), isTrue);
+      expect(source.embedding('outside', 1, [1, 0]), isTrue);
+      final found = await index.search(
+        '买杯热饮',
+        day,
+        day,
+        [1, 0],
+        source.indexModelVersion,
+        null,
+        true,
+      );
+      expect(found.single.record.id, 'inside');
+      expect(found.pendingSemanticRecords, 1);
+      expect(index.sourceRecordsRead, 1);
+    } finally {
+      await index.close();
+      source.close();
+      await home.delete(recursive: true);
+    }
+  });
+
+  test('日期范围超过 1024 条时仍找回范围内的语义结果', () async {
+    final home = await Directory.systemTemp.createTemp('nianxia-date-recall-');
+    final source = RecordRepository(home);
+    final index = SearchIndex(source, home);
+    final pages = SearchPagingStore(source, index, home);
+    final day = DateTime.utc(2026, 11, 28);
+    void insert(
+      String id,
+      DateTime created,
+      String body,
+      List<double> vector, {
+      int offsetMinutes = 0,
+    }) {
+      source.insert(
+        Record(
+          id: id,
+          body: body,
+          createdAt: created,
+          timezone: offsetMinutes == 0 ? 'UTC' : 'Asia/Shanghai',
+          offsetMinutes: offsetMinutes,
+        ),
+      );
+      expect(source.embedding(id, 1, vector), isTrue);
+    }
+
+    try {
+      source.transaction(() {
+        for (var i = 0; i < 1025; i++) {
+          insert('inside-$i', day, '其他内容', [0, 1]);
+          insert('outside-$i', day.add(const Duration(days: 1)), '范围外近邻', [
+            1,
+            0,
+          ]);
+        }
+        insert('literal', day, '咖啡安排', [0, 1]);
+        insert('tea', day.subtract(const Duration(hours: 3)), '买杯热饮', [
+          .8,
+          .6,
+        ], offsetMinutes: 480);
+        insert('beans', day, '记得买豆子', [.65, .76]);
+      });
+      final query = SearchQuery(text: '咖啡', from: day, to: day);
+      final fallbackStatements = <String>[];
+      source.db.trace = SqliteTraceCallback(
+        (event) {
+          if (event is SqliteTraceStatement &&
+              event.sql?.contains('ORDER BY r.id LIMIT 64') == true) {
+            fallbackStatements.add(event.sql!);
+          }
+          return 0;
+        },
+        row: false,
+        profile: false,
+      );
+      final cold = await pages.page(
+        query,
+        requestId: 'cold-range',
+        vector: [1, 0],
+        semanticRequested: true,
+      );
+      expect(cold.entries.map((hit) => hit.id), ['literal', 'tea', 'beans']);
+      expect(cold.fallbackReason, isNotNull);
+      expect(fallbackStatements, isNotEmpty);
+      expect(fallbackStatements, everyElement(contains('NULL AS transcript')));
+      source.db.trace = null;
+      await index.waitForIndexing();
+
+      final first = await pages.page(
+        query,
+        requestId: 'range',
+        vector: [1, 0],
+        semanticRequested: true,
+        limit: 1,
+      );
+      expect(first.knownTotal, 3);
+      expect(first.entries.single.id, 'literal');
+      expect(first.entries.single.kind, MatchKind.keyword);
+      expect(first.semanticApproximate, isFalse);
+      expect(first.fallbackReason, isNull);
+      final second = await pages.page(
+        query,
+        requestId: 'range',
+        after: first.next,
+      );
+      expect(second.entries.map((hit) => hit.id), ['tea', 'beans']);
+      expect(second.entries.map((hit) => hit.kind), [
+        MatchKind.semantic,
+        MatchKind.semantic,
+      ]);
+      expect(second.next, isNull);
+
+      final upperOnly = await pages.page(
+        SearchQuery(text: '咖啡', to: day),
+        requestId: 'upper-only',
+        vector: [1, 0],
+      );
+      expect(upperOnly.entries.map((hit) => hit.id), [
+        'literal',
+        'tea',
+        'beans',
+      ]);
+      final lowerOnly = await pages.page(
+        SearchQuery(text: '咖啡', from: day.add(const Duration(days: 1))),
+        requestId: 'lower-only',
+        vector: [1, 0],
+      );
+      expect(lowerOnly.knownTotal, 1024);
+      expect(lowerOnly.semanticApproximate, isFalse);
+      expect(lowerOnly.entries.take(3).map((hit) => hit.id), [
+        'outside-0',
+        'outside-1',
+        'outside-10',
+      ]);
+
+      var scheduled = false;
+      source.db.trace = SqliteTraceCallback(
+        (event) {
+          if (!scheduled &&
+              event is SqliteTraceStatement &&
+              event.sql?.contains('AS vector_payload') == true) {
+            scheduled = true;
+            scheduleMicrotask(() => pages.cancel('cancelled-date-range'));
+          }
+          return 0;
+        },
+        row: false,
+        profile: false,
+      );
+      await expectLater(
+        pages.page(
+          SearchQuery(text: '不同表达', from: day, to: day),
+          requestId: 'cancelled-date-range',
+          vector: [0, 1],
+        ),
+        throwsA(isA<NotebookException>()),
+      );
+      expect(scheduled, isTrue);
+      expect(index.sourceRecordsRead, inInclusiveRange(1, 64));
+
+      var updated = false;
+      source.db.trace = SqliteTraceCallback(
+        (event) {
+          if (!updated &&
+              event is SqliteTraceStatement &&
+              event.sql?.contains('AS vector_payload') == true) {
+            updated = true;
+            scheduleMicrotask(() => source.embedding('beans', 1, [0, 1]));
+          }
+          return 0;
+        },
+        row: false,
+        profile: false,
+      );
+      final afterUpdate = await pages.page(
+        SearchQuery(text: '不同表达', from: day, to: day),
+        requestId: 'vector-changed',
+        vector: [1, 0],
+        semanticRequested: true,
+      );
+      expect(updated, isTrue);
+      expect(afterUpdate.fallbackReason, isNotNull);
+      expect(afterUpdate.knownTotal, 1);
+      expect(afterUpdate.entries.single.id, 'tea');
+
+      source.db.trace = null;
+      final beforeSwitch = await pages.page(
+        query,
+        requestId: 'model-switch',
+        vector: [1, 0],
+        limit: 1,
+      );
+      expect(beforeSwitch.next, isNotNull);
+      final oldModel = source.indexModelVersion;
+      source.ensureIndexVersion('different-model');
+      source.ensureIndexVersion(oldModel);
+      final stalePage = await pages.page(
+        query,
+        requestId: 'model-switch',
+        after: beforeSwitch.next,
+      );
+      expect(stalePage.reset, isTrue);
+      expect(stalePage.entries, isEmpty);
+      final afterSwitch = await pages.page(
+        query,
+        requestId: 'fresh-after-switch',
+        vector: [1, 0],
+        semanticRequested: true,
+      );
+      expect(afterSwitch.entries.single.id, 'literal');
+      await index.waitForIndexing();
+      expect(
+        source.db.select('SELECT 1 FROM record_embeddings LIMIT 1'),
+        isEmpty,
+      );
+    } finally {
+      source.db.trace = null;
+      pages.close();
+      await index.close();
+      source.close();
+      await home.delete(recursive: true);
+    }
+  });
+
   test('10k persistent vectors: recall, selective postings, warm reopen', () async {
     const size = 10000, dimensions = 64;
     final home = await Directory.systemTemp.createTemp('nianxia-search-scale-');

@@ -2,12 +2,20 @@ enum JobKind { transcription, embedding }
 
 enum JobState { pending, running, succeeded, failed, cancelled, stale }
 
+enum JobQueueAvailability { ready, busy, spaceBlocked, unavailable }
+
+typedef JobQueueSchedule = ({
+  JobQueueAvailability availability,
+  DateTime? nextAttempt,
+});
+
 enum JobOutcome {
   succeeded,
   failedTransient,
   failedPermanent,
   stale,
   cancelled,
+  deferred,
 }
 
 /// Rebuildable execution metadata. User content is held only by the source.

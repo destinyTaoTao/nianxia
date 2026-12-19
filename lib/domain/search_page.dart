@@ -3,32 +3,53 @@ import 'dart:convert';
 
 import 'record.dart';
 
+/// Compares the supplied calendar components without constructing a local
+/// midnight, which may be adjusted across a timezone transition.
+int searchDayKey(DateTime date) =>
+    date.year * 10000 + date.month * 100 + date.day;
+
+enum SearchMatchMode {
+  standard(0.60),
+  related(0.50);
+
+  const SearchMatchMode(this.minimumCosine);
+  final double minimumCosine;
+}
+
 class SearchQuery {
-  SearchQuery({required this.text, this.from, this.to}) {
+  SearchQuery({
+    required this.text,
+    this.from,
+    this.to,
+    this.matchMode = SearchMatchMode.standard,
+  }) {
     if (text.length > 10000 ||
-        from != null &&
-            to != null &&
-            DateTime(
-              from!.year,
-              from!.month,
-              from!.day,
-            ).isAfter(DateTime(to!.year, to!.month, to!.day))) {
+        from != null && to != null && searchDayKey(from!) > searchDayKey(to!)) {
       throw const NotebookException('查找内容或日期范围无效。');
     }
   }
   final String text;
   final DateTime? from, to;
+  final SearchMatchMode matchMode;
   String get identity => jsonEncode([
     text,
     from == null ? null : [from!.year, from!.month, from!.day],
     to == null ? null : [to!.year, to!.month, to!.day],
+    if (matchMode != SearchMatchMode.standard) matchMode.name,
   ]);
 }
 
 class SearchCancellation {
+  static const error = NotebookException('查找已取消。');
+
   bool _requested = false;
   bool get requested => _requested;
   final Set<void Function()> _listeners = {};
+
+  void throwIfRequested() {
+    if (_requested) throw error;
+  }
+
   void cancel() {
     if (_requested) return;
     _requested = true;
@@ -116,15 +137,23 @@ class SearchPage {
     List<SearchHitSummary> entries, {
     this.next,
     this.reset = false,
+    this.semanticUsed = false,
     this.semanticApproximate = false,
     this.fallbackReason,
     this.knownTotal,
+    this.canConfirmEmpty = false,
   }) : entries = UnmodifiableListView(List.of(entries));
   final List<SearchHitSummary> entries;
   final SearchCursor? next;
   final bool reset, semanticApproximate;
+
+  /// At least one usable vector in the query's scope contributed to scoring.
+  final bool semanticUsed;
   final String? fallbackReason;
   final int? knownTotal;
+
+  /// Internal handoff to the query encoder. The candidate stays in storage.
+  final bool canConfirmEmpty;
   Map<String, Object?> toMap() => {
     'entries': entries.map((e) => e.toMap()).toList(),
     'next': next?.toMap(),

@@ -10,6 +10,7 @@ import 'package:nianxia/domain/capture_session.dart';
 import 'recording_search_test.dart' show writeWave;
 import 'native_capture_handoff_test.dart'
     show clip, wave, id, HandoffEndpoint, HandoffRuntime;
+import 'support/storage_probe.dart';
 
 class _DiscardEndpoint extends HandoffEndpoint {
   _DiscardEndpoint(super.book, super.value);
@@ -176,6 +177,72 @@ void main() {
     expect(await book.get(id), isNull);
     expect(await book.nativeCaptureDiscarded(id), isTrue);
   });
+  test('原生交接保留同标识的未知版本日志', () async {
+    final file = await wave(home);
+    final audio = await file.readAsBytes();
+    final marker = book.captures.marker(id);
+    final json = jsonEncode({'id': id, 'nativeCaptureVersion': 99});
+    await marker.writeAsString(json);
+    await expectLater(
+      book.acceptNativeCapture(clip()),
+      throwsA(isA<NotebookException>()),
+    );
+    expect(await marker.readAsString(), json);
+    expect(await file.readAsBytes(), audio);
+    expect(await book.get(id), isNull);
+  });
+
+  test('原生交接保留链接日志及链接目标的原始字节', () async {
+    final file = await wave(home);
+    final other = File('${home.path}/synthetic-original.json');
+    await other.writeAsString('synthetic original');
+    final marker = Link(book.captures.marker(id).path);
+    await marker.create(other.path);
+    await expectLater(
+      book.acceptNativeCapture(clip()),
+      throwsA(isA<NotebookException>()),
+    );
+    expect(await other.readAsString(), 'synthetic original');
+    expect(await marker.exists(), isTrue);
+    expect(await file.exists(), isTrue);
+    expect(await book.get(id), isNull);
+  }, skip: Platform.isWindows);
+
+  for (final withJournal in [false, true]) {
+    test('原生丢弃保留其他记录引用的音频，存在日志=$withJournal', () async {
+      if (withJournal) await book.captures.persistNative(clip());
+      final audio = await wave(home, location: 'audio');
+      final original = await audio.readAsBytes();
+      final owner = await book.saveText('保留共享原音');
+      StorageProbe(book).execute(
+        'UPDATE records SET audio=?,duration_ms=1000 WHERE id=?',
+        ['$id.wav', owner.id],
+      );
+      if (withJournal) {
+        await book.discardRecoveryEntry('d:$id');
+        expect(await audio.readAsBytes(), original);
+      } else {
+        await book.requestNativeDiscard(id);
+      }
+      await book.completeNativeDiscard(id);
+      expect(await audio.readAsBytes(), original);
+      expect(await book.nativeCaptureDiscarded(id), isFalse);
+    });
+  }
+
+  test('启动维护不经过已链接的隔离目录移动资料', () async {
+    final outside = await Directory.systemTemp.createTemp(
+      'nx-linked-quarantine-',
+    );
+    addTearDown(() => outside.delete(recursive: true));
+    final original = File('${home.path}/audio/orphan.wav');
+    await writeWave(original.path);
+    await Link('${home.path}/quarantine').create(outside.path);
+    await book.runMaintenance();
+    expect(await original.exists(), isTrue);
+    expect(await outside.list().isEmpty, isTrue);
+    expect(book.recoveryWarnings, greaterThan(0));
+  }, skip: Platform.isWindows);
   test(
     'active capture cannot be deleted through recovery management',
     () async {

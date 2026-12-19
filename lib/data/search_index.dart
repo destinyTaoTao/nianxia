@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/record.dart';
+import '../domain/search_page.dart';
 import '../domain/semantic_vector.dart';
 import 'derived_store.dart';
 import 'compact_graph_store.dart';
@@ -19,6 +20,9 @@ import 'record_search_store.dart';
 /// Disposable, worker-owned access paths. Source commits never depend on this
 /// database. Update hooks only enqueue row IDs: SQLite forbids reentry there.
 class SearchIndex {
+  static final _han = RegExp(r'[\u4e00-\u9fff]');
+  static const _formatVersion = 4;
+
   SearchIndex(this.source, this.home, {this.searchEf = 200}) {
     if (searchEf < 128) throw ArgumentError.value(searchEf, 'searchEf');
     _updates = source.db.updatesSync.listen((event) {
@@ -57,7 +61,7 @@ class SearchIndex {
       _countTerm,
       _deleteTerm;
   Database? _db;
-  int _generation = 0, _externalVersion = -1;
+  int _generation = 0, _externalVersion = -1, _modelGeneration = -1;
   String? _model;
   Future<void>? _preparing;
   Future<void>? _background, _closeFuture;
@@ -73,11 +77,12 @@ class SearchIndex {
   // Counts contain no record content. Tests/benchmarks observe actual work.
   int keywordCandidates = 0, sourceRecordsRead = 0, reconciledRecords = 0;
   int distanceEvaluations = 0;
-  Object _sourceVersion() => (
-    source.contentGeneration,
-    source.indexModelVersion,
-    source.db.select('PRAGMA data_version').single.values.first,
-  );
+  // This includes same-model embedding writes and is only used by confirmation.
+  int get sourceUpdateGeneration => _generation;
+  Object _sourceVersion() => source.searchSourceVersion;
+  bool get _modelCurrent =>
+      _modelGeneration == source.searchModelGeneration &&
+      _model == source.indexModelVersion;
 
   Future<void> close() => _closeFuture ??= _finishClose();
   Future<void> _finishClose() async {
@@ -125,7 +130,9 @@ class SearchIndex {
       var closed = false;
       try {
         final version = db.userVersion;
-        if (version > 3) throw const FormatException('Future search index');
+        if (version < 0 || version > _formatVersion) {
+          throw const FormatException('Unsupported search index version');
+        }
         const tables = {
           'docs',
           'postings',
@@ -140,7 +147,7 @@ class SearchIndex {
             .map((r) => r['name'] as String)
             .toSet();
         final appId = db.select('PRAGMA application_id').single.values.first;
-        final expected = {...tables, if (version == 3) 'vector_blocks'};
+        final expected = {...tables, if (version >= 3) 'vector_blocks'};
         if (version == 0 && (actual.isNotEmpty || appId != 0) ||
             version > 0 &&
                 (actual.length != expected.length ||
@@ -204,8 +211,9 @@ class SearchIndex {
           CREATE TABLE IF NOT EXISTS pending_vectors (
             id TEXT PRIMARY KEY) WITHOUT ROWID;
           CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY,value TEXT);
+          ${version == 3 ? "DELETE FROM metadata WHERE key='keyword_fold';" : ''}
           PRAGMA application_id=1314411337;
-          PRAGMA user_version=3;
+          PRAGMA user_version=$_formatVersion;
           COMMIT;
         ''');
         return db;
@@ -270,12 +278,22 @@ class SearchIndex {
   }
 
   static Set<String> _grams(String text) {
-    final runes = text.runes.toList();
+    // Slice at code point boundaries without rebuilding each term from runes.
+    final offsets = <int>[];
+    final runes = RuneIterator(text);
+    while (runes.moveNext()) {
+      offsets.add(runes.rawIndex);
+    }
+    offsets.add(text.length);
+    // A length prefix distinguishes grams even when text contains NUL.
+    const prefixes = ['1:', '2:', '3:'];
     final terms = <String>{};
-    for (var at = 0; at < runes.length; at++) {
-      for (var n = 1; n <= 3 && at + n <= runes.length; n++) {
-        // A length prefix distinguishes grams even when text contains NUL.
-        terms.add('$n:${String.fromCharCodes(runes.sublist(at, at + n))}');
+    for (var at = 0; at < offsets.length - 1; at++) {
+      final start = offsets[at];
+      for (var n = 1; n <= 3 && at + n < offsets.length; n++) {
+        terms.add(
+          '${prefixes[n - 1]}${text.substring(start, offsets[at + n])}',
+        );
       }
     }
     return terms;
@@ -330,11 +348,8 @@ class SearchIndex {
     ifAbsent: () => change,
   );
 
-  void _removeTerms(String id) {
+  void _removeTerms(Object? key) {
     final db = _db!;
-    final rows = db.select('SELECT source_rowid FROM docs WHERE id=?', [id]);
-    if (rows.isEmpty) return;
-    final key = rows.single['source_rowid'];
     for (final row in db.select('SELECT term FROM postings WHERE doc=?', [
       key,
     ])) {
@@ -349,40 +364,69 @@ class SearchIndex {
   }
 
   void _remove(String id) {
-    final rows = _db!.select('SELECT * FROM docs WHERE id=?', [id]);
-    if (rows.isEmpty) return;
-    _removeVector(rows.single);
-    _removeTerms(id);
+    final rows = _db!.select(
+      'SELECT id,source_rowid,vector_key,dimension FROM docs WHERE id=?',
+      [id],
+    );
+    if (rows.isNotEmpty) _removeCached(rows.single);
+  }
+
+  void _removeCached(Row old) {
+    final id = old['id'] as String;
+    _removeVector(old);
+    _removeTerms(old['source_rowid']);
     _db!.execute('DELETE FROM pending_vectors WHERE id=?', [id]);
     _db!.execute('DELETE FROM docs WHERE id=?', [id]);
   }
 
-  void _sync(String id) {
-    reconciledRecords++;
-    final rows = source.db.select(
-      '''SELECT r.rowid AS source_rowid,r.id,
+  static const _sourceForSync = '''SELECT r.rowid AS source_rowid,r.id,
       r.revision,r.body,r.created_at,r.offset_minutes,
       e.rowid AS embedding_rowid,e.source_revision,e.format_version,
       e.model_version,e.dimension,length(e.payload) AS payload_bytes,
       typeof(e.payload) AS payload_type,
       CASE WHEN length(e.payload)<=16384 THEN e.payload END AS payload
-      FROM records r LEFT JOIN record_embeddings e ON e.record_id=r.id
-      WHERE r.id=?''',
-      [id],
-    );
+      FROM records r LEFT JOIN record_embeddings e ON e.record_id=r.id''';
+
+  void _sync(String id) {
+    final rows = source.db.select('$_sourceForSync WHERE r.id=?', [id]);
     if (rows.isEmpty) {
+      reconciledRecords++;
       _remove(id);
       return;
     }
-    final row = rows.single;
-    // SQLite may reuse rowids after deletes, including between process starts.
-    // Remove the former owner explicitly so its postings/graph are cleaned.
-    for (final previous in _db!.select(
-      'SELECT id FROM docs WHERE source_rowid=? AND id<>?',
-      [row['source_rowid'], id],
-    )) {
-      _remove(previous['id'] as String);
+    _syncRows(rows);
+  }
+
+  void _syncRows(ResultSet rows, {bool refreshKeywords = false}) {
+    final owners = {
+      for (final row in rows) row['source_rowid'] as int: row['id'] as String,
+    };
+    final parameters = List.filled(rows.length, '?').join(',');
+    final cached = _db!.select(
+      '''SELECT id,source_rowid,signature,body,vector_key,dimension FROM docs
+      WHERE id IN ($parameters) OR source_rowid IN ($parameters)''',
+      [...owners.values, ...owners.keys],
+    );
+    final oldById = <String, Row>{};
+    // A source rowid can be reassigned while the app is closed. Retire all
+    // displaced owners before writing any row, including when two IDs swap.
+    for (final previous in cached) {
+      final id = previous['id'] as String;
+      final owner = owners[previous['source_rowid']];
+      if (owner != null && owner != id) {
+        _removeCached(previous);
+      } else {
+        oldById[id] = previous;
+      }
     }
+    for (final row in rows) {
+      _syncRow(row, oldById[row['id']], refreshKeywords: refreshKeywords);
+    }
+  }
+
+  void _syncRow(Row row, Row? old, {required bool refreshKeywords}) {
+    reconciledRecords++;
+    final id = row['id'] as String;
     final payload = row['payload'];
     final fields = Map<String, Object?>.from(row)..remove('payload');
     // Include payload bytes to detect external UPDATEs that retain revision or
@@ -395,12 +439,11 @@ class SearchIndex {
       ..setRange(0, header.length, header)
       ..setRange(header.length, header.length + tail.length, tail);
     final signature = sha256.convert(signatureBytes).toString();
-    final oldRows = _db!.select('SELECT * FROM docs WHERE id=?', [id]);
-    final old = oldRows.isEmpty ? null : oldRows.single;
-    if (old?['signature'] == signature) return;
+    final sameSource = old?['signature'] == signature;
+    if (sameSource && !refreshKeywords) return;
     final body = RecordSearchStore.normalize(row['body'] as String);
     if (old?['body'] != body || old?['source_rowid'] != row['source_rowid']) {
-      _removeTerms(id);
+      if (old != null) _removeTerms(old['source_rowid']);
       _insertPosting ??= _db!.prepare(
         'INSERT INTO postings(term,doc) VALUES (?,?)',
       );
@@ -409,7 +452,12 @@ class SearchIndex {
         _insertPosting!.execute([termId, row['source_rowid']]);
         _termDelta(termId, 1);
       }
+      if (sameSource) {
+        _db!.execute('UPDATE docs SET body=? WHERE id=?', [body, id]);
+      }
     }
+    // Updating the keyword encoding alone leaves the existing vector and graph intact.
+    if (sameSource) return;
     if (old != null) _removeVector(old);
     final dimension = row['dimension'];
     final eligible =
@@ -493,7 +541,7 @@ class SearchIndex {
       // Reconcile intervening edits/model switches before consuming more work.
       if (_dirty.isNotEmpty ||
           _fullReconcile ||
-          _model != source.indexModelVersion ||
+          !_modelCurrent ||
           _externalVersion !=
               source.db.select('PRAGMA data_version').single.values.first) {
         return;
@@ -501,7 +549,7 @@ class SearchIndex {
     }
   }
 
-  Future<void> _reconcile() async {
+  Future<void> _reconcile({bool refreshKeywords = false}) async {
     // Keyset batches avoid retaining the library or vectors in worker memory.
     String? after;
     while (true) {
@@ -511,15 +559,11 @@ class SearchIndex {
       if (_closed) return;
       if (_closed && _activeQueries == 0) return;
       final rows = source.db.select(
-        'SELECT id FROM records ${after == null ? '' : 'WHERE id>?'} ORDER BY id LIMIT 64',
+        '$_sourceForSync ${after == null ? '' : 'WHERE r.id>?'} ORDER BY r.id LIMIT 64',
         [?after],
       );
       if (rows.isEmpty) break;
-      _transaction(() {
-        for (final row in rows) {
-          _sync(row['id'] as String);
-        }
-      });
+      _transaction(() => _syncRows(rows, refreshKeywords: refreshKeywords));
       after = rows.last['id'] as String;
       await Future<void>.delayed(Duration.zero);
     }
@@ -531,18 +575,21 @@ class SearchIndex {
       if (_closed) return;
       if (_closed && _activeQueries == 0) return;
       final rows = _db!.select(
-        'SELECT id FROM docs ${after == null ? '' : 'WHERE id>?'} ORDER BY id LIMIT 64',
+        '''SELECT id,source_rowid,vector_key,dimension FROM docs
+        ${after == null ? '' : 'WHERE id>?'} ORDER BY id LIMIT 64''',
         [?after],
       );
       if (rows.isEmpty) break;
+      final parameters = List.filled(rows.length, '?').join(',');
+      final present = source.db
+          .select('SELECT id FROM records WHERE id IN ($parameters)', [
+            for (final row in rows) row['id'],
+          ])
+          .map((row) => row['id'])
+          .toSet();
       _transaction(() {
         for (final row in rows) {
-          final id = row['id'] as String;
-          if (source.db.select('SELECT 1 FROM records WHERE id=?', [
-            id,
-          ]).isEmpty) {
-            _remove(id);
-          }
+          if (!present.contains(row['id'])) _removeCached(row);
         }
       });
       after = rows.last['id'] as String;
@@ -596,9 +643,15 @@ class SearchIndex {
       _rebuild = false;
     }
     final model = source.indexModelVersion;
+    final modelGeneration = source.searchModelGeneration;
+    final resetModel =
+        _modelGeneration >= 0 && _modelGeneration != modelGeneration;
     final saved = db.select("SELECT value FROM metadata WHERE key='model'");
-    if (_model != model || saved.isEmpty || saved.single['value'] != model) {
-      if (saved.isEmpty || saved.single['value'] != model) {
+    if (resetModel ||
+        _model != model ||
+        saved.isEmpty ||
+        saved.single['value'] != model) {
+      if (resetModel || saved.isEmpty || saved.single['value'] != model) {
         _clearStores();
         _transaction(() {
           db.execute(
@@ -614,15 +667,29 @@ class SearchIndex {
         _clearStores();
       }
       _model = model;
+      _modelGeneration = modelGeneration;
       _ready = false;
     }
     final version =
         source.db.select('PRAGMA data_version').single.values.first as int;
-    if (!_ready || _fullReconcile || _externalVersion != version) {
+    final refreshKeywords = db
+        .select("SELECT 1 FROM metadata WHERE key='keyword_fold' AND value='1'")
+        .isEmpty;
+    if (!_ready ||
+        _fullReconcile ||
+        _externalVersion != version ||
+        refreshKeywords) {
       _entriesVerified = false;
       _ready = false;
       _fullReconcile = false;
-      await _reconcile();
+      await _reconcile(refreshKeywords: refreshKeywords);
+      if (_closed) return;
+      // The marker is written only after every durable batch has completed.
+      if (refreshKeywords) {
+        db.execute(
+          "INSERT OR REPLACE INTO metadata VALUES ('keyword_fold','1')",
+        );
+      }
       _externalVersion = version;
       _ready = true;
     }
@@ -663,12 +730,13 @@ class SearchIndex {
 
   Future<void> _ensure() async {
     // Concurrent queries share maintenance; raw edits can run between batches.
+    if (_closed) return;
     final pending = _preparing;
     if (pending != null) {
       if (_ready &&
           !_fullReconcile &&
           _dirty.isEmpty &&
-          _model == source.indexModelVersion &&
+          _modelCurrent &&
           _externalVersion ==
               source.db.select('PRAGMA data_version').single.values.first) {
         // Graph construction yields between durable batches. A concurrent
@@ -685,7 +753,7 @@ class SearchIndex {
     } finally {
       _preparing = null;
     }
-    if (_model != source.indexModelVersion ||
+    if (!_modelCurrent ||
         _dirty.isNotEmpty ||
         _fullReconcile ||
         _externalVersion !=
@@ -753,7 +821,9 @@ class SearchIndex {
     String model,
     String? fallback,
     bool semanticRequested, {
-    void Function(SearchHit)? onKeywordHit,
+    SearchMatchMode matchMode = SearchMatchMode.standard,
+    SearchRankVisitor? onRank,
+    SearchRankVisitor? onConfirmationCandidate,
     bool summariesOnly = false,
     bool Function()? cancelled,
   }) async {
@@ -767,7 +837,7 @@ class SearchIndex {
           !_fullReconcile &&
           !_rebuild &&
           _dirty.length <= 64 &&
-          _model == source.indexModelVersion &&
+          _modelCurrent &&
           _externalVersion ==
               source.db.select('PRAGMA data_version').single.values.first) {
         _syncDirtyBatch();
@@ -776,7 +846,7 @@ class SearchIndex {
           _dirty.isNotEmpty ||
           _fullReconcile ||
           _rebuild ||
-          _model != source.indexModelVersion ||
+          !_modelCurrent ||
           _externalVersion !=
               source.db.select('PRAGMA data_version').single.values.first) {
         _buildRequested = true;
@@ -788,10 +858,11 @@ class SearchIndex {
           model,
           fallback ?? '本次直接查找原记录；索引就绪后，后续查找会加速。',
           semanticRequested,
+          matchMode: matchMode,
           semanticLimit: from == null && to == null ? 128 : 1024,
           indexingPending: true,
           sourceGeneration: _sourceVersion,
-          onKeywordHit: onKeywordHit,
+          onRank: onRank,
           cancelled: cancelled,
         );
       }
@@ -806,7 +877,9 @@ class SearchIndex {
         model,
         fallback,
         semanticRequested,
-        onKeywordHit: onKeywordHit,
+        matchMode: matchMode,
+        onRank: onRank,
+        onConfirmationCandidate: onConfirmationCandidate,
         summariesOnly: summariesOnly,
         cancelled: cancelled,
       );
@@ -822,9 +895,10 @@ class SearchIndex {
         model,
         fallback ?? '检索索引暂不可用，已从本地原记录查找。',
         semanticRequested,
+        matchMode: matchMode,
         semanticLimit: from == null && to == null ? 128 : 1024,
         sourceGeneration: _sourceVersion,
-        onKeywordHit: onKeywordHit,
+        onRank: onRank,
         cancelled: cancelled,
       );
     } on FormatException {
@@ -839,9 +913,10 @@ class SearchIndex {
         model,
         fallback ?? '检索索引需重建，已从本地原记录查找。',
         semanticRequested,
+        matchMode: matchMode,
         semanticLimit: from == null && to == null ? 128 : 1024,
         sourceGeneration: _sourceVersion,
-        onKeywordHit: onKeywordHit,
+        onRank: onRank,
         cancelled: cancelled,
       );
     } on FileSystemException {
@@ -855,9 +930,10 @@ class SearchIndex {
         model,
         fallback ?? '检索索引暂不可用，已从本地原记录查找。',
         semanticRequested,
+        matchMode: matchMode,
         semanticLimit: from == null && to == null ? 128 : 1024,
         sourceGeneration: _sourceVersion,
-        onKeywordHit: onKeywordHit,
+        onRank: onRank,
         cancelled: cancelled,
       );
     } finally {
@@ -877,7 +953,9 @@ class SearchIndex {
     String model,
     String? fallback,
     bool requested, {
-    void Function(SearchHit)? onKeywordHit,
+    required SearchMatchMode matchMode,
+    SearchRankVisitor? onRank,
+    SearchRankVisitor? onConfirmationCandidate,
     bool summariesOnly = false,
     bool Function()? cancelled,
   }) async {
@@ -908,59 +986,159 @@ class SearchIndex {
       if (from != null) day(from),
       if (to != null) day(to),
     ];
-    bool inDate(Record r) {
-      final local = r.recordedLocal;
-      final date = DateTime(local.year, local.month, local.day);
-      return (from == null ||
-              !date.isBefore(DateTime(from.year, from.month, from.day))) &&
-          (to == null || !date.isAfter(DateTime(to.year, to.month, to.day)));
+    final dated = from != null || to != null;
+    final dateCeiling = to == null ? '' : 'AND d.day<=?';
+    final start = from == null ? null : searchDayKey(from);
+    final end = to == null ? null : searchDayKey(to);
+    bool inDate(DateTime local) {
+      if (start == null && end == null) return true;
+      final date = searchDayKey(local);
+      return (start == null || date >= start) && (end == null || date <= end);
     }
 
     var semanticUsed = false;
-    final semanticHits = <SearchHit>[];
-    final semanticLimit = from == null && to == null ? 128 : 1024;
-    int compareHits(SearchHit a, SearchHit b) => a.score != b.score
-        ? b.score.compareTo(a.score)
-        : b.record.createdAt.compareTo(a.record.createdAt);
-    void considerRecord(Record r, {required bool keyword}) {
-      if (!inDate(r)) return;
-      final text = RecordSearchStore.normalize(r.body);
-      final exact = text.contains(q);
-      if (keyword && !exact) return;
-      var score = exact ? 2.0 : 0.0;
-      if (vector != null &&
-          r.vectorRevision == r.revision &&
-          r.vector?.length == vector.length) {
-        try {
-          final document = unitVector(r.vector!);
-          semanticUsed = true;
-          var cosine = 0.0;
-          for (var i = 0; i < document.length; i++) {
-            cosine += document[i] * vector[i];
-          }
-          if (cosine >= .60) score += cosine.clamp(-1.0, 1.0);
-        } on NotebookException {
-          /* Invalid derived data is a cache miss. */
+    var semanticIndexAvailable = false;
+    final semanticLimit = dated ? 1024 : 128;
+    final keywordRank = summariesOnly && vector == null ? onRank : null;
+    final literalKeyword =
+        keywordRank != null && RecordSearchStore.canVerifyKeywordLiterally(q);
+    final datedRank = dated && summariesOnly ? onRank : null;
+    final projectedQuery = datedRank == null || vector == null
+        ? null
+        : vector is Float64List
+        ? vector
+        : Float64List.fromList(vector);
+    final projectedWorkspace = projectedQuery == null
+        ? null
+        : Float64List(projectedQuery.length);
+    // Keyword folding preserves Han ideographs. A basic Han ideograph in the
+    // normalized query must already occur verbatim in any exact match.
+    final requiredHan = projectedQuery == null
+        ? null
+        : _han.firstMatch(q)?.group(0);
+    final legacyOrder = !dated && onRank == null;
+    final semanticRanks = SemanticRanks(
+      q,
+      semanticLimit,
+      onRank,
+      preserveTiedOrder: legacyOrder,
+    );
+    double acceptedBonus(double cosine) =>
+        cosine >= matchMode.minimumCosine ? cosine.clamp(-1.0, 1.0) : 0;
+
+    var seekingConfirmation = onConfirmationCandidate != null;
+    bool canConfirm(double? cosine) =>
+        seekingConfirmation &&
+        cosine != null &&
+        cosine >= RecordSearchStore.confirmationCandidateFloor &&
+        cosine < matchMode.minimumCosine;
+
+    double? semanticCosine(List<double>? stored) {
+      if (stored == null || vector == null || stored.length != vector.length) {
+        return null;
+      }
+      try {
+        final document = unitVector(stored);
+        semanticUsed = true;
+        var cosine = 0.0;
+        for (var i = 0; i < document.length; i++) {
+          cosine += document[i] * vector[i];
+        }
+        return cosine;
+      } on NotebookException {
+        return null; // Invalid derived data is a cache miss.
+      }
+    }
+
+    void considerProjected(
+      List<Row> rows,
+      SearchRankVisitor rank, {
+      required bool keyword,
+    }) {
+      final query = projectedQuery!;
+      final workspace = projectedWorkspace!;
+      sourceRecordsRead += rows.length;
+      for (final row in rows) {
+        final body = row['body'] as String?;
+        final exact =
+            body != null &&
+            (requiredHan == null || body.contains(requiredHan)) &&
+            RecordSearchStore.keywordOffset(body, q) >= 0;
+        if (keyword && !exact) continue;
+        final cosine = RecordSearchStore.storedCosine(
+          row['vector_payload'],
+          query,
+          workspace,
+        );
+        final bonus = cosine == null ? 0.0 : acceptedBonus(cosine);
+        final candidate = !exact && canConfirm(cosine);
+        if (!exact &&
+            !candidate &&
+            bonus == 0 &&
+            (semanticUsed || cosine == null)) {
+          continue;
+        }
+        final created = DateTime.parse(row['created_at'] as String);
+        final offset = Duration(minutes: row['offset_minutes'] as int);
+        if (!inDate(created.toUtc().add(offset))) continue;
+        if (cosine != null) semanticUsed = true;
+        if (exact || bonus > 0) seekingConfirmation = false;
+        if (exact) {
+          rank(
+            row['id'] as String,
+            created.microsecondsSinceEpoch,
+            RecordSearchStore.keywordScore + bonus,
+          );
+        } else if (bonus > 0) {
+          semanticRanks.addKey(
+            row['id'] as String,
+            created.microsecondsSinceEpoch,
+            bonus,
+          );
+        } else if (candidate) {
+          onConfirmationCandidate!(
+            row['id'] as String,
+            created.microsecondsSinceEpoch,
+            cosine!,
+          );
         }
       }
-      if (score <= 0) return;
-      final at = math.min(r.body.length, math.max(0, text.indexOf(q) - 30));
-      final hit = SearchHit(
-        r.withoutVector,
-        r.body.substring(at, math.min(r.body.length, at + 150)),
-        score,
+    }
+
+    void considerRecord(Record r, {required bool keyword}) {
+      if (!inDate(r.recordedLocal)) return;
+      final offset = RecordSearchStore.keywordOffset(r.body, q);
+      final exact = offset >= 0;
+      if (keyword && !exact) return;
+      final cosine = semanticCosine(
+        r.vectorRevision == r.revision ? r.vector : null,
       );
-      if (exact) {
-        if (onKeywordHit != null) {
-          onKeywordHit(hit);
-        } else {
-          hits[r.id] = hit;
+      final score =
+          (exact ? RecordSearchStore.keywordScore : 0.0) +
+          (cosine == null ? 0.0 : acceptedBonus(cosine));
+      if (score <= 0) {
+        if (canConfirm(cosine)) {
+          onConfirmationCandidate!(
+            r.id,
+            r.createdAt.microsecondsSinceEpoch,
+            cosine!,
+          );
         }
-      } else if (semanticHits.length < semanticLimit ||
-          compareHits(hit, semanticHits.last) < 0) {
-        if (semanticHits.length == semanticLimit) semanticHits.removeLast();
-        semanticHits.add(hit);
-        semanticHits.sort(compareHits);
+        return;
+      }
+      seekingConfirmation = false;
+      if (exact) {
+        if (onRank != null) {
+          onRank(r.id, r.createdAt.microsecondsSinceEpoch, score);
+        } else {
+          hits[r.id] = SearchHit(
+            r.withoutVector,
+            RecordSearchStore.snippet(r.body, offset),
+            score,
+          );
+        }
+      } else {
+        semanticRanks.add(r, score);
       }
     }
 
@@ -974,17 +1152,18 @@ class SearchIndex {
 
     if (!missing && terms.isNotEmpty) {
       final selected = terms.take(8).toList();
-      // Probe at most the rarest posting's size through a covering date index.
-      // This chooses the smaller access path without COUNTing the whole library
-      // or scanning a common character's postings for an empty date window.
-      final dateCount = from == null && to == null
-          ? null
-          : _db!.select(
+      // Probe at most one more index entry than the rarest posting. For a
+      // dense keyword page this can also avoid a postings join across the
+      // whole library. A selective undated search already fits one batch.
+      final probeRange = dated || keywordRank != null && selected.first.$2 > 64;
+      final rangeCount = probeRange
+          ? _db!.select(
                   'SELECT count(*) AS n FROM (SELECT 1 FROM docs d INDEXED BY docs_keyword_date WHERE 1=1 $dateWhere LIMIT ?)',
                   [...dateArgs, selected.first.$2 + 1],
                 ).single['n']
-                as int;
-      final byDate = dateCount != null && dateCount <= selected.first.$2;
+                as int
+          : null;
+      final byDate = rangeCount != null && rangeCount <= selected.first.$2;
       Object? after;
       String? afterDay;
       while (true) {
@@ -994,22 +1173,26 @@ class SearchIndex {
         final pageDateWhere = after == null
             ? dateWhere
             : (to == null ? '' : 'AND d.day<=?');
+        // Test the normalized text inside SQLite but cap visited candidates,
+        // including misses, so a common posting cannot starve cancellation.
         final rows = _db!.select(
           byDate
-              ? '''SELECT d.id,d.body,d.day FROM docs d INDEXED BY docs_keyword_date
+              ? '''SELECT d.id,instr(d.body,?) AS match_at,d.day FROM docs d INDEXED BY docs_keyword_date
           WHERE 1=1 $pageDateWhere ${after == null ? '' : 'AND (d.day,d.id)>(?,?)'}
           ORDER BY d.day,d.id LIMIT 64'''
-              : '''SELECT d.id,d.body,p.doc AS cursor FROM postings p JOIN docs d ON d.source_rowid=p.doc
+              : '''SELECT d.id,instr(d.body,?) AS match_at,p.doc AS cursor FROM postings p JOIN docs d ON d.source_rowid=p.doc
           WHERE p.term=? ${after == null ? '' : 'AND p.doc>?'}
           $dateWhere
           ${List.generate(selected.length - 1, (_) => 'AND EXISTS(SELECT 1 FROM postings x WHERE x.term=? AND x.doc=p.doc)').join(' ')}
           ORDER BY p.doc LIMIT 64''',
           byDate
               ? [
+                  q,
                   if (after == null) ...dateArgs else if (to != null) day(to),
                   if (after != null) ...[afterDay, after],
                 ]
               : [
+                  q,
                   selected.first.$1,
                   ?after,
                   ...dateArgs,
@@ -1018,12 +1201,52 @@ class SearchIndex {
         );
         if (rows.isEmpty) break;
         keywordCandidates += rows.length;
-        final matching = rows.where(
-          (row) => (row['body'] as String).contains(q),
-        );
-        if (summariesOnly) {
+        final matching = rows.where((row) => (row['match_at'] as int) > 0);
+        if (keywordRank != null) {
+          final ids = matching.map((row) => row['id'] as String).toList();
+          if (ids.isNotEmpty) {
+            // Postings nominate candidates. Recheck the raw body and date
+            // without loading embeddings, transcripts, or full records.
+            final records = source.db.select(
+              'SELECT id,body,created_at,offset_minutes FROM records WHERE id IN (${List.filled(ids.length, '?').join(',')})',
+              ids,
+            );
+            sourceRecordsRead += records.length;
+            for (final record in records) {
+              final body = record['body'] as String;
+              if (!(literalKeyword && body.contains(q)) &&
+                  RecordSearchStore.keywordOffset(body, q) < 0) {
+                continue;
+              }
+              final created = DateTime.parse(record['created_at'] as String);
+              if ((from != null || to != null) &&
+                  !inDate(
+                    created.toUtc().add(
+                      Duration(minutes: record['offset_minutes'] as int),
+                    ),
+                  )) {
+                continue;
+              }
+              keywordRank(
+                record['id'] as String,
+                created.microsecondsSinceEpoch,
+                RecordSearchStore.keywordScore,
+              );
+            }
+          }
+        } else if (datedRank != null && projectedQuery != null) {
+          considerProjected(
+            source.searchRankRows(
+              matching.map((row) => row['id'] as String).toList(),
+              projectedQuery.length,
+            ),
+            datedRank,
+            keyword: true,
+          );
+        } else if (summariesOnly) {
           final records = source.searchRecords(
             matching.map((row) => row['id'] as String).toList(),
+            includeTranscript: onRank == null,
           );
           sourceRecordsRead += records.length;
           for (final record in records) {
@@ -1042,54 +1265,114 @@ class SearchIndex {
     var approximate = false;
     var pendingCount = 0;
     if (vector != null) {
-      String? afterPending;
-      while (true) {
-        if (cancelled?.call() == true) throw const NotebookException('查找已取消。');
-        final rows = _db!.select(
-          'SELECT id FROM pending_vectors ${afterPending == null ? '' : 'WHERE id>?'} ORDER BY id LIMIT 64',
-          [?afterPending],
-        );
-        if (rows.isEmpty) break;
-        pendingCount += rows.length;
-        final records = source.searchRecords(
-          rows.map((r) => r['id'] as String).toList(),
-        );
-        sourceRecordsRead += records.length;
-        for (final record in records) {
-          considerRecord(record, keyword: false);
-        }
-        afterPending = rows.last['id'] as String;
-        await Future<void>.delayed(Duration.zero);
-      }
-      final store = _store(vector.length);
-      if (store.entryPoint != null) {
-        // Availability is independent of similarity cutoff or date window.
-        final graphAvailable = _db!.select(
+      if (dated) {
+        // A global ANN shortlist can contain only out-of-range records.
+        // Walk the date index first, then score current source vectors in
+        // bounded batches. Only the best semantic hits survive the scan.
+        final indexed = _db!.select(
           'SELECT 1 FROM docs WHERE dimension=? AND vector_key IS NOT NULL LIMIT 1',
           [vector.length],
         ).isNotEmpty;
-        semanticUsed = semanticUsed || graphAvailable;
-        // A narrow date window must not lose every result behind newer global
-        // neighbors. Small filtered sets are exact; broad ones use a larger
-        // approximate candidate budget and remain explicitly approximate.
-        final filtered = from == null && to == null
-            ? null
-            : _db!.select(
-                'SELECT d.id FROM docs d WHERE d.dimension=? AND d.vector_key IS NOT NULL $dateWhere LIMIT 1025',
-                [vector.length, ...dateArgs],
-              );
-        if (filtered != null && filtered.length <= 1024) {
-          for (final row in filtered) {
-            consider(row['id'] as String, keyword: false);
+        semanticIndexAvailable = indexed;
+        final available =
+            indexed ||
+            _db!.select('SELECT 1 FROM pending_vectors LIMIT 1').isNotEmpty;
+        (String, String)? after;
+        while (available && generation == _generation) {
+          if (cancelled?.call() == true) {
+            throw const NotebookException('查找已取消。');
           }
-        } else {
-          approximate = graphAvailable;
-          final limit = filtered == null ? 128 : 1024;
-          final candidates = HnswIndex(store).search(
-            vector,
-            limit: limit,
-            ef: filtered == null ? searchEf : 1400,
+          final rows = _db!.select(
+            '''SELECT d.id,d.day,d.source_rowid,
+              d.dimension=? AND d.vector_key IS NOT NULL AS indexed,
+              p.id IS NOT NULL AS pending
+            FROM docs d INDEXED BY docs_keyword_date
+            LEFT JOIN pending_vectors p ON p.id=d.id WHERE 1=1
+              ${after == null ? dateWhere : '$dateCeiling AND (d.day,d.id)>(?,?)'}
+            ORDER BY d.day,d.id LIMIT 64''',
+            [
+              vector.length,
+              if (after == null) ...dateArgs else if (to != null) day(to),
+              if (after != null) ...[after.$1, after.$2],
+            ],
           );
+          if (rows.isEmpty) break;
+          final ids = <String>[];
+          final owners = <int, String>{};
+          for (final row in rows) {
+            final pending = row['pending'] == 1;
+            if (pending) pendingCount++;
+            if (!pending && row['indexed'] != 1) continue;
+            final id = row['id'] as String;
+            if (datedRank != null) {
+              final rowId = row['source_rowid'];
+              if (rowId is! int || owners.containsKey(rowId)) {
+                throw const FormatException(
+                  'Invalid or duplicate source rowid',
+                );
+              }
+              owners[rowId] = id;
+            } else {
+              ids.add(id);
+            }
+          }
+          if (datedRank != null) {
+            considerProjected(
+              source.searchRankRowsByRowId(
+                owners,
+                projectedQuery!.length,
+                requiredHan: requiredHan,
+              ),
+              datedRank,
+              keyword: false,
+            );
+          } else {
+            final records = summariesOnly
+                ? source.searchRecords(ids, includeTranscript: onRank == null)
+                : source.getBatch(ids);
+            sourceRecordsRead += records.length;
+            for (final record in records) {
+              considerRecord(record, keyword: false);
+            }
+          }
+          final tail = rows.last;
+          after = (tail['day'] as String, tail['id'] as String);
+          await Future<void>.delayed(Duration.zero);
+        }
+      } else {
+        String? afterPending;
+        while (generation == _generation) {
+          if (cancelled?.call() == true) {
+            throw const NotebookException('查找已取消。');
+          }
+          final rows = _db!.select(
+            'SELECT id FROM pending_vectors ${afterPending == null ? '' : 'WHERE id>?'} ORDER BY id LIMIT 64',
+            [?afterPending],
+          );
+          if (rows.isEmpty) break;
+          pendingCount += rows.length;
+          final records = source.searchRecords(
+            rows.map((r) => r['id'] as String).toList(),
+            includeTranscript: onRank == null,
+          );
+          sourceRecordsRead += records.length;
+          for (final record in records) {
+            considerRecord(record, keyword: false);
+          }
+          afterPending = rows.last['id'] as String;
+          await Future<void>.delayed(Duration.zero);
+        }
+        final store = _store(vector.length);
+        if (store.entryPoint != null) {
+          // Availability is independent of the similarity cutoff.
+          final graphAvailable = _db!.select(
+            'SELECT 1 FROM docs WHERE dimension=? AND vector_key IS NOT NULL LIMIT 1',
+            [vector.length],
+          ).isNotEmpty;
+          semanticIndexAvailable = graphAvailable;
+          approximate = graphAvailable;
+          final candidates = HnswIndex(store)
+              .search(vector, limit: semanticLimit, ef: searchEf);
           distanceEvaluations = candidates.distanceEvaluations;
           // Bound full-record/organization materialization while amortizing
           // SQLite read transactions, statement setup and model metadata reads.
@@ -1117,7 +1400,10 @@ class SearchIndex {
             final records = {
               for (final record
                   in (summariesOnly
-                      ? source.searchRecords(ids.values.toList())
+                      ? source.searchRecords(
+                          ids.values.toList(),
+                          includeTranscript: onRank == null,
+                        )
                       : source.getBatch(ids.values.toList())))
                 record.id: record,
             };
@@ -1136,7 +1422,7 @@ class SearchIndex {
         _rebuild ||
         _fullReconcile ||
         generation != _generation ||
-        _model != source.indexModelVersion ||
+        !_modelCurrent ||
         _externalVersion !=
             source.db.select('PRAGMA data_version').single.values.first) {
       // Revalidate raw data, but do not require a quiet period in derived
@@ -1149,14 +1435,21 @@ class SearchIndex {
         model,
         fallback ?? '本次直接查找原记录；索引就绪后，后续查找会加速。',
         requested,
+        matchMode: matchMode,
         semanticLimit: semanticLimit,
         indexingPending: true,
         sourceGeneration: _sourceVersion,
-        onKeywordHit: onKeywordHit,
+        onRank: onRank,
         cancelled: cancelled,
       );
     }
-    final sorted = [...hits.values, ...semanticHits]..sort(compareHits);
+    final sorted = hits.values.toList();
+    semanticRanks.appendTo(sorted);
+    sorted.sort(
+      legacyOrder
+          ? RecordSearchStore.compareLegacyHits
+          : RecordSearchStore.compareHits,
+    );
     return SearchResults(
       sorted,
       semanticUsed: semanticUsed,
@@ -1166,7 +1459,9 @@ class SearchIndex {
           fallback ??
           (pendingCount > 0
               ? '本地语义索引正在准备，本次已同时查找尚未建图的记录。'
-              : (requested && !semanticUsed ? '语义索引尚未就绪，显示关键词结果。' : null)),
+              : (requested && !semanticUsed && !semanticIndexAvailable
+                    ? '语义索引尚未就绪，显示关键词结果。'
+                    : null)),
     );
   }
 }

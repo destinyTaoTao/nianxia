@@ -6,7 +6,6 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/data/model_store.dart';
@@ -29,6 +28,15 @@ class _NoNetwork extends HttpOverrides {
   }
 }
 
+class _PromptOnly implements Embedder {
+  const _PromptOnly(this.models);
+  final LocalModels models;
+
+  @override
+  Future<List<double>> embed(String text, {required bool query}) =>
+      models.embed(text, query: query);
+}
+
 // Hold a real ASR result at the writeback boundary for deterministic edit/delete.
 class _HeldResult implements Transcriber {
   _HeldResult(this.models);
@@ -44,7 +52,7 @@ class _HeldResult implements Transcriber {
 }
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('isolated offline workflow and measured search', (tester) async {
     await requireIsolatedValidation();
     const testCase = String.fromEnvironment('VALIDATION_CASE');
@@ -82,9 +90,8 @@ void main() {
       expect(await store.ready('bge'), isTrue);
       await book.setSearchModelVersion(models.searchModelVersion!);
       if (testCase == 'offline-end-to-end') {
-        final fixture = FixtureRecordPlatform(
-          '/data/local/tmp/nianxia-models/note.wav',
-        );
+        const notePath = '/data/local/tmp/nianxia-models/note.wav';
+        final fixture = FixtureRecordPlatform(notePath);
         RecordPlatform.instance = fixture;
         capture = CaptureController(book);
         await capture.start();
@@ -98,6 +105,11 @@ void main() {
         expect(capture.state, 'done');
         final source = capture.saved!;
         expect((await book.records).length, 1);
+        final inputPcm = await readPcmWave(notePath);
+        final savedPcm = await readPcmWave(book.audioPath(source));
+        expect(savedPcm, orderedEquals(inputPcm));
+        expect(source.durationMs, inputPcm.length * 1000 ~/ 32000);
+        metrics['fixturePcmBytesVerified'] = savedPcm.length;
         final watch = Stopwatch()..start();
         expect(await book.transcribe(source.id, models), isTrue);
         metrics['fixtureAsrMs'] = watch.elapsedMilliseconds;
@@ -116,20 +128,180 @@ void main() {
           '/data/local/tmp/nianxia-models/query.wav',
         );
         expect(voiceText, contains('数据库'));
-        expect(
-          (await book.searchPage(
-            SearchQuery(text: voiceText),
-            embedder: models,
-          )).entries.first.id,
-          source.id,
+        final voiceQuery = SearchQuery(text: voiceText);
+        expect((await book.searchPage(voiceQuery)).entries, isEmpty);
+        final semantic = await book.searchPage(voiceQuery, embedder: models);
+        expect(semantic.fallbackReason, isNull);
+        expect(semantic.entries.first.id, source.id);
+        expect(semantic.entries.first.kind, MatchKind.semantic);
+        final related = await book.searchPage(
+          SearchQuery(text: voiceText, matchMode: SearchMatchMode.related),
+          embedder: models,
+        );
+        expect(related.fallbackReason, isNull);
+        expect(related.entries.first.id, source.id);
+        expect(related.entries.first.snippet, semantic.entries.first.snippet);
+        metrics['relatedRealModelQueries'] = 1;
+        final localDay = transcribed.recordedLocal;
+        final day = DateTime.utc(localDay.year, localDay.month, localDay.day);
+        final dated = await book.searchPage(
+          SearchQuery(text: voiceText, from: day, to: day),
+          embedder: models,
+        );
+        expect(dated.fallbackReason, isNull);
+        expect(dated.semanticApproximate, isFalse);
+        expect(dated.entries.first.id, source.id);
+        expect(dated.entries.first.snippet, semantic.entries.first.snippet);
+        metrics['datedRealModelQueries'] = 1;
+        final unrelated = await book.searchPage(
+          SearchQuery(text: '月球上的火山如何喷发'),
+          embedder: models,
+        );
+        expect(unrelated.fallbackReason, isNull);
+        expect(unrelated.entries, isEmpty);
+        final film = await book.saveText(
+          '生日那卷还没冲的黑白胶卷怕拿错，我折了一圈橙色纸作标记，塞进书桌最下面那格抽屉的旧眼镜盒。空胶卷筒放在旁边，外观差不多。',
+        );
+        expect(await book.index(film.id, models), isTrue);
+        await book.repository.waitForSearchIndex();
+        final filmQuery = SearchQuery(text: '没送洗的那筒生日底片给我藏哪了？');
+        final before = await book.searchPage(
+          filmQuery,
+          embedder: _PromptOnly(models),
+        );
+        expect(before.entries, isEmpty);
+        expect(before.fallbackReason, isNull);
+        final confirmed = await book.searchPage(filmQuery, embedder: models);
+        expect(confirmed.fallbackReason, isNull);
+        expect(confirmed.entries.single.id, film.id);
+        expect(film.body, contains(confirmed.entries.single.snippet));
+        metrics['confirmedRealModelQueries'] = 1;
+        final paper = await book.saveText(
+          '6 月 9 日补记。野径散步册这次送印的要求改了，封面用没有覆膜的本白粗纹纸，折线不再反光。设计稿不用重排，换掉打样单上那项就行。',
+        );
+        expect(await book.index(paper.id, models), isTrue);
+        await book.repository.waitForSearchIndex();
+        const paperWeight = '野径散步册用的粗纹纸是多重的，多少克一平方米';
+        final unsupported = await book.searchPage(
+          SearchQuery(text: paperWeight),
+          embedder: models,
+        );
+        expect(unsupported.fallbackReason, isNull);
+        expect(unsupported.entries, isEmpty);
+        final topical = await book.searchPage(
+          SearchQuery(text: paperWeight, matchMode: SearchMatchMode.related),
+          embedder: models,
+        );
+        expect(topical.entries.first.id, paper.id);
+        metrics['unsupportedFactRejected'] = 1;
+        final breakfast = await book.saveText(
+          '九曲桥早餐那家琳姨粥铺，今天小票上皮蛋瘦肉粥是九块五，开门后大家在左边窗口排队。',
+        );
+        expect(await book.index(breakfast.id, models), isTrue);
+        await book.repository.waitForSearchIndex();
+        const fritterPrice = '九曲桥琳姨粥铺早餐那根油条单价多少？';
+        final wrongItem = await book.searchPage(
+          SearchQuery(text: fritterPrice),
+          embedder: models,
+        );
+        expect(wrongItem.fallbackReason, isNull);
+        expect(wrongItem.entries, isEmpty);
+        final rightItem = await book.searchPage(
+          SearchQuery(text: '琳姨粥铺那碗带皮蛋和瘦肉的早餐，单点收了多少？'),
+          embedder: models,
+        );
+        expect(rightItem.entries.first.id, breakfast.id);
+        expect(rightItem.entries.first.snippet, contains('九块五'));
+        final relatedReceipt = await book.searchPage(
+          SearchQuery(text: fritterPrice, matchMode: SearchMatchMode.related),
+          embedder: models,
+        );
+        expect(relatedReceipt.entries.first.id, breakfast.id);
+        metrics['wrongPriceOwnerRejected'] = 1;
+        final aliasReceipt = await book.saveText('青桐菜场中间柜西红柿每斤六元，称完分开装了两袋。');
+        expect(await book.index(aliasReceipt.id, models), isTrue);
+        await book.repository.waitForSearchIndex();
+        final aliasPrice = await book.searchPage(
+          SearchQuery(text: '青桐菜场中间柜的番茄一斤几元？'),
+          embedder: models,
+        );
+        expect(aliasPrice.fallbackReason, isNull);
+        expect(aliasPrice.entries.first.id, aliasReceipt.id);
+        expect(aliasPrice.entries.first.snippet, contains('西红柿'));
+        metrics['aliasedPriceFound'] = 1;
+        final fabric = await book.saveText('莲泉布料窗口拿的蓝白斜纹涤纶布，二十一元一米，当场裁了三米。');
+        expect(await book.index(fabric.id, models), isTrue);
+        await book.repository.waitForSearchIndex();
+        const otherFiber = '莲泉布料窗口的苎麻斜纹布一米也是21块吗？';
+        final wrongFiber = await book.searchPage(
+          SearchQuery(text: otherFiber),
+          embedder: models,
+        );
+        expect(wrongFiber.entries, isEmpty);
+        final topicalFiber = await book.searchPage(
+          SearchQuery(text: otherFiber, matchMode: SearchMatchMode.related),
+          embedder: models,
+        );
+        expect(topicalFiber.entries.map((hit) => hit.id), contains(fabric.id));
+        final equivalentFiber = await book.searchPage(
+          SearchQuery(text: '莲泉布料窗口的聚酯纤维斜纹布一米多少钱？'),
+          embedder: models,
+        );
+        expect(equivalentFiber.entries.first.id, fabric.id);
+        metrics['fiberPriceScopeVerified'] = 1;
+        final operationNote = await book.saveText(
+          '杉巷修理台面的缺口先刮平补腻子，腻子颜色发白。账单上这道填补总共九十五元。台面后来还刷了一遍罩面漆。',
+        );
+        expect(await book.index(operationNote.id, models), isTrue);
+        await book.repository.waitForSearchIndex();
+        const paintPrice = '杉巷修理台面涂罩面漆那一遍收多少加工费？';
+        final wrongWork = await book.searchPage(
+          SearchQuery(text: paintPrice),
+          embedder: models,
+        );
+        expect(wrongWork.entries, isEmpty);
+        final topicalWork = await book.searchPage(
+          SearchQuery(text: paintPrice, matchMode: SearchMatchMode.related),
+          embedder: models,
         );
         expect(
-          (await book.searchPage(
-            SearchQuery(text: '月球上的火山如何喷发'),
-            embedder: models,
-          )).entries,
-          isEmpty,
+          topicalWork.entries.map((hit) => hit.id),
+          contains(operationNote.id),
         );
+        final sameWork = await book.searchPage(
+          SearchQuery(text: '杉巷修理台面用腻子找平缺口收了多少钱？'),
+          embedder: models,
+        );
+        expect(sameWork.entries.first.id, operationNote.id);
+        metrics['operationPriceScopeVerified'] = 1;
+        final repairReceipt = await book.saveText(
+          '青橡的 M35 和 M36 两台咖啡机都更换了冲煮头密封圈。扫码付了76元。翻了小票，机器型号写的是 M35。',
+        );
+        expect(await book.index(repairReceipt.id, models), isTrue);
+        await book.repository.waitForSearchIndex();
+        const otherModel = '青橡 M36 咖啡机换冲煮头胶环多少钱？';
+        final unpaidModel = await book.searchPage(
+          SearchQuery(text: otherModel),
+          embedder: models,
+        );
+        expect(unpaidModel.entries, isEmpty);
+        final similarModels = await book.searchPage(
+          SearchQuery(text: otherModel, matchMode: SearchMatchMode.related),
+          embedder: models,
+        );
+        expect(
+          similarModels.entries.map((hit) => hit.id),
+          contains(repairReceipt.id),
+        );
+        final paidModel = await book.searchPage(
+          SearchQuery(text: '青橡 M35 咖啡机更换冲煮头胶环花了多少钱？'),
+          embedder: models,
+        );
+        expect(
+          paidModel.entries.map((hit) => hit.id),
+          contains(repairReceipt.id),
+        );
+        metrics['workpieceReceiptScopeVerified'] = 1;
         final player = AudioPlayer();
         try {
           await player.setFilePath(book.audioPath(transcribed));
@@ -165,6 +337,8 @@ void main() {
           'fixtureRecordingSaved': 1,
           'nativeAsr': 1,
           'nativeSemanticSearch': 1,
+          'voiceKeywordOnlyMiss': 1,
+          'unrelatedSemanticNoHit': 1,
           'nativePlaybackCompleted': 1,
           'lateEditPreserved': 1,
           'lateDeleteNotResurrected': 1,
@@ -204,13 +378,15 @@ void main() {
         samples.sort();
         metrics['keywordFirstPageP95Us'] =
             samples[(samples.length * .95).ceil() - 1];
+        final semanticQuery = SearchQuery(text: '怎样优化数据库的查询性能');
+        expect((await book.searchPage(semanticQuery)).entries, isEmpty);
         final semantic = Stopwatch()..start();
-        final result = await book.searchPage(
-          SearchQuery(text: '怎样优化数据库的查询性能'),
-          embedder: models,
-        );
+        final result = await book.searchPage(semanticQuery, embedder: models);
         expect(result.entries, isNotEmpty);
+        expect(result.fallbackReason, isNull);
+        expect(result.entries.first.kind, MatchKind.semantic);
         metrics['modelQueryFirstPageMs'] = semantic.elapsedMilliseconds;
+        metrics['modelQuerySemanticHit'] = 1;
         metrics['sampledProcessRssBytes'] = math.max(
           peakRss,
           ProcessInfo.currentRss,
@@ -244,12 +420,9 @@ void main() {
       metrics['derivedAndTemporaryDiskBytes'] = cacheBytes;
       metrics['dartNetworkAttempts'] = network.attempts;
       expect(network.attempts, 0);
-      binding.reportData = await writeValidationResult(
-        passed: true,
-        metrics: metrics,
-      );
+      binding.reportData = validationResult(passed: true, metrics: metrics);
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       rssSampler.cancel();

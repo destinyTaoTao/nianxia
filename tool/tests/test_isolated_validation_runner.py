@@ -1,63 +1,144 @@
 import json
+import hashlib
 import os
+import re
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+import uuid
+
+from tool import run_isolated_validation as validation
 
 
 RUNNER = Path(__file__).resolve().parents[1] / 'run_isolated_validation.py'
 
 
 class IsolatedValidationRunnerTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Separate subprocess suites and real AVDs use independent serials.
+        cls.emulator = f'nianxia-fixture-{uuid.uuid4().hex}'
+        cls.second_emulator = f'{cls.emulator}-other'
+        for serial in (cls.emulator, cls.second_emulator):
+            cls.addClassCleanup(validation.validation_lock_path(serial).unlink, missing_ok=True)
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
+        self.addCleanup(validation.workspace_lock_path(self.root).unlink, missing_ok=True)
         (self.root / 'tool').mkdir()
         if RUNNER.exists():
             shutil.copyfile(RUNNER, self.root / 'tool' / RUNNER.name)
         for target in ('isolation_smoke_test.dart', 'background_capture_test.dart',
-                       'backup_crypto_test.dart', 'app_acceptance_test.dart', 'ui_flows_test.dart', 'continuous_home_test.dart', 'theme_performance_test.dart', 'hold_recording_test.dart', 'explicit_search_test.dart', 'voice_query_test.dart', 'detail_edit_test.dart', 'text_append_test.dart', 'voice_append_test.dart', 'search_origin_test.dart', 'delete_confirmation_test.dart', 'continuous_workflow_test.dart'):
+                       'backup_crypto_test.dart', 'app_acceptance_test.dart', 'ui_flows_test.dart', 'continuous_home_test.dart', 'theme_performance_test.dart', 'hold_recording_test.dart', 'explicit_search_test.dart', 'voice_query_test.dart', 'detail_edit_test.dart', 'text_append_test.dart', 'voice_append_test.dart', 'search_origin_test.dart', 'delete_confirmation_test.dart', 'continuous_workflow_test.dart', 'ordinary_capture_kill_test.dart', 'backup_restore_kill_test.dart'):
             path = self.root / 'integration_test' / target
             path.parent.mkdir(exist_ok=True)
             path.write_text('// controlled build target\n')
         self.log = self.root / 'commands.jsonl'
         self.env = dict(os.environ, CALL_LOG=str(self.log), APP_ID='app.nianxia.nianxia.test')
+        self.env.update(FIXTURE_EMULATOR=self.emulator, FIXTURE_SECOND_EMULATOR=self.second_emulator)
         self.env['FLUTTER_BIN'] = str(self.root / 'flutter')
         self.env['ANDROID_SDK_ROOT'] = str(self.root / 'android')
         self.stub(self.root / 'flutter', '''
-import plistlib
+import plistlib,time
 if 'devices' in sys.argv:
- print(json.dumps([{'id':'emulator-5554','targetPlatform':'android-arm64','emulator':True},
-                   {'id':'ios-test-id','targetPlatform':'ios','emulator':False}]))
+ if os.environ.get('UNREADABLE_DEVICES') == '1':
+  sys.stdout.buffer.write(bytes([255]))
+  sys.exit(0)
+ print(json.dumps([{'id':os.environ[key],'targetPlatform':'android-arm64','emulator':True}
+                   for key in ('FIXTURE_EMULATOR','FIXTURE_SECOND_EMULATOR')] + [
+                   {'id':'ios-test-id','targetPlatform':'ios','emulator':False},
+                   {'id':'android-phone','targetPlatform':'android-arm64','emulator':False}]))
 elif 'build' in sys.argv:
+ if os.environ.get('PAUSE_FIXTURE_BUILD') == '1':
+  Path('fixture-build-started').touch()
+  deadline=time.monotonic()+10
+  while not Path('fixture-build-resume').exists():
+   if time.monotonic() >= deadline: sys.exit(2)
+   time.sleep(.01)
  if 'apk' in sys.argv:
-  p=Path('build/app/outputs/flutter-apk/app-debug.apk'); p.parent.mkdir(parents=True,exist_ok=True); p.touch()
+  mode=next(a[2:] for a in sys.argv if a in ('--debug','--profile','--release'))
+  p=Path(f'build/app/outputs/flutter-apk/app-{mode}.apk'); p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(b'candidate')
  else:
   p=Path('build/ios/iphoneos/Runner.app'); p.mkdir(parents=True,exist_ok=True)
   (p/'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':os.environ['APP_ID']}))
 elif 'drive' in sys.argv:
  if os.environ.get('DRIVE_EXIT') == '1': sys.exit(1)
- Path(os.environ['NIANXIA_VALIDATION_RESULT']).write_text(json.dumps({'passed':True,'runId':os.environ['NIANXIA_VALIDATION_RUN_ID'],'case':'isolation-smoke','applicationId':os.environ['APP_ID']}))
+ case=next(a.split('=',2)[-1] for a in sys.argv if a.startswith('--dart-define=VALIDATION_CASE='))
+ Path(os.environ['NIANXIA_VALIDATION_RESULT']).write_text(json.dumps({'passed':True,'runId':os.environ['NIANXIA_VALIDATION_RUN_ID'],'case':case,'applicationId':os.environ['APP_ID'],'metrics':{'checks':2},'unused':'private device path'}))
 ''')
         self.stub(self.root / 'android/build-tools/36.0.0/aapt', '''
 print("package: name='"+os.environ['APP_ID']+"' versionCode='1'")
+if os.environ.get('CHANGE_BUILD_OUTPUT') == '1':
+ Path('build/app/outputs/flutter-apk/app-debug.apk').write_bytes(b'replacement')
 ''')
         self.stub(self.root / 'android/platform-tools/adb', '''
-if 'path' in sys.argv:
+if 'settings' in sys.argv:
+ print('0')
+elif 'wifi' in sys.argv and 'status' in sys.argv:
+ print('Wifi is enabled')
+elif 'dumpsys' in sys.argv:
+ print('Active default network: none')
+elif 'airplane-mode' in sys.argv:
+ if sys.argv[-1] == 'enable' and os.environ.get('DISCONNECT_AIRPLANE_FAILED') == '1': sys.exit(1)
+ if sys.argv[-1] == 'disable' and os.environ.get('RESTORE_AIRPLANE_FAILED') == '1': sys.exit(1)
+elif 'svc' in sys.argv and 'enable' in sys.argv and os.environ.get('RESTORE_WIFI_FAILED') == '1':
+ sys.exit(1)
+elif 'getprop' in sys.argv:
+ checks=sum('ro.kernel.qemu' in json.loads(row) for row in Path(os.environ['CALL_LOG']).read_text().splitlines())
+ rejected=checks >= int(os.environ.get('REJECT_EMULATOR_CHECK_AT', '999'))
+ print('0' if 'android-phone' in sys.argv or rejected else '1')
+elif 'path' in sys.argv:
+ prior=sum('path' in json.loads(row) for row in Path(os.environ['CALL_LOG']).read_text().splitlines())
+ if 1 < prior <= 1 + int(os.environ.get('FORMAL_FINAL_OFFLINE_COUNT', '0')):
+  print('adb: device offline', file=sys.stderr)
+  sys.exit(1)
  if os.environ.get('FORMAL_ABSENT') == '1':
   if os.environ.get('FORMAL_PATH_ERROR') == '1': print('Package manager unavailable',file=sys.stderr)
   sys.exit(1)
- print('package:/data/app/formal/base.apk')
+ path='changed' if os.environ.get('FORMAL_PATH_CHANGED') == '1' and prior > 1 else 'formal'
+ print(f'package:/data/app/{path}/base.apk')
 elif 'list' in sys.argv and 'packages' in sys.argv:
  if os.environ.get('FORMAL_LIST_ERROR') == '1': sys.exit(1)
  if os.environ.get('FORMAL_LIST_INSTALLED') == '1': print('package:app.nianxia.nianxia')
-elif 'install' in sys.argv: sys.exit(int(os.environ.get('INSTALL_EXIT','0')))
+elif 'install' in sys.argv:
+ if os.environ.get('CHANGE_BUILD_OUTPUT') == '1' and Path(sys.argv[-1]).read_bytes() != b'candidate': sys.exit(2)
+ sys.exit(int(os.environ.get('INSTALL_EXIT','0')))
+elif 'pidof' in sys.argv and os.environ.get('FAKE_RELEASE_CASE', '').startswith(('ordinary-kill-', 'restore-kill-')):
+ commands=[json.loads(row) for row in Path(os.environ['CALL_LOG']).read_text().splitlines()]
+ starts=sum('start' in command for command in commands)
+ stops=sum('force-stop' in command for command in commands)
+ if starts <= stops:
+  if os.environ.get('FAKE_STOP_STUCK') == '1': print('1234')
+  else: sys.exit(1)
+ else: print('1234' if starts == 1 else '2345')
+elif 'read' in sys.argv and '/progress/' in sys.argv[-1]:
+ case=os.environ['FAKE_RELEASE_CASE']
+ phases={'ordinary-kill-open-writer':'ordinary-open-writer',
+         'ordinary-kill-after-commit':'ordinary-source-committed',
+         'restore-kill-prepared':'restore-media-prepared',
+         'restore-kill-transaction':'restore-in-transaction',
+         'restore-kill-committed':'restore-source-committed'}
+ print(json.dumps({'runId':sys.argv[-1].split('/')[-1],
+                   'case':case,'applicationId':os.environ['APP_ID'],
+                   'phase':phases[case],
+                   'pid':1234}))
 elif ('read' in sys.argv or 'cat' in sys.argv) and os.environ.get('FAKE_RELEASE_CASE'):
- print(json.dumps({'passed':True,'runId':sys.argv[-1].split('/')[-1].removesuffix('.json'),'case':os.environ['FAKE_RELEASE_CASE'],'applicationId':os.environ['APP_ID']}))
+ case=os.environ['FAKE_RELEASE_CASE']
+ result={'passed':True,'runId':sys.argv[-1].split('/')[-1].removesuffix('.json'),
+         'case':case,'applicationId':os.environ['APP_ID']}
+ if case.startswith(('ordinary-kill-', 'restore-kill-')):
+  result['metrics']={'processRestarted':1,'recoveryPid':int(os.environ.get('FAKE_RECOVERY_PID','2345'))}
+ print(json.dumps(result))
 ''')
 
     def stub(self, path, body):
@@ -66,16 +147,203 @@ elif ('read' in sys.argv or 'cat' in sys.argv) and os.environ.get('FAKE_RELEASE_
                         "with open(os.environ['CALL_LOG'],'a') as f: f.write(json.dumps(sys.argv)+'\\n')\n" + body)
         path.chmod(0o755)
 
-    def invoke(self, *args):
+    def command(self, *args):
         path = self.root / 'tool' / RUNNER.name
         self.assertTrue(path.exists(), '缺少受保护的跨平台验证 runner')
-        return subprocess.run([sys.executable, str(path), '--platform', 'android',
-                               '--device', 'emulator-5554', '--target', 'capture',
-                               '--mode', 'debug', '--case', 'isolation-smoke', *args],
-                              cwd=self.root, env=self.env, text=True, capture_output=True)
+        return [sys.executable, str(path), '--platform', 'android',
+                '--device', self.emulator, '--target', 'capture',
+                '--mode', 'debug', '--case', 'isolation-smoke', *args]
+
+    def invoke(self, *args):
+        return subprocess.run(self.command(*args), cwd=self.root, env=self.env,
+                              text=True, capture_output=True)
 
     def calls(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
+
+    def test_evidence_binds_guarded_result_to_checked_apk_even_if_build_output_changes(self):
+        self.env['CHANGE_BUILD_OUTPUT'] = '1'
+        report = self.root / 'evidence.json'
+        result = self.invoke('--evidence', str(report))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        evidence = json.loads(report.read_text())
+        self.assertEqual(evidence['apk']['sha256'], hashlib.sha256(b'candidate').hexdigest())
+        self.assertEqual(evidence['apk']['bytes'], len(b'candidate'))
+        self.assertEqual(evidence['mode'], 'debug')
+        self.assertEqual(evidence['formalPackagePaths'], 'present-paths-unchanged')
+        self.assertEqual(evidence['result']['metrics'], {'checks': 2})
+        self.assertNotIn('unused', evidence['result'])
+        self.assertNotIn('/data/app/formal', report.read_text())
+        install = next(c for c in self.calls() if 'install' in c)
+        check = next(c for c in self.calls() if 'badging' in c)
+        drive = next(c for c in self.calls() if 'drive' in c)
+        self.assertEqual(install[-1], check[-1])
+        self.assertIn(f'--use-application-binary={install[-1]}', drive)
+
+    def test_evidence_is_not_published_after_driver_failure_or_overwritten(self):
+        report = self.root / 'evidence.json'
+        self.env['DRIVE_EXIT'] = '1'
+        result = self.invoke('--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(report.exists())
+        report.write_text('prior evidence')
+        self.log.unlink(missing_ok=True)
+        result = self.invoke('--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(report.read_text(), 'prior evidence')
+
+    def test_final_metadata_retries_transport_offline_before_publishing(self):
+        self.env['FORMAL_FINAL_OFFLINE_COUNT'] = '1'
+        report = self.root / 'evidence.json'
+        result = self.invoke('--evidence', str(report))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sum('path' in c for c in self.calls()), 3)
+        self.assertEqual(sum('drive' in c for c in self.calls()), 1)
+        self.assertEqual(json.loads(report.read_text())['formalPackagePaths'],
+                         'present-paths-unchanged')
+
+    def test_driver_and_final_metadata_failures_are_both_reported(self):
+        self.env['DRIVE_EXIT'] = '1'
+        self.env['FORMAL_FINAL_OFFLINE_COUNT'] = '99'
+        report = self.root / 'evidence.json'
+        result = self.invoke('--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('flutter drive', result.stderr)
+        self.assertIn('Cannot verify formal installation metadata', result.stderr)
+        self.assertFalse(report.exists())
+        self.assertEqual(sum('drive' in c for c in self.calls()), 1)
+
+    def test_disconnect_and_both_network_rollback_failures_are_reported(self):
+        self.env.update(DISCONNECT_AIRPLANE_FAILED='1', RESTORE_AIRPLANE_FAILED='1',
+                        RESTORE_WIFI_FAILED='1')
+        report = self.root / 'evidence.json'
+        result = self.invoke('--target', 'acceptance', '--case', 'continuous-workflow',
+                             '--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Validation tool failed: adb', result.stderr)
+        self.assertIn('Cannot restore emulator airplane mode', result.stderr)
+        self.assertIn('Cannot restore emulator Wi-Fi', result.stderr)
+        self.assertFalse(report.exists())
+        self.assertFalse(any('drive' in c for c in self.calls()))
+
+    def test_rejected_emulator_recheck_does_not_arm_network_rollback(self):
+        self.env['REJECT_EMULATOR_CHECK_AT'] = '2'
+        report = self.root / 'evidence.json'
+        result = self.invoke('--target', 'acceptance', '--case', 'continuous-workflow',
+                             '--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('requires an emulator', result.stderr)
+        self.assertFalse(any('airplane-mode' in c or 'svc' in c
+                             for c in self.calls()))
+        self.assertFalse(report.exists())
+
+    def test_network_rollback_refuses_a_transport_now_reported_as_physical(self):
+        self.env['REJECT_EMULATOR_CHECK_AT'] = '3'
+        report = self.root / 'evidence.json'
+        result = self.invoke('--target', 'acceptance', '--case', 'continuous-workflow',
+                             '--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Cannot restore network without an emulator', result.stderr)
+        modes = [c[-1] for c in self.calls() if 'airplane-mode' in c]
+        self.assertEqual(modes, ['enable'])
+        self.assertFalse(report.exists())
+
+    def test_unreadable_tool_output_is_a_redacted_validation_failure(self):
+        self.env['UNREADABLE_DEVICES'] = '1'
+        result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Validation tool returned unreadable output', result.stderr)
+        self.assertNotIn('Traceback', result.stderr)
+        self.assertFalse(any('build' in c or 'install' in c for c in self.calls()))
+
+    def test_post_publication_cleanup_failure_does_not_misreport_receipt(self):
+        class CleanupFailure(tempfile.TemporaryDirectory):
+            def cleanup(self):
+                super().cleanup()
+                raise OSError('discarded private metadata')
+
+        report = self.root / 'evidence.json'
+        errors = StringIO()
+        with patch.object(validation.tempfile, 'TemporaryDirectory', CleanupFailure), redirect_stderr(errors):
+            validation.write_evidence(
+                report, args=SimpleNamespace(target='acceptance', mode='release'),
+                apk={'sha256': 'a' * 64, 'bytes': 100}, formal_before='', offline=False,
+                data={'applicationId': validation.TEST_ID, 'runId': 'synthetic',
+                      'case': 'continuous-home', 'passed': True})
+        self.assertTrue(json.loads(report.read_text())['result']['passed'])
+        self.assertIn('temporary cleanup incomplete', errors.getvalue())
+        self.assertNotIn('private metadata', errors.getvalue())
+
+    def test_offline_case_refuses_physical_device_before_build_and_install(self):
+        result = self.invoke('--device', 'android-phone', '--target', 'acceptance',
+                             '--case', 'continuous-workflow')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('emulator', result.stderr)
+        self.assertFalse(any('build' in c or 'install' in c for c in self.calls()))
+
+    def test_evidence_is_not_published_if_formal_paths_change(self):
+        self.env['FORMAL_PATH_CHANGED'] = '1'
+        report = self.root / 'evidence.json'
+        result = self.invoke('--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Formal installation changed', result.stderr)
+        self.assertFalse(report.exists())
+
+    def test_offline_evidence_is_not_published_if_restoring_wifi_fails(self):
+        self.env['RESTORE_WIFI_FAILED'] = '1'
+        report = self.root / 'evidence.json'
+        result = self.invoke('--target', 'acceptance', '--case', 'continuous-workflow',
+                             '--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(report.exists())
+        calls = self.calls()
+        self.assertTrue(any('drive' in c for c in calls))
+        self.assertTrue(any(c[-3:] == ['svc', 'wifi', 'enable'] for c in calls))
+        self.assertEqual(sum('path' in c for c in calls), 2)
+        self.env.pop('RESTORE_WIFI_FAILED')
+
+        result = self.invoke('--target', 'acceptance', '--case', 'continuous-workflow',
+                             '--evidence', str(report))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        evidence = json.loads(report.read_text())
+        self.assertEqual(evidence['offline'], 'default-network-disconnected-settings-restored')
+
+    def test_device_lock_rejects_an_overlapping_runner_before_mutation(self):
+        with validation.android_validation_lock(self.emulator):
+            result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('already running on this device', result.stderr)
+        self.assertFalse(any('build' in c or 'install' in c for c in self.calls()))
+
+    def test_different_device_in_same_workspace_cannot_start_a_second_build(self):
+        with subprocess.Popen(
+            self.command(), cwd=self.root, env=dict(self.env, PAUSE_FIXTURE_BUILD='1'),
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        ) as first:
+            try:
+                deadline = time.monotonic() + 5
+                while not (self.root / 'fixture-build-started').exists():
+                    if first.poll() is not None or time.monotonic() >= deadline:
+                        self.fail('first fixture did not start building')
+                    time.sleep(.01)
+                second = self.invoke('--device', self.second_emulator)
+            finally:
+                (self.root / 'fixture-build-resume').touch()
+                try:
+                    _, first_error = first.communicate(timeout=10)
+                except subprocess.TimeoutExpired:
+                    first.kill()
+                    first.communicate()
+                    raise
+        self.assertEqual(first.returncode, 0, first_error)
+        self.assertNotEqual(second.returncode, 0)
+        self.assertIn('workspace', second.stderr)
+        self.assertEqual(sum('build' in c for c in self.calls()), 1)
+        self.assertEqual(sum('install' in c for c in self.calls()), 1)
+
+        retry = self.invoke('--device', self.second_emulator)
+        self.assertEqual(retry.returncode, 0, retry.stderr)
 
     def test_android_success_checks_artifact_and_never_installs_formal_package(self):
         result = self.invoke()
@@ -144,6 +412,108 @@ elif ('read' in sys.argv or 'cat' in sys.argv) and os.environ.get('FAKE_RELEASE_
         result=self.invoke('--mode','release','--case','process-kill-active')
         self.assertNotEqual(result.returncode,0)
         self.assertFalse(any('build' in c or 'install' in c for c in self.calls()))
+
+    def test_ordinary_release_crash_restarts_the_verified_test_process(self):
+        self.env['FAKE_RELEASE_CASE'] = 'ordinary-kill-open-writer'
+        report = self.root / 'crash.json'
+        result = self.invoke('--mode', 'release', '--case', 'ordinary-kill-open-writer',
+                             '--evidence', str(report))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        starts = [i for i, c in enumerate(calls) if 'start' in c]
+        stops = [i for i, c in enumerate(calls) if 'force-stop' in c]
+        self.assertEqual(len(starts), 2)
+        self.assertEqual(len(stops), 1)
+        self.assertLess(starts[0], stops[0])
+        self.assertLess(stops[0], starts[1])
+        self.assertEqual(calls[stops[0]][-1], validation.TEST_ID)
+        self.assertFalse(any('run-as' in c or 'grant' in c
+                             or 'uninstall' in c or 'clear' in c for c in calls))
+        self.assertEqual(sum('install' in c for c in calls), 1)
+        restart = json.loads(report.read_text())['processRestart']
+        self.assertEqual(restart, {'checkpoint': 'ordinary-open-writer',
+                                   'initialPid': 1234, 'restartedPid': 2345})
+
+    def test_ordinary_release_crash_rejects_a_physical_device(self):
+        result = self.invoke('--device', 'android-phone', '--mode', 'release',
+                             '--case', 'ordinary-kill-after-commit')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('requires an Android emulator', result.stderr)
+        self.assertFalse(any('build' in c or 'install' in c or 'force-stop' in c
+                             for c in self.calls()))
+
+    def test_backup_release_crash_routes_to_the_guarded_backup_entry(self):
+        self.env['FAKE_RELEASE_CASE'] = 'restore-kill-transaction'
+        report = self.root / 'restore-crash.json'
+        result = self.invoke('--target', 'backup', '--mode', 'release',
+                             '--case', 'restore-kill-transaction', '--evidence', str(report))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        build = next(c for c in calls if 'build' in c)
+        self.assertIn('integration_test/backup_restore_kill_test.dart', build)
+        stops = [c for c in calls if 'force-stop' in c]
+        self.assertEqual(len(stops), 1)
+        self.assertEqual(stops[0][-1], validation.TEST_ID)
+        self.assertFalse(any('grant' in c or 'clear' in c or 'uninstall' in c for c in calls))
+        self.assertEqual(json.loads(report.read_text())['processRestart'],
+                         {'checkpoint': 'restore-in-transaction',
+                          'initialPid': 1234, 'restartedPid': 2345})
+
+    def test_release_checkpoint_cases_match_the_android_provider(self):
+        provider = RUNNER.parents[1] / (
+            'android/app/src/main/kotlin/app/nianxia/nianxia/ValidationResultProvider.kt'
+        )
+        mappings = re.findall(r'^\s*"([a-z-]+)"\s*->\s*"([a-z-]+)"\s*$',
+                              provider.read_text(), re.MULTILINE)
+        self.assertCountEqual(mappings, validation.RELEASE_KILL_PHASES.items())
+
+    def test_backup_process_stop_rejects_non_release_and_mismatched_target(self):
+        for mode, target in (('debug', 'backup'), ('release', 'capture')):
+            with self.subTest(mode=mode, target=target):
+                result = self.invoke('--target', target, '--mode', mode,
+                                     '--case', 'restore-kill-prepared')
+                self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any('build' in c or 'install' in c or 'force-stop' in c
+                             for c in self.calls()))
+
+    def test_ordinary_release_crash_never_relaunches_a_surviving_process(self):
+        self.env.update(FAKE_RELEASE_CASE='ordinary-kill-open-writer', FAKE_STOP_STUCK='1')
+        report = self.root / 'crash.json'
+        result = self.invoke('--mode', 'release', '--case', 'ordinary-kill-open-writer',
+                             '--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('did not stop', result.stderr)
+        self.assertEqual(sum('start' in c for c in self.calls()), 1)
+        self.assertFalse(report.exists())
+
+    def test_ordinary_release_crash_rejects_a_result_from_another_process(self):
+        self.env.update(FAKE_RELEASE_CASE='ordinary-kill-after-commit', FAKE_RECOVERY_PID='3456')
+        report = self.root / 'crash.json'
+        result = self.invoke('--mode', 'release', '--case', 'ordinary-kill-after-commit',
+                             '--evidence', str(report))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('restarted PID', result.stderr)
+        self.assertFalse(report.exists())
+
+    def test_release_crash_checkpoint_with_wrong_pid_never_stops_any_process(self):
+        def fake(command, **kwargs):
+            if 'pidof' in command:
+                return SimpleNamespace(returncode=0, stdout='1234\n', stderr='')
+            if 'content' in command:
+                return SimpleNamespace(returncode=0, stderr='', stdout=json.dumps({
+                    'applicationId': validation.TEST_ID,
+                    'runId': 'nonce',
+                    'case': 'ordinary-kill-open-writer',
+                    'phase': 'ordinary-open-writer',
+                    'pid': 9999,
+                }))
+            self.fail(f'unexpected runner command {command[2:]}')
+
+        with patch.object(validation, 'run', side_effect=fake):
+            with self.assertRaisesRegex(validation.ValidationError, 'PID'):
+                validation.restart_isolated_release(
+                    ['adb', '-s', self.emulator], 'nonce', 'ordinary-kill-open-writer',
+                )
 
     def test_home_case_checks_identity_and_never_grants_microphone(self):
         self.env['FAKE_RELEASE_CASE'] = 'continuous-home'

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/ui/app.dart';
 import 'package:nianxia/ui/search.dart';
@@ -12,9 +11,10 @@ import 'package:path/path.dart' as p;
 import '../test/capture_controller_test.dart' show QueryReadyStore;
 import '../test/voice_query_test.dart' show QueryModels;
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('device microphone query, confirmation and cancellation', (
     tester,
   ) async {
@@ -31,6 +31,7 @@ void main() {
       p.join(identity['cacheRoot'] as String, 'voice-query', runId),
     ).create(recursive: true);
     final shots = await Directory(p.join(root.path, 'screenshots')).create();
+    final screenshots = ValidationScreenshots(binding, shots);
     final book = await Notebook.open(Directory(p.join(root.path, 'source')));
     final store = QueryReadyStore(
       Directory(p.join(root.path, 'model-fixture')),
@@ -59,9 +60,7 @@ void main() {
     Future<void> shot(String name) async {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
-      final bytes = await binding.takeScreenshot(name);
-      await File(p.join(shots.path, '$name.png'))
-          .writeAsBytes(bytes, flush: true);
+      await screenshots.capture(name);
     }
 
     Future<void> enterVoice() async {
@@ -104,7 +103,9 @@ void main() {
       for (final mode in [ThemeMode.dark, ThemeMode.light]) {
         await book.saveThemeMode(mode.name);
         await tester.pumpWidget(
-          NianxiaApp(key: ValueKey(mode), book: book, models: models),
+          screenshots.wrap(
+            NianxiaApp(key: ValueKey(mode), book: book, models: models),
+          ),
         );
         await waitFor(
           () => find.byKey(const Key('home-search')).evaluate().isNotEmpty,
@@ -113,7 +114,7 @@ void main() {
         await tester.tap(find.byKey(const Key('home-search')));
         await tester.pumpAndSettle();
         if (mode == ThemeMode.dark && Platform.isAndroid) {
-          await binding.convertFlutterSurfaceToImage();
+          await screenshots.prepare();
           await tester.pump();
         }
         await enterVoice();
@@ -161,21 +162,21 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
           'sourceRows': 2,
           'deviceMicrophone': 1,
           'controlledTranscription': 1,
           'themes': 2,
-          'screenshots': 12,
+          ...screenshots.metrics,
           'confirmBeforeLookup': 1,
           'cancelAndFailureCleaned': 1,
           'queryCreatedNoRecords': 1,
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       tester.testTextInput.unregister();

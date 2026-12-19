@@ -9,6 +9,8 @@ import 'local_job_store.dart';
 import '../domain/record_page.dart';
 import '../domain/restore_report.dart';
 import '../domain/search_page.dart';
+import 'capture_store.dart';
+import 'media_cleanup.dart';
 import 'record_repository.dart';
 import 'search_index.dart';
 import 'restore_store.dart';
@@ -124,11 +126,17 @@ class Storage {
   }) => _call(_Command.claimJob, [kinds, speechModelVersion]);
   Future<void> finishLocalJob(LocalJob job, {required JobOutcome outcome}) =>
       _call(_Command.finishJob, [job, outcome]);
-  Future<bool> get localJobsAvailable => _call(_Command.jobsAvailable);
-  Future<DateTime?> nextLocalJobAttempt(Set<JobKind> kinds) =>
-      _call(_Command.nextJobAttempt, [kinds]);
+  Future<JobQueueSchedule> localJobSchedule(Set<JobKind> kinds) =>
+      _call(_Command.jobSchedule, [kinds]);
+  Future<bool> get localJobsAvailable async =>
+      (await localJobSchedule(const {})).availability ==
+      JobQueueAvailability.ready;
+  Future<DateTime?> nextLocalJobAttempt(Set<JobKind> kinds) async =>
+      kinds.isEmpty ? null : (await localJobSchedule(kinds)).nextAttempt;
   Future<bool> audioProtected(String name) =>
       _call(_Command.audioProtected, [name]);
+  Future<int> quarantineUntrackedMedia(String name) =>
+      _call(_Command.quarantineUntrackedMedia, [name]);
   Future<Record?> get(String id) => _call(_Command.get, [id]);
   Future<List<Record>> all({bool includeVectors = false}) =>
       _call(_Command.all, [includeVectors]);
@@ -139,6 +147,8 @@ class Storage {
     String? parentId,
     int limit = 40,
   }) => _call(_Command.page, [after, generation, favorites, parentId, limit]);
+  Future<TimelineUpdate?> timelineUpdate(int since, {bool favorites = false}) =>
+      _call(_Command.timelineUpdate, [since, favorites]);
   Future<RecordDetail?> detail(
     String id, {
     RecordCursor? after,
@@ -163,6 +173,8 @@ class Storage {
   Future<void> ensureOrganizationVersion(String version) =>
       _call(_Command.ensureOrganization, [version]);
   Future<void> insert(Record record) => _call(_Command.insert, [record]);
+  Future<void> insertCapture(Record record, CaptureAudioStamp stamp) =>
+      _call(_Command.insertCapture, [record, stamp]);
   Future<Record> insertText(Record record, {bool standalone = false}) =>
       _call(_Command.insertText, [record, standalone]);
   Future<void> edit(String id, String text, int revision) =>
@@ -173,8 +185,17 @@ class Storage {
       _call(_Command.deletionScope, [id]);
   Future<void> delete(String id, {DeletionScope? scope}) =>
       _call(_Command.delete, [id, scope]);
-  Future<void> transcriptionState(String id, String state) =>
-      _call(_Command.transcriptionState, [id, state]);
+  Future<bool> transcriptionState(
+    String id,
+    String state, {
+    int? expectedRevision,
+    String? expectedState,
+  }) => _call(_Command.transcriptionState, [
+    id,
+    state,
+    expectedRevision,
+    expectedState,
+  ]);
   Future<bool> transcript(String id, int revision, String text) =>
       _call(_Command.transcript, [id, revision, text]);
   Future<bool> embedding(
@@ -190,6 +211,8 @@ class Storage {
     String? modelVersion,
   }) => _call(_Command.derived, [id, revision, value, modelVersion]);
   Future<List<String>> pendingMediaDeletions() => _call(_Command.pendingMedia);
+  Future<MediaCleanupPage> cleanupMediaPage(String? after) =>
+      _call(_Command.cleanupMediaPage, [after]);
   Future<void> completeMediaDeletion(String name) =>
       _call(_Command.completeMedia, [name]);
   Future<bool> completeReferencedMediaDeletions() =>
@@ -230,6 +253,8 @@ class Storage {
     String? fallback,
     bool semanticRequested = false,
     int limit = 40,
+    bool collectConfirmation = false,
+    bool confirmEmpty = false,
   }) => _call(_Command.searchSummaryPage, [
     query,
     requestId,
@@ -239,6 +264,8 @@ class Storage {
     fallback,
     semanticRequested,
     limit,
+    collectConfirmation,
+    confirmEmpty,
   ]);
   Future<void> cancelSearch(String id) => _call(_Command.cancelSearch, [id]);
 
@@ -265,14 +292,15 @@ class Storage {
 }
 
 enum _Command {
-  jobsAvailable,
-  nextJobAttempt,
+  jobSchedule,
   audioProtected,
+  quarantineUntrackedMedia,
   claimJob,
   finishJob,
   get,
   all,
   page,
+  timelineUpdate,
   detail,
   childCount,
   audioReferences,
@@ -284,6 +312,7 @@ enum _Command {
   ensureIndex,
   ensureOrganization,
   insert,
+  insertCapture,
   insertText,
   edit,
   favorite,
@@ -294,6 +323,7 @@ enum _Command {
   embedding,
   derived,
   pendingMedia,
+  cleanupMediaPage,
   completeMedia,
   completeReferencedMedia,
   snapshot,
@@ -369,15 +399,12 @@ Object? _execute(
   void Function(double) progress,
 ) {
   switch (command) {
-    case _Command.jobsAvailable:
-      return jobs.available;
-    case _Command.nextJobAttempt:
-      return jobs.nextAttempt(a[0] as Set<JobKind>);
+    case _Command.jobSchedule:
+      return jobs.schedule(a[0] as Set<JobKind>);
     case _Command.audioProtected:
-      return r.db.select(
-        'SELECT 1 FROM records WHERE audio=? UNION ALL SELECT 1 FROM pending_media_deletions WHERE audio=? LIMIT 1',
-        [a[0], a[0]],
-      ).isNotEmpty;
+      return r.isAudioProtected(a[0] as String);
+    case _Command.quarantineUntrackedMedia:
+      return MediaCleanup(r, home).quarantineUntracked(a[0] as String);
     case _Command.claimJob:
       return jobs.claim(a[0] as Set<JobKind>, a[1] as String);
     case _Command.finishJob:
@@ -394,6 +421,8 @@ Object? _execute(
         parentId: a[3] as String?,
         limit: a[4] as int,
       );
+    case _Command.timelineUpdate:
+      return r.timelineUpdate(a[0] as int, favorites: a[1] as bool);
     case _Command.detail:
       return r.detail(
         a[0] as String,
@@ -428,6 +457,15 @@ Object? _execute(
     case _Command.insert:
       r.insert(a[0] as Record);
       return null;
+    case _Command.insertCapture:
+      final record = a[0] as Record;
+      final stamp = a[1] as CaptureAudioStamp;
+      if (record.audio != '${record.id}.wav' ||
+          CaptureStore(home).vaultStamp(record.id) != stamp) {
+        throw CaptureStore.commitAudioChanged;
+      }
+      r.insert(record);
+      return null;
     case _Command.insertText:
       return r.insertText(a[0] as Record, standalone: a[1] as bool);
     case _Command.edit:
@@ -442,8 +480,12 @@ Object? _execute(
     case _Command.deletionScope:
       return r.deletionScope(a[0] as String);
     case _Command.transcriptionState:
-      r.transcriptionState(a[0] as String, a[1] as String);
-      return null;
+      return r.transcriptionState(
+        a[0] as String,
+        a[1] as String,
+        expectedRevision: a[2] as int?,
+        expectedState: a[3] as String?,
+      );
     case _Command.transcript:
       return r.transcript(a[0] as String, a[1] as int, a[2] as String);
     case _Command.embedding:
@@ -462,6 +504,8 @@ Object? _execute(
       );
     case _Command.pendingMedia:
       return r.pendingMediaDeletions();
+    case _Command.cleanupMediaPage:
+      return MediaCleanup(r, home).cleanPage(a[0] as String?);
     case _Command.completeMedia:
       r.completeMediaDeletion(a[0] as String);
       return null;
@@ -492,6 +536,8 @@ Object? _execute(
         fallback: a[5] as String?,
         semanticRequested: a[6] as bool,
         limit: a[7] as int,
+        collectConfirmation: a[8] as bool,
+        confirmEmpty: a[9] as bool,
       );
     case _Command.search:
       return searchIndex.search(

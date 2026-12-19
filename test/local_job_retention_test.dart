@@ -101,9 +101,58 @@ void main() {
       source.get('available-after-full')!.body,
       'synthetic source retained',
     );
+    final retry = jobs.nextAttempt({JobKind.embedding});
+    expect(retry, isNotNull);
     cache.execute('DROP TRIGGER full_budget');
+    expect(await embedding(), isNull);
+    await Future<void>.delayed(
+      retry!.difference(DateTime.now().toUtc()) + const Duration(milliseconds: 30),
+    );
     expect((await embedding())?.sourceId, 'available-after-full');
     expect(jobs.available, isTrue);
+  });
+
+  test('空间不足时保留在途结果，释放空间后按原租约补写确认', () async {
+    source.insert(record('ack-after-full'));
+    final first = (await embedding())!;
+    cache.execute('CREATE TABLE fill(payload BLOB)');
+    cache.execute('''CREATE TRIGGER full_ack BEFORE UPDATE ON jobs
+      WHEN OLD.state='running' AND NEW.state='pending' BEGIN
+        INSERT INTO fill VALUES (zeroblob(9437184)); END''');
+    await jobs.finish(first, JobOutcome.failedTransient);
+    final before = cache.select(
+      'SELECT state,attempt,lease_token FROM jobs WHERE key=?',
+      [first.key],
+    ).single;
+    expect(before['state'], 'running');
+    expect(before['attempt'], 1);
+    expect(before['lease_token'], first.leaseToken);
+    expect(jobs.available, isFalse);
+    final retry = jobs.nextAttempt({JobKind.embedding});
+    expect(retry, isNotNull);
+    cache.execute('DROP TRIGGER full_ack');
+    await Future<void>.delayed(
+      retry!.difference(DateTime.now().toUtc()) + const Duration(milliseconds: 30),
+    );
+    expect(await embedding(), isNull);
+    expect(jobs.available, isTrue);
+    final after = cache.select(
+      'SELECT state,attempt,lease_token,error_code FROM jobs WHERE key=?',
+      [first.key],
+    ).single;
+    expect(after['state'], 'pending');
+    expect(after['attempt'], 1);
+    expect(after['lease_token'], '');
+    expect(after['error_code'], 'transient');
+    cache.execute('UPDATE jobs SET next_attempt_at=0');
+    final second = (await embedding())!;
+    expect(second.attempt, 2);
+    expect(second.leaseToken, isNot(first.leaseToken));
+    await jobs.finish(first, JobOutcome.failedPermanent);
+    expect(
+      cache.select('SELECT lease_token FROM jobs').single['lease_token'],
+      second.leaseToken,
+    );
   });
 
   test('只认领向量任务不能用缺省语音版本清除当前转写失败上限', () async {

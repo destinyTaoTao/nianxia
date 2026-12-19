@@ -36,6 +36,18 @@ class VoiceOnlyStore extends ModelStore {
   Future<bool> ready(String id) async => id == 'sensevoice';
 }
 
+class _LifecycleModels extends LocalModels {
+  _LifecycleModels(super.store);
+
+  bool? foreground;
+
+  @override
+  void setAppForeground(bool foreground) {
+    this.foreground = foreground;
+    super.setAppForeground(foreground);
+  }
+}
+
 void main() {
   late Directory home;
   late Notebook book;
@@ -48,6 +60,31 @@ void main() {
       await book.close();
       await home.delete(recursive: true);
     });
+  });
+  testWidgets('后台挂载或替换模型立即同步当前生命周期', (tester) async {
+    final first = _LifecycleModels(ModelStore(home, []));
+    final second = _LifecycleModels(ModelStore(home, []));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    try {
+      tester.binding.scheduleForcedFrame();
+      await tester.pumpWidget(NianxiaApp(book: book, models: first));
+      expect(find.byType(NianxiaApp), findsOneWidget);
+      expect(first.foreground, isFalse);
+      tester.binding.scheduleForcedFrame();
+      await tester.pumpWidget(NianxiaApp(book: book, models: second));
+      expect(second.foreground, isFalse);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(second.foreground, isTrue);
+    } finally {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpStorageAndSettle(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(() async {
+        await first.close();
+        await second.close();
+      });
+    }
   });
   testWidgets('无正文的录音详情区分待处理、处理中和失败，不误报等待', (tester) async {
     late Record record;

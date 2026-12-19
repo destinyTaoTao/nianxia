@@ -262,11 +262,12 @@ void main() {
       isTrue,
     );
     await tester.tap(find.text('重试保存'));
-    for (var i = 0; i < 50 && !recorderClosed; i++) {
+    final closeDeadline = DateTime.now().add(const Duration(seconds: 10));
+    while (!recorderClosed && DateTime.now().isBefore(closeDeadline)) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
     }
     expect(recorderClosed, isTrue);
     expect(

@@ -162,6 +162,25 @@ class SchemaMigrations {
     }
     db.execute('PRAGMA journal_mode = WAL');
     db.execute('PRAGMA synchronous = FULL');
+    _ensureAccessPaths(db);
+  }
+
+  static void _ensureAccessPaths(Database db) {
+    // Rebuildable access paths; no original fields or schema version change.
+    const statements = [
+      'CREATE INDEX IF NOT EXISTS records_timeline ON records(parent_id,created_at DESC,id)',
+      'CREATE INDEX IF NOT EXISTS records_favorite_timeline ON records(favorite,created_at DESC,id)',
+      'CREATE INDEX IF NOT EXISTS records_transcription ON records(transcription,id)',
+      'CREATE INDEX IF NOT EXISTS records_audio ON records(audio) WHERE audio IS NOT NULL',
+    ];
+    for (final statement in statements) {
+      try {
+        db.execute(statement);
+      } on SqliteException catch (error) {
+        if (error.resultCode != SqlError.SQLITE_FULL) rethrow;
+        // Queries can still read the original tables. Retry on the next open.
+      }
+    }
   }
 
   /// Safe for a read-only connection; never switches journal mode or schema.

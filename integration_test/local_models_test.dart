@@ -67,7 +67,7 @@ void main() {
           'Native smoke: ASR characters=${text.length}; BGE related=$good unrelated=$bad',
         );
       } finally {
-        store.dispose();
+        await models.close();
       }
     });
   });

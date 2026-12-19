@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:nianxia/data/record_repository.dart';
+import 'package:nianxia/data/schema_migrations.dart';
 
 import 'fixtures/schema_v1.dart';
 
@@ -253,6 +254,131 @@ void main() {
       snapshot.close();
     } finally {
       r.close();
+    }
+  });
+
+  test('opening an existing v2 library indexes audio reference checks', () {
+    fixture();
+    final original = RecordRepository(home);
+    final rawBefore = original.db.select('SELECT * FROM records ORDER BY id');
+    original.db.execute('DROP INDEX IF EXISTS records_audio');
+    original.close();
+
+    final reopened = RecordRepository(home);
+    try {
+      expect(reopened.db.select('PRAGMA user_version').single.values.single, 2);
+      expect(
+        reopened.db.select('SELECT * FROM records ORDER BY id'),
+        rawBefore,
+      );
+      const check = 'SELECT 1 FROM records WHERE audio=? LIMIT 1';
+      final path =
+          reopened.db.select('EXPLAIN QUERY PLAN $check', [
+                'original.wav',
+              ]).single['detail']
+              as String;
+      expect(path, contains('USING COVERING INDEX'));
+      expect(reopened.db.select(check, ['original.wav']), hasLength(1));
+      expect(reopened.db.select(check, ['missing.wav']), isEmpty);
+    } finally {
+      reopened.close();
+    }
+  });
+
+  test('media index space exhaustion preserves access and retries on open', () {
+    final path = '${home.path}/records.sqlite';
+    final db = sqlite3.open(path);
+    try {
+      SchemaMigrations.open(db, path);
+      db.execute('DROP INDEX IF EXISTS records_audio');
+      db.execute('''
+        WITH RECURSIVE ids(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM ids WHERE n<1000)
+        INSERT INTO records (id,body,created_at,timezone,offset_minutes,revision,favorite,audio,duration_ms,transcription)
+        SELECT printf('%036d',n),'synthetic','2026-01-01T00:00:00Z','UTC',0,1,0,printf('%036d.wav',n),100,'none'
+        FROM ids
+      ''');
+      final pages = db.select('PRAGMA page_count').single.values.single as int;
+      db.execute('PRAGMA max_page_count=$pages');
+      expect(
+        () => db.execute(
+          'CREATE INDEX records_audio ON records(audio) WHERE audio IS NOT NULL',
+        ),
+        throwsA(
+          isA<SqliteException>().having(
+            (error) => error.resultCode,
+            'resultCode',
+            SqlError.SQLITE_FULL,
+          ),
+        ),
+      );
+
+      SchemaMigrations.open(db, path);
+      final name = '${'1'.padLeft(36, '0')}.wav';
+      const query = 'SELECT 1 FROM records WHERE audio=? LIMIT 1';
+      String plan() =>
+          db.select('EXPLAIN QUERY PLAN $query', [name]).single['detail']
+              as String;
+      expect(db.select(query, [name]), hasLength(1));
+      expect(plan(), contains('SCAN records'));
+
+      db.execute('PRAGMA max_page_count=${pages + 64}');
+      SchemaMigrations.open(db, path);
+      expect(plan(), contains('USING COVERING INDEX'));
+      expect(
+        db.select('SELECT count(*) FROM records').single.values.single,
+        1000,
+      );
+    } finally {
+      db.close();
+    }
+  });
+
+  test('existing v2 notes stay readable when optional indexes cannot grow', () {
+    fixture();
+    final path = '${home.path}/records.sqlite';
+    final db = sqlite3.open(path);
+    try {
+      SchemaMigrations.open(db, path);
+      const optionalIndexes = {
+        'records_timeline',
+        'records_favorite_timeline',
+        'records_transcription',
+        'records_audio',
+      };
+      for (final index in optionalIndexes) {
+        db.execute('DROP INDEX $index');
+      }
+      db.execute('''
+        WITH RECURSIVE ids(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM ids WHERE n<1000)
+        INSERT INTO records (id,body,created_at,timezone,offset_minutes,revision,favorite,audio,duration_ms,transcription)
+        SELECT printf('%036d',n),'synthetic','2026-01-01T00:00:00Z','UTC',0,1,0,printf('%036d.wav',n),100,'none'
+        FROM ids
+      ''');
+      Set<String> indexes() => db
+          .select("SELECT name FROM sqlite_schema WHERE type='index'")
+          .map((row) => row['name'] as String)
+          .toSet();
+      ResultSet notes() => db.select(
+        "SELECT * FROM records WHERE id IN ('parent','child') ORDER BY id",
+      );
+      final original = notes();
+      expect(original.map((row) => row['body']), ['追加', '原文不改写']);
+
+      // The page cap applies to this connection, so exercise the same schema
+      // open routine that RecordRepository calls on its own connection.
+      final pages = db.select('PRAGMA page_count').single.values.single as int;
+      db.execute('PRAGMA max_page_count=$pages');
+      SchemaMigrations.open(db, path);
+      expect(indexes().intersection(optionalIndexes), isEmpty);
+      expect(notes(), original);
+      expect(db.select('PRAGMA user_version').single.values.single, 2);
+
+      db.execute('PRAGMA max_page_count=${pages + 128}');
+      SchemaMigrations.open(db, path);
+      expect(indexes().intersection(optionalIndexes), optionalIndexes);
+      expect(notes(), original);
+    } finally {
+      db.close();
     }
   });
 

@@ -1,17 +1,18 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/ui/app.dart';
 import 'package:path/path.dart' as p;
 
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets(
     'continuous home text entry and real keyboard in isolated workspace',
     (tester) async {
@@ -30,6 +31,7 @@ void main() {
       );
       final shots = await Directory(p.join(root.path, 'screenshots'))
           .create(recursive: true);
+      final screenshots = ValidationScreenshots(binding, shots);
       var date = DateTime(2026, 11, 15, 17, 50);
       final book = await Notebook.open(
         Directory(p.join(root.path, 'source')),
@@ -42,7 +44,9 @@ void main() {
         date = DateTime(2026, 11, 16, 10, 24);
         await book.saveText('优化数据库查询\n先检查慢查询，再评估索引；不要先加缓存。');
         await tester.pumpWidget(
-          NianxiaApp(book: book, initialTheme: ThemeMode.dark),
+          screenshots.wrap(
+            NianxiaApp(book: book, initialTheme: ThemeMode.dark),
+          ),
         );
         Future<void> waitFor(bool Function() condition) async {
           final deadline = DateTime.now().add(const Duration(seconds: 15));
@@ -56,14 +60,12 @@ void main() {
 
         await waitFor(() => find.text('优化数据库查询').evaluate().isNotEmpty);
         if (Platform.isAndroid) {
-          await binding.convertFlutterSurfaceToImage();
+          await screenshots.prepare();
           await tester.pump();
         }
         Future<void> shot(String name) async {
           await tester.pumpAndSettle();
-          final bytes = await binding.takeScreenshot(name);
-          await File(p.join(shots.path, '$name.png'))
-              .writeAsBytes(bytes, flush: true);
+          await screenshots.capture(name);
         }
 
         await shot('home-dark');
@@ -124,17 +126,95 @@ void main() {
         await shot('text-large-keyboard');
         await Future<void>.delayed(const Duration(seconds: 4));
         expect(tester.takeException(), isNull);
-        binding.reportData = await writeValidationResult(
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+
+        // Keep the short UI fixture for screenshots, then exercise both
+        // continuation paths against the device's SQLite implementation.
+        final expected = await book.records;
+        final starred = <String>{};
+        for (var i = 0; i < 81; i++) {
+          date = DateTime(2026, 11, 17, 9).add(Duration(seconds: i ~/ 7));
+          final record = await book.saveText('分页便笺 $i');
+          expected.add(record);
+          if (i.isEven) {
+            await book.favorite(record.id, true);
+            starred.add(record.id);
+          }
+        }
+        expected.sort((a, b) {
+          final byTime = b.createdAt.compareTo(a.createdAt);
+          return byTime == 0 ? a.id.compareTo(b.id) : byTime;
+        });
+        Future<int> verifyPages(bool favorites) async {
+          var page = await book.page(favorites: favorites);
+          final ids = <String>[];
+          var pages = 0;
+          while (true) {
+            expect(page.reset, isFalse);
+            ids.addAll(page.entries.map((entry) => entry.record.id));
+            pages++;
+            final next = page.next;
+            if (next == null) break;
+            page = await book.page(
+              after: next,
+              generation: page.generation,
+              favorites: favorites,
+            );
+          }
+          expect(
+            ids,
+            expected
+                .map((r) => r.id)
+                .where((id) => !favorites || starred.contains(id)),
+          );
+          return pages;
+        }
+
+        final allPages = await verifyPages(false);
+        final favoritePages = await verifyPages(true);
+        expect(allPages, 3);
+        expect(favoritePages, 2);
+        final initial = await book.page();
+        final edited = initial.entries.last.record;
+        await book.edit(
+          edited.id,
+          '分页后更新原文',
+          expectedRevision: edited.revision,
+        );
+        final update = await book.timelineUpdate(initial.generation);
+        expect(update, isNotNull);
+        expect(update!.entries.single.record.id, edited.id);
+        expect(update.entries.single.record.body, '分页后更新原文');
+        final continuation = await book.page(
+          after: initial.next,
+          generation: update.generation,
+        );
+        expect(continuation.reset, isFalse);
+        expect(
+          continuation.entries.map((entry) => entry.record.id),
+          expected.skip(40).take(40).map((record) => record.id),
+        );
+        binding.reportData = validationResult(
           passed: true,
           metrics: {
             'sourceRows': 4,
             'lightAndDarkScreens': 1,
+            'nativeScreenshots': kReleaseMode
+                ? 0
+                : screenshots.metrics['screenshots']!,
+            ...screenshots.metrics,
             'actualKeyboardInsetsObserved': 1,
             'largeTextScale': 2,
+            'timelineRows': expected.length,
+            'timelinePages': allPages,
+            'favoriteRows': starred.length,
+            'favoritePages': favoritePages,
+            'timelinePatchedRows': update.entries.length,
           },
         );
       } catch (_) {
-        binding.reportData = await writeValidationResult(passed: false);
+        binding.reportData = validationResult(passed: false);
         rethrow;
       } finally {
         tester.testTextInput.unregister();

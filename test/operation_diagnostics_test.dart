@@ -243,6 +243,34 @@ void main() {
     }
   });
 
+  test('等待语义查询时取消只记一个终态，迟到错误不写入诊断', () async {
+    const privateText = 'private-cancelled-query-sentinel';
+    final engine = _PendingSearch();
+    final token = SearchCancellation();
+    final searching = session.book.searchPage(
+      SearchQuery(text: privateText),
+      embedder: engine,
+      cancellation: token,
+    );
+    try {
+      await engine.started.future;
+      final cancelled = expectLater(
+        searching.timeout(const Duration(milliseconds: 300)),
+        throwsA(same(SearchCancellation.error)),
+      );
+      token.cancel();
+      await cancelled;
+      engine.answer.completeError(StateError(privateText));
+      await Future<void>.delayed(Duration.zero);
+      final entries = await events(session.diagnostics);
+      final searches = entries.where((e) => e['kind'] == 'search').toList();
+      expect(searches.map((e) => e['result']), ['cancelled']);
+      expect(jsonEncode(entries), isNot(contains(privateText)));
+    } finally {
+      if (!engine.answer.isCompleted) engine.answer.complete([1, 0]);
+    }
+  });
+
   test('源修订使真实分页失效时记为stale，不重复计成功', () async {
     for (var i = 0; i < 3; i++) {
       await session.book.saveText('paging marker $i');

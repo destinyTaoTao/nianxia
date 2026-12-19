@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/capture_session_controller.dart';
 import 'package:nianxia/app/inference_runtime.dart';
 import 'package:nianxia/app/notebook.dart';
@@ -14,6 +13,7 @@ import 'package:nianxia/ui/app.dart';
 import 'package:path/path.dart' as p;
 
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
 
 // This case validates the real microphone/control/source boundary. It deliberately
 // has no speech model: no captured room audio is transcribed or exported.
@@ -37,13 +37,11 @@ class _UnavailableRuntime extends ChangeNotifier implements InferenceRuntime {
 }
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('native recording UI keeps one owner and commits before saved', (
     tester,
   ) async {
     await requireIsolatedValidation();
-    tester.testTextInput.register();
-    addTearDown(tester.testTextInput.unregister);
     const runId = String.fromEnvironment('VALIDATION_RUN_ID');
     const channel = MethodChannel('app.nianxia/capture');
     final identity = (await const MethodChannel('app.nianxia/system')
@@ -58,6 +56,7 @@ void main() {
     String? ownedId;
     Directory? blockedJournal;
     try {
+      tester.testTextInput.register();
       await expectLater(
         channel.invokeMethod<void>('setValidationWorkspace', {
           'runId': '../bad',
@@ -72,11 +71,16 @@ void main() {
       await book.saveText('离线记录的想法\n先可靠保存，再慢慢整理。');
       await book.saveText('周末散步\n带上相机，看看街边的树。');
       capture = CaptureSessionController(NativeCaptureBridge(), book, runtime);
+      final shots = await Directory(p.join(root.path, 'screenshots'))
+          .create(recursive: true);
+      final screenshots = ValidationScreenshots(binding, shots);
       await tester.pumpWidget(
-        NianxiaApp(
-          book: book,
-          captureSession: capture,
-          initialTheme: ThemeMode.dark,
+        screenshots.wrap(
+          NianxiaApp(
+            book: book,
+            captureSession: capture,
+            initialTheme: ThemeMode.dark,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -90,19 +94,13 @@ void main() {
       }
 
       Future<void> screenshot(String name) async {
-        if (const bool.fromEnvironment('dart.vm.product')) return;
-        final directory = await Directory(p.join(root.path, 'screenshots'))
-            .create(recursive: true);
         await tester.pump(const Duration(milliseconds: 120));
         await tester.pump(const Duration(milliseconds: 120));
-        final bytes = await binding.takeScreenshot(name);
-        await File(p.join(directory.path, '$name.png'))
-            .writeAsBytes(bytes, flush: true);
+        await screenshots.capture(name);
       }
 
-      if (Platform.isAndroid &&
-          !const bool.fromEnvironment('dart.vm.product')) {
-        await binding.convertFlutterSurfaceToImage();
+      if (Platform.isAndroid) {
+        await screenshots.prepare();
         await tester.pump();
       }
       await screenshot('home-dark');
@@ -163,14 +161,15 @@ void main() {
       await tester.tap(find.byKey(const Key('theme-choice-light')));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(BackButton));
+      final homeVoiceMode = find.byKey(const Key('home-mode-voice'));
       await waitFor(
         () =>
-            Theme.of(tester.element(find.text('按住说话'))).brightness ==
-            Brightness.light,
+            homeVoiceMode.evaluate().isNotEmpty &&
+            Theme.of(tester.element(homeVoiceMode)).brightness ==
+                Brightness.light,
       );
       await screenshot('home-light');
       tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
       await screenshot('home-large-text');
       await tester.tap(find.text('点按录音'));
@@ -244,7 +243,7 @@ void main() {
       FocusScope.of(tester.element(find.byKey(const Key('search-input'))))
           .unfocus();
       await waitFor(() => tester.view.viewInsets.bottom == 0);
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
           'sourceRows': (await book.records).length,
@@ -257,14 +256,17 @@ void main() {
           'largeTextStopMinHeight': 48,
           'actualKeyboardInsetsObserved': 1,
           'lightAndDarkScreens': 1,
+          ...screenshots.metrics,
           'nativeJournalFaultRetried': 1,
           'closedWaveBeforeJournalRecovery': 1,
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      tester.testTextInput.unregister();
       await tester.pumpWidget(const SizedBox());
       if (blockedJournal != null && await blockedJournal.exists()) {
         await blockedJournal.delete();

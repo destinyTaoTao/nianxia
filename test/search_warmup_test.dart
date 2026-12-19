@@ -13,6 +13,108 @@ import 'package:nianxia/domain/record.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void main() {
+  test('重开按批对账，识别 rowid 互换、未增 revision 的改写及删除', () async {
+    final home = await Directory.systemTemp.createTemp('nx-reconcile-batch-');
+    final source = RecordRepository(home);
+    var index = SearchIndex(source, home);
+    try {
+      source.transaction(() {
+        for (var i = 0; i < 131; i++) {
+          source.insert(
+            Record(
+              id: i.toString().padLeft(3, '0'),
+              body: switch (i) {
+                0 => '旧签名',
+                65 => '待删除记录',
+                _ => '常用原文 $i',
+              },
+              createdAt: DateTime.utc(2026),
+              timezone: 'UTC',
+              offsetMinutes: 0,
+            ),
+          );
+        }
+        expect(source.embedding('000', 1, [1, 0]), isTrue);
+        expect(source.embedding('001', 1, [1, 0]), isTrue);
+      });
+      await index.waitForIndexing();
+      await index.close();
+
+      final external = sqlite3.open('${home.path}/records.sqlite');
+      try {
+        int rowId(String id) =>
+            external
+                    .select('SELECT rowid FROM records WHERE id=?', [id])
+                    .single
+                    .values
+                    .single
+                as int;
+        final first = rowId('000');
+        final second = rowId('001');
+        final updatedVector = ByteData(8)..setFloat32(4, 1, Endian.little);
+        external.execute('BEGIN');
+        external.execute("UPDATE records SET rowid=-1 WHERE id='000'");
+        external.execute("UPDATE records SET rowid=? WHERE id='001'", [first]);
+        external.execute(
+          "UPDATE records SET rowid=?,body='新签名' WHERE id='000'",
+          [second],
+        );
+        external.execute(
+          "UPDATE record_embeddings SET payload=? WHERE record_id='000'",
+          [updatedVector.buffer.asUint8List()],
+        );
+        external.execute("DELETE FROM records WHERE id='065'");
+        external.execute('COMMIT');
+      } finally {
+        external.close();
+      }
+      final rows = source.db.select('SELECT rowid,* FROM records ORDER BY id');
+      final vectors = source.db.select(
+        'SELECT * FROM record_embeddings ORDER BY record_id',
+      );
+      var projected = 0;
+      var membership = 0;
+      source.db.trace = SqliteTraceCallback(
+        (event) {
+          if (event is SqliteTraceStatement) {
+            final sql = event.sql ?? '';
+            if (sql.startsWith('SELECT r.rowid AS source_rowid')) projected++;
+            if (sql.startsWith('SELECT 1 FROM records WHERE id=') ||
+                sql.startsWith('SELECT id FROM records WHERE id IN (')) {
+              membership++;
+            }
+          }
+          return 0;
+        },
+        row: false,
+        profile: false,
+      );
+      index = SearchIndex(source, home);
+      await index.waitForIndexing();
+      source.db.trace = null;
+      expect(projected, inInclusiveRange(1, 4));
+      expect(membership, inInclusiveRange(1, 4));
+      Future<SearchResults> find(String q, {List<double>? vector}) => index
+          .search(q, null, null, vector, 'unversioned', null, vector != null);
+      expect((await find('新签名')).single.record.id, '000');
+      expect(await find('旧签名'), isEmpty);
+      expect(await find('待删除记录'), isEmpty);
+      final semantic = await find('另一种表达', vector: [1, 0]);
+      expect(semantic.single.record.id, '001');
+      expect(semantic.fallbackReason, isNull);
+      expect(source.db.select('SELECT rowid,* FROM records ORDER BY id'), rows);
+      expect(
+        source.db.select('SELECT * FROM record_embeddings ORDER BY record_id'),
+        vectors,
+      );
+    } finally {
+      source.db.trace = null;
+      await index.close();
+      source.close();
+      await home.delete(recursive: true);
+    }
+  });
+
   test(
     'continuous same-model embedding writes do not starve cold semantic query',
     () async {
@@ -236,7 +338,7 @@ void main() {
             mode: OpenMode.readOnly,
           );
           try {
-            expect(upgraded.userVersion, 3);
+            expect(upgraded.userVersion, 4);
             expect(
               upgraded
                   .select(

@@ -225,6 +225,29 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
+  void _cancelObserver(Future<void> Function()? cancel) {
+    if (cancel == null) return;
+    final watch = Stopwatch()..start();
+    unawaited(
+      Future<void>.sync(cancel).catchError((Object _) {
+        _recordOutcome(
+          DiagnosticPhase.cleanup,
+          DiagnosticResult.failed,
+          watch,
+          code: DiagnosticErrorCode.unavailable,
+        );
+      }),
+    );
+  }
+
+  void _detachPcm() {
+    final subscription = _pcm;
+    _pcm = null;
+    // Stop delivery now. Adapter teardown can finish independently of the
+    // writer, whose pending PCM writes must still be drained and sealed.
+    _cancelObserver(subscription?.cancel);
+  }
+
   Future<void> _cleanQuery() async {
     try {
       if (query && draft != null) {
@@ -346,6 +369,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
       _notify();
     } catch (e) {
       final stopped = await _stopDevice();
+      _detachPcm();
       try {
         await _closeWriter();
       } catch (_) {}
@@ -358,7 +382,8 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
             : '无法开始录音，请检查麦克风权限和剩余空间。';
       }
       await _cleanQuery();
-      _releaseLeaseIfStopped();
+      // Discard owns the lease until it has journaled and cleaned this draft.
+      if (state != 'discarding') _releaseLeaseIfStopped();
       _recordOutcome(
         DiagnosticPhase.prepare,
         !_deviceMayBeActive && (_startInterrupted || _disposed)
@@ -400,7 +425,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
       if (stop == _DeviceStop.recovered) {
         throw const NotebookException('停止录音时发生错误，有效片段可恢复。');
       }
-      await _pcm?.cancel();
+      _detachPcm();
       await _closeWriter();
       models?.setCaptureActive(false);
       if (query) {
@@ -413,7 +438,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
       }
       state = 'done';
     } catch (e) {
-      await _pcm?.cancel();
+      _detachPcm();
       try {
         await _closeWriter();
       } catch (_) {}
@@ -428,15 +453,8 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
         book.changed();
       }
     } finally {
-      // Stop failure happens before transcribeQuery; cleanup must cover that
-      // path too. Closing the writer first keeps no live handle on query audio.
-      if (query) {
-        try {
-          await _pcm?.cancel();
-          await _closeWriter();
-        } catch (_) {}
-        await _cleanQuery();
-      }
+      // This also removes query audio when stop failed before transcription.
+      if (query) await _cleanQuery();
       _releaseLeaseIfStopped();
       _recordTerminal(watch);
       _notify();
@@ -452,7 +470,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     _notify();
     try {
       await _requireStopped();
-      await _pcm?.cancel();
+      _detachPcm();
       await _closeWriter();
       saved = await book.finishCapture(
         draft!,
@@ -496,11 +514,9 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
       await _starting;
       await _requireStopped();
       if (draft != null && !query) {
-        await book.captures
-            .marker(draft!.id)
-            .writeAsString('{"discarded":true}', flush: true);
+        await book.requestLocalCaptureDiscard(draft!);
       }
-      await _pcm?.cancel();
+      _detachPcm();
       try {
         await _closeWriter();
       } catch (_) {}
@@ -573,11 +589,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     // Stop is requested before unsubscribing: some adapters need that request
     // to acknowledge stream cancellation. Neither depends on the other's reply.
     final stopping = _stopDevice();
-    try {
-      await _pcm?.cancel();
-    } catch (_) {
-      // Device acknowledgement and the private writer still need cleanup.
-    }
+    _detachPcm();
     try {
       await _closeWriter();
     } catch (_) {
@@ -593,7 +605,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     }
     try {
       await _requireStopped();
-      await _pcm?.cancel();
+      _detachPcm();
       if (!_deviceClosed) {
         await microphone.close();
         _deviceClosed = true;
@@ -614,18 +626,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     _screenOff.removeListener(_onScreenOff);
     _timer?.cancel();
     for (final cancel in [_amplitude?.cancel, _states?.cancel]) {
-      if (cancel == null) continue;
-      final watch = Stopwatch()..start();
-      unawaited(
-        Future<void>.sync(cancel).catchError((Object _) {
-          _recordOutcome(
-            DiagnosticPhase.cleanup,
-            DiagnosticResult.failed,
-            watch,
-            code: DiagnosticErrorCode.unavailable,
-          );
-        }),
-      );
+      _cancelObserver(cancel);
     }
     unawaited(_release());
     super.dispose();

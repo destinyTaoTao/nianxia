@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/platform/playback_coordinator.dart';
 import 'package:nianxia/ui/app.dart';
@@ -17,9 +16,10 @@ import 'package:nianxia/platform/local_models.dart';
 import '../test/support/storage_probe.dart';
 import 'support/fixture_record_platform.dart';
 import 'support/isolated_validation.dart';
+import 'support/validation_screenshots.dart';
 
 void main() {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = initializeIsolatedValidation();
   testWidgets('offline combined continuous notebook with real models', (
     tester,
   ) async {
@@ -37,7 +37,8 @@ void main() {
     );
     final shots = await Directory(p.join(root.path, 'screenshots'))
         .create(recursive: true);
-    var minute = 0, screenshotCount = 0;
+    final screenshots = ValidationScreenshots(binding, shots);
+    var minute = 0;
     final book = await Notebook.open(
       Directory(p.join(root.path, 'source')),
       clock: () => DateTime.utc(2026, 11, 20, 9, minute++),
@@ -72,10 +73,7 @@ void main() {
     Future<void> shot(String name) async {
       await tester.pump(const Duration(milliseconds: 250));
       await tester.pumpAndSettle();
-      final bytes = await binding.takeScreenshot(name);
-      await File(p.join(shots.path, '$name.png'))
-          .writeAsBytes(bytes, flush: true);
-      screenshotCount++;
+      await screenshots.capture(name);
     }
 
     final store = ModelStore(
@@ -111,13 +109,15 @@ void main() {
       expect(await store.ready('bge'), isTrue);
       await book.saveThemeMode('light');
       await tester.pumpWidget(
-        NianxiaApp(book: book, models: models, shortcut: shortcut),
+        screenshots.wrap(
+          NianxiaApp(book: book, models: models, shortcut: shortcut),
+        ),
       );
       await waitFor(
         () => find.byKey(const Key('hold-record')).evaluate().isNotEmpty,
       );
       tester.testTextInput.register();
-      await binding.convertFlutterSurfaceToImage();
+      await screenshots.prepare();
       await tester.pump();
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('hold-record'))),
@@ -236,10 +236,10 @@ void main() {
       );
       expect(network.attempts, 0);
       await shot('deleted');
-      binding.reportData = await writeValidationResult(
+      binding.reportData = validationResult(
         passed: true,
         metrics: {
-          'screenshots': screenshotCount,
+          ...screenshots.metrics,
           'actualASR': 2,
           'actualBGE': 1,
           'networkAttempts': network.attempts,
@@ -249,7 +249,7 @@ void main() {
         },
       );
     } catch (_) {
-      binding.reportData = await writeValidationResult(passed: false);
+      binding.reportData = validationResult(passed: false);
       rethrow;
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -261,7 +261,7 @@ void main() {
       HttpOverrides.global = previous;
       await playback.release();
       await book.close();
-      store.dispose();
+      await models.close();
       await Directory(p.join(root.path, 'source')).delete(recursive: true);
     }
   }, timeout: const Timeout(Duration(minutes: 8)));

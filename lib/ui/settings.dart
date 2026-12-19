@@ -360,33 +360,14 @@ class _SettingsPageState extends State<SettingsPage> {
         progress = 0;
         status = '正在校验备份';
       });
-      RestoreReport result;
-      Uint8List? password;
-      try {
-        try {
-          result = await backup.restore(
-            File(selected.path!),
-            progress: updateProgress,
-          );
-        } on BackupPasswordRequired {
-          if (backup.cipher == null) {
-            throw const NotebookException('此版本暂未启用密码备份恢复，请保留文件，使用已支持的版本恢复。');
-          }
-          if (!mounted) return;
-          password = await requestBackupPassword(context, creating: false);
-          if (password == null || cancelRequested) {
-            if (mounted) setState(() => status = '已取消恢复，原有记录保持不变。');
-            return;
-          }
-          result = await backup.restore(
-            File(selected.path!),
-            passwordUtf8: password,
-            progress: updateProgress,
-          );
-        }
-      } finally {
-        password?.fillRange(0, password.length, 0);
-      }
+      final result = await backup.restore(
+        File(selected.path!),
+        progress: updateProgress,
+        requestPassword: () async {
+          if (!mounted || cancelRequested) return null;
+          return requestBackupPassword(context, creating: false);
+        },
+      );
       if (mounted) {
         setState(
           () => status =
