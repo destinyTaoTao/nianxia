@@ -40,7 +40,19 @@ class SearchEventTime {
   static final _joint = RegExp(r'和|以及|与|两项|分开|分两|两轮');
   static final _part = RegExp(r'单(?:独|这|那)|这一项|只做|第[一二三\d]+轮|最后一[轮次]');
   static final _totalOnly = RegExp(r'累计时间|(?:一共|合计|总共).{0,24}(?:没|未|缺|分项|逐项)');
-  static final _afterWarmup = RegExp(r'预热(?:了|完)?(?:之|以)?后');
+  static final _afterWarmup = RegExp(
+    r'(?:预热|预烤|暖机|空转)(?:了|完)?(?:之|以)?后|'
+    r'(?:加|倒|放|装|投|入).{0,5}(?:进去|完|后).{0,4}(?:再|还要|还得)',
+  );
+  static final _advance = RegExp(r'提前|事先');
+  static final _late = RegExp(r'迟到|晚到|晚点|迟了|延后');
+  static final _setting = RegExp(r'[高中低](?:档|挡|速|温|压|水位|位模式|频|功率)(?![度率表计器])');
+  static String? _uniqueSetting(String text) => _setting
+      .allMatches(text)
+      .singleOrNull?[0]
+      ?.replaceAll('挡', '档')
+      .replaceAll('水位', '位')
+      .replaceAll('位模式', '位');
   static final _warmup = RegExp(r'预热|预烤|空转|暖机');
   static final _return = RegExp(r'返程|回程|回来|回去|返回');
   static final _outbound = RegExp(r'去程|去[^，,。]{0,10}那班|出发去');
@@ -147,6 +159,22 @@ class SearchEventTime {
     if (_continuation.hasMatch(later)) return true;
     if (_joint.hasMatch(body) && _unassigned.hasMatch(later)) return false;
     if (_field == _Field.duration) {
+      if (_advance.hasMatch(_question) &&
+          !_late.hasMatch(_question) &&
+          !_advance.hasMatch(body) &&
+          clauses.where(_hasTime).every(_late.hasMatch)) {
+        return false;
+      }
+      final setting = _uniqueSetting(_question);
+      if (setting != null &&
+          clauses.where(_hasTime).every((clause) {
+            final other = _uniqueSetting(clause);
+            return other != null &&
+                other[0] != setting[0] &&
+                other.substring(1) == setting.substring(1);
+          })) {
+        return false;
+      }
       if (_part.hasMatch(_question) &&
           _totalOnly.hasMatch(body) &&
           _duration.allMatches(body).take(2).length == 1) {

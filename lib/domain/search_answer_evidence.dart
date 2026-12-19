@@ -75,7 +75,7 @@ enum SearchAnswerEvidence {
       r'上午|下午|早上|晚上|凌晨|午夜|中午|傍晚|半夜|天亮|饭后|饭前|下班后|下班前|放学后|开门后|开门前|早餐后|晚饭后|全天|随时',
     ),
     duration: RegExp(
-      '$_number\\s*(?:个\\s*)?(?:小时|钟头|分钟|分半|[毫微纳]?秒|刻钟|天|星期|周|个月|年|夜|晚|宿|晌|季度|'
+      '(?!(?<=同)一[天晚夜])$_number\\s*(?:个\\s*)?(?:小时|钟头|分钟|分半|[毫微纳]?秒|刻钟|天|星期|周|个月|年|夜|晚|宿|晌|季度|'
       r'(?:ms|us|µs|ns|s|min|hr)\b)|'
       r'一会(?:儿)?|片刻|马上|立刻|立即|无需等待|不用等|不必等|无需预热|不用预热|过夜|隔夜|通宵|随到随',
       caseSensitive: false,
@@ -145,7 +145,7 @@ enum SearchAnswerEvidence {
   static final _hasTotal = RegExp(_total);
   // "前几天记的点子" supplies context, it does not ask for elapsed time.
   static final _relative = RegExp(
-    r'(?:过去|最近|之前|最初|前|头|这|那|好|近|哪)几(?:个月|分钟|小时|天|周|秒|次|回|页|箱|遍|轮)',
+    r'(?:过去|最近|之前|最初|(?<!提)前|头|这|那|好|近|哪)几(?:个月|分钟|小时|天|周|秒|次|回|页|箱|遍|轮)',
   );
   static final _pointList = RegExp(
     r'(?:哪|这|那|列出|列了|分成|总结了|归纳了)几点|'

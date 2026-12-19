@@ -15,6 +15,23 @@ class SearchQuantityScope {
     r'(?<![哪前头这那近好第])(?:几|多少)\s*(个人|个?点位|人(?!民币)|位|名|组|批|个(?!钱|月|小时|钟头|像素)|'
     r'片|袋|份|支|条|枚|箱|本|把|张|只|件|盒|套|处|滴|颗|对|根|台|双|段|瓶|卷|辆|包)',
   );
+  // For an unqualified ingredient amount, accept a rough measure, a
+  // ratio or explicit omission. A cooking time is not a quantity of salt.
+  static const _food = r'(?:糖|盐|油|水|面粉|面条|面团|醋|酱|奶|汁|酒|茶|米|蜂蜜|酵母)';
+  static final _ingredient = RegExp(
+    r'(?:放|加|倒|拌|用|掺|兑)(?:了|入|上)?多少[㐀-鿿]{0,4}'
+    '$_food'
+    r'(?:呢|吗|来着)?[?？。]?$',
+  );
+  static final _recipeAmount = RegExp(
+    '$_number\\s*(?:小|大|满|茶|汤|平|量)?(?:勺|匙|碗|杯|把|撮|块|包|份|滴|瓣|片|瓶|袋|团|颗|个(?!半?小时|钟头|月)|斤|盎司)|'
+    '$_number\\s*[:：比/]\\s*$_number|'
+    r'适量|少许|少量|一点|几滴|若干|酌情|各半|等量|减半|翻倍|'
+    r'(?:按|凭|看|随).{0,6}(?:口味|感觉|手感|喜好|的量)|'
+    r'(?:不用|无需|没有?|不)(?:再)?(?:放|加|用|倒|掺)|照旧|同样多|'
+    '$_food'
+    r'\s*[:：]?\s*[0-9０-９]{1,6}\s*$',
+  );
   static final _noun = RegExp(r'^([㐀-鿿]{2,10}?)(?:呢|吗|来着)?[？?。]?$');
   static final _other = RegExp(
     r'找[一几]|哪[些几]|问题|方面|意见|建议|情况|区别|有哪些|什么|怎么|为什么|'
@@ -85,17 +102,24 @@ class SearchQuantityScope {
       measured = field.permits;
     } else {
       if (_other.hasMatch(question)) return null;
-      final unit = _ask.allMatches(question).singleOrNull?[1];
-      if (unit == null) return null;
-      final form = switch (unit) {
-        '个人' || '人' || '位' || '名' => _people,
-        '组' || '批' => _group,
-        '片' => _slices,
-        '个点位' || '点位' => _point,
-        _ => _count,
-      };
-      measured = (part) =>
-          form.hasMatch(part) || _bare.hasMatch(part) || _zero.hasMatch(part);
+      if (_ingredient.hasMatch(question)) {
+        measured = (part) =>
+            SearchAnswerEvidence.volume.hasValue(part) ||
+            SearchAnswerEvidence.mass.hasValue(part) ||
+            _recipeAmount.hasMatch(part);
+      } else {
+        final unit = _ask.allMatches(question).singleOrNull?[1];
+        if (unit == null) return null;
+        final form = switch (unit) {
+          '个人' || '人' || '位' || '名' => _people,
+          '组' || '批' => _group,
+          '片' => _slices,
+          '个点位' || '点位' => _point,
+          _ => _count,
+        };
+        measured = (part) =>
+            form.hasMatch(part) || _bare.hasMatch(part) || _zero.hasMatch(part);
+      }
     }
     final terms = <String>{};
     final cleaned = _normalize(question)

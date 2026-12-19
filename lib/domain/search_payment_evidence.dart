@@ -14,6 +14,7 @@ class SearchPaymentEvidence {
   static const _number =
       r'[0-9０-９]{1,15}(?:[.．][0-9０-９]{1,6})?|[零〇一二三四五六七八九十百千万亿两半壹贰叁肆伍陆柒捌玖拾佰仟]{1,16}';
   static final _ask = RegExp(
+    r'(?:收|付|算|卖|要|租)多少(?:钱)?(?:一|每)(?:小时|天|晚|分钟|次|趟|米|斤|公斤|份|张|个)|'
     r'多少钱|多钱|怎么卖|怎么算钱|怎么收费|什么价|哪档价|'
     r'(?:多少|几)(?:元|块钱|个钱|工钱|价款|[㐀-鿿]{0,4}费|租金|押金|滞纳金)|'
     r'(?:单价|售价|要价|价格|价钱|报价|工钱|实付|实收|收费|费用|金额|费|租金|押金|房租|付款|退款|预算)'
@@ -45,8 +46,9 @@ class SearchPaymentEvidence {
   static final _pieceWithName = RegExp(r'^块(?!钱|[零一二三四五六七八九十两])[㐀-鿿]');
   static final _symbol = RegExp(r'[￥¥$]$');
   static final _otherUnit = RegExp(
-    r'^(?:分钟|小时|秒|天|星期|周|公斤|公分|公里|毫[升秒米]|厘米|千[克米]|[大小][盒杯瓶罐箱袋份包]|'
-    r'[年月日时点分号层楼回次数升米克斤度档排班套片件只个双册条瓶份把场张扇袋碗支项杯位页批根节组轮段格步种串台棵趟笔本桶罐晚箱卷盒间颗枚]|'
+    r'^(?:(?:来|多|余)?(?:分钟|小时|秒|天|星期|周|公斤|公分|公里|[个斤米家辆趟张次])|'
+    r'毫[升秒米]|厘米|千[克米]|[大小][盒杯瓶罐箱袋份包]|'
+    r'[年月日时点分号层楼回数升克度档排班套片件只双册条瓶份把场扇袋碗支项杯位页批根节组轮段格步种串台棵笔本桶罐晚箱卷盒间颗枚]|'
     r'不锈钢|上铺|下铺|[：:]\s*[0-9０-９]|[%％℃]|[a-zA-Z])',
   );
   static final _identifier = RegExp(
@@ -126,6 +128,11 @@ class SearchPaymentEvidence {
         .substring(m.end, (m.end + 12).clamp(m.end, body.length))
         .trimLeft();
     if (_symbol.hasMatch(before)) return true;
+    if (before.endsWith('第') && after.startsWith('块') ||
+        m[0] == '五' && after.startsWith('金') ||
+        m[0] == '二' && after.startsWith('手')) {
+      return false;
+    }
     if (_countedPiece.hasMatch(before) && _pieceWithName.hasMatch(after)) {
       return false;
     }
