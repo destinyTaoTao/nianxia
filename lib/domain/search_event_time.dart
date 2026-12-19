@@ -63,7 +63,7 @@ class SearchEventTime {
   static final _endpointPairs = [
     (
       RegExp(r'开门|开馆|开园|开场|入场|开始|开课|上课|开演|开会|开工|上班'),
-      RegExp(r'关门|闭馆|闭园|闭店|打烊|散场|收摊|结束|下课|散会|收工|下班|营业(?:到|至)|截至'),
+      RegExp(r'关门|闭馆|闭园|闭店|打烊|闭幕|散场|收摊|结束|下课|散会|收工|下班|营业(?:到|至)|截至'),
     ),
     (RegExp(r'出发|发车|起飞|离港|上车'), RegExp(r'到站|到达|到港|降落|落地|下车')),
   ];
@@ -78,6 +78,46 @@ class SearchEventTime {
   static final _elapsed = RegExp('^\\s*$_elapsedLabel');
   static final _durationOffset = RegExp(_elapsedLabel);
 
+  // A personal side trip cannot supply an additional endpoint. Only
+  // disqualify it when an opposite endpoint is explicit in the same note.
+  static final _sideTrip = RegExp(
+    r'我(?:们)?.{0,16}(?:回家|到家|去帮忙|去买票|去领票|到门口|离开|走了)',
+  );
+  static final _unconfirmed = RegExp(
+    r'以.{0,6}为准|另行|再通知|没.{0,3}通知|未定|待定|另发|再定|没记|还没定',
+  );
+
+  // Opposed steps, not a list of all possible actions. An unlabelled
+  // time, a shared step or a total duration remains eligible.
+  static final _steps = [
+    (_warmup, RegExp(r'运行|工作|清洗|洗完|洗一[次轮]|洗涤|加工|打印一[张份]')),
+    (RegExp(r'升温|加热'), RegExp(r'降温|冷却|放凉|晾(?:凉|干|了)|晾置')),
+    (RegExp(r'静置|醒发|醒面|发酵|浸泡|腌制'), RegExp(r'煎|烹煮|蒸|炖|焖|烘烤|油炸')),
+  ];
+  static final _inclusive = RegExp(r'全程|总共|一共|合计|总时长|包含|算上|加起来');
+
+  bool _oppositeStep(List<String> clauses) {
+    if (_inclusive.hasMatch(_question)) return false;
+    for (final (a, b) in _steps) {
+      final first = a.hasMatch(_question);
+      if (first == b.hasMatch(_question)) continue;
+      final wanted = first ? a : b;
+      final other = first ? b : a;
+      if (clauses
+          .where(_hasTime)
+          .every(
+            (clause) =>
+                other.hasMatch(clause) &&
+                !wanted.hasMatch(clause) &&
+                !_inclusive.hasMatch(clause) &&
+                !_afterWarmup.hasMatch(clause),
+          )) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   bool? _endpointEvidence(List<String> clauses, int last) {
     for (final (a, b) in _endpointPairs) {
       final start = a.hasMatch(_question);
@@ -91,11 +131,23 @@ class SearchEventTime {
           return true;
         }
       }
-      final wrongEndpointOnly = clauses
-          .where(_hasTime)
-          .every(
+      final timed = clauses.where(_hasTime);
+      if (clauses
+              .skip(last + 1)
+              .any(
+                (part) =>
+                    requested.hasMatch(part) && _unconfirmed.hasMatch(part),
+              ) &&
+          !timed.any(
+            (part) => requested.hasMatch(part) || _range.hasMatch(part),
+          )) {
+        return false;
+      }
+      final wrongEndpointOnly =
+          timed.any(opposite.hasMatch) &&
+          timed.every(
             (part) =>
-                opposite.hasMatch(part) &&
+                (opposite.hasMatch(part) || _sideTrip.hasMatch(part)) &&
                 !requested.hasMatch(part) &&
                 !_range.hasMatch(part) &&
                 !(_durationOffset.hasMatch(part) && _duration.hasMatch(part)) &&
@@ -215,6 +267,7 @@ class SearchEventTime {
       if (evidence != null) return evidence;
     }
     if (_field == _Field.duration) {
+      if (_oppositeStep(clauses)) return false;
       if (_advance.hasMatch(_question) &&
           !_late.hasMatch(_question) &&
           !_advance.hasMatch(body) &&
