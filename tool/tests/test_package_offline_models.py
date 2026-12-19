@@ -60,6 +60,8 @@ class OfflineModelsTest(unittest.TestCase):
                 self.assertEqual(bundle.read(name), expected)
                 if not name.startswith('来源与许可'):
                     self.assertIn(hashlib.sha256(expected).hexdigest(), guide)
+            self.assertIn('无需解压', guide)
+            self.assertIn('从文件导入', guide)
             self.assertNotIn(str(self.root), guide)
             self.assertIn('model_int8.onnx', guide)
             self.assertIsNone(bundle.testzip())

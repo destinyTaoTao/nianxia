@@ -270,13 +270,15 @@ Android 采用已通过配置阶段的 Gradle **8.14.3** / AGP **8.13.1** / Kotl
 
 ## 模型与隐私
 
-模型文件不进入安装包，清单在 `assets/models.json`，使用固定 Hugging Face revision。SenseVoice INT8 与 tokens 约 **239.55 MB**；BGE INT8 与 vocab 约 **24.01 MB**。应用内下载的单个文件无需解压。如使用离线模型 ZIP，请先在手机上解压，再按下方步骤导入。模型文件大小不能用于推算运行时内存。下载会访问模型分发服务；转写、查询和索引不上传内容。
+模型文件不进入安装包，清单在 `assets/models.json`，使用固定 Hugging Face revision。SenseVoice INT8 与 tokens 约 **239.55 MB**；BGE INT8 与 vocab 约 **24.01 MB**。应用内直接下载不需要解压。模型文件大小不能用于推算运行时内存。下载会访问模型分发服务；转写、查询和索引不上传内容。
 
-无法直连时，可在「设置 → 离线模型 → 从文件导入」复制该版本的两个下载链接。在网络可用的设备上下载，把同一组文件放到手机的同一文件夹，再一起选中。语音转写用 `model.int8.onnx` 和 `tokens.txt`，语义查找用 `model_int8.onnx` 和 `vocab.txt`。Android 文件选择器通常可长按第一项后点选第二项。文件选择器可能先复制临时文件，请预留空间。导入按内置清单核对字节数和 SHA-256，校验完整后才启用，取消或失败可重试。选择云盘文件时系统文件服务可能需要联网。
+**整包导入**　将配套的念下离线模型 ZIP 保存在本机，进入「设置 → 离线模型」，点任意一项的「从文件导入」，再点「选择文件」。选择整个 ZIP，无需解压。Android 如果进入了压缩包目录，请返回上一级，长按 ZIP 再点「打开」。应用直接读取文件片段，按内部清单分别校验两套模型，已就绪的会跳过。单独取消一套不影响另一套。请为系统选择器的临时副本和应用私有目录预留空间。「恢复备份」只用于笔记。
+
+**单独导入**　无法直连时，可在「设置 → 离线模型 → 从文件导入」复制该版本的两个下载链接。在网络可用的设备上下载，把同一组文件放到手机的同一文件夹，再一起选中。语音转写用 `model.int8.onnx` 和 `tokens.txt`，语义查找用 `model_int8.onnx` 和 `vocab.txt`。Android 文件选择器通常可长按第一项后点选第二项。文件选择器可能先复制临时文件，请预留空间。导入按内置清单核对字节数和 SHA-256，校验完整后才启用，取消或失败可重试。选择云盘文件时系统文件服务可能需要联网。
 
 准备离线试用包时，可运行 `python3 tool/package_offline_models.py "$MODEL_FIXTURES" build/delivery/models.zip`。输入目录按[验收夹具布局](docs/validation/2026-11-28-android-offline/README.md)放置两个 `<id>-<version>` 目录，内部文件名使用[清单](assets/models.json)的 `name`。两个权重在各自目录中均叫 `model.int8.onnx`，工具会在 ZIP 中按下载链接还原为各自的公开文件名。无需测试音频。
 
-工具不联网。它逐项核对四个文件的长度和 SHA-256，仅附上导入说明、模型清单和两份许可，不会遍历夹具目录。选择已存在的本地输出目录和未占用的 ZIP 文件名。相同输入使用固定 ZIP 时间戳和权限，打包完成后打印整个 ZIP 的 SHA-256。
+工具不联网。它逐项核对四个文件的长度和 SHA-256，仅附上导入说明、模型清单和两份许可，不会遍历夹具目录。选择已存在的本地输出目录和未占用的 ZIP 文件名。相同输入使用固定 ZIP 时间戳和权限，打包完成后打印整个 ZIP 的 SHA-256。普通入口只接受配套的 STORE 格式模型包，不解压任意 ZIP。打包后可执行 `flutter test --no-pub --dart-define=NIANXIA_MODEL_BUNDLE=build/delivery/models.zip test/model_bundle_test.dart` 检查本地导入和重开。
 
 Android 语音和 embedding 使用 sherpa 携带的 ORT 1.28.2；embedding 通过 `onnxruntime` Dart 包的稳定 C API 调用，排除其旧 Android 二进制。iOS 的 sherpa 框架隐藏了通用 ORT 符号，embedding 由该 Dart 包的独立 ORT 1.15.1 依赖提供；双端均串行执行并在任务结束释放模型。iOS 组合仍须实际构建及真机核验。BGE 使用固定 Xenova INT8 转换、区分大小写的 BERT WordPiece、CLS pooling、L2 归一化及中文 query 指令；长正文分窗聚合。模型版本变化使用不同目录，索引绑定当前正文修订。
 

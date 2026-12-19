@@ -14,6 +14,7 @@ import 'package:nianxia/ui/settings.dart';
 import 'package:share_plus/share_plus.dart' show XFile;
 
 import 'support/async_storage_tester.dart';
+import 'support/model_bundle_fixture.dart';
 
 final class _ModelInput extends PlatformFile {
   _ModelInput(this.file);
@@ -88,6 +89,67 @@ void main() {
       await book.close();
       await home.delete(recursive: true);
     });
+  });
+
+  testWidgets('从任一模型选择整包可以同时导入未就绪模型，选错 ZIP 可重试', (tester) async {
+    final store = ModelStore(Directory('${home.path}/models'), bundleModels());
+    final runtime = LocalModels(store);
+    addTearDown(runtime.dispose);
+    final bad = await storageRead(
+      tester,
+      () => File('${home.path}/备份.zip').writeAsBytes([1, 2, 3]),
+    );
+    final valid = await storageRead(tester, () => writeModelBundle(home));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          book: book,
+          models: runtime,
+          themeMode: ThemeMode.light,
+          onTheme: (_) => true,
+          modelsFirst: true,
+        ),
+      ),
+    );
+    await pumpStorageAndSettle(tester);
+    Future<void> select(File source) async {
+      picker.selectMany = () async => [_ModelInput(source)];
+      await tester.tap(find.text('从文件导入').last);
+      await pumpStorageAndSettle(tester);
+      expect(find.textContaining('离线模型 ZIP'), findsOneWidget);
+      expect(find.textContaining('已就绪'), findsOneWidget);
+      await tester.tap(find.text('选择文件'));
+      await pumpStorageAndSettle(tester);
+    }
+
+    await select(bad);
+    for (
+      var i = 0;
+      i < 80 && find.textContaining('无法识别模型包').evaluate().isEmpty;
+      i++
+    ) {
+      await pumpStorageAndSettle(tester);
+    }
+    expect(find.textContaining('无法识别模型包'), findsOneWidget);
+    expect(find.text('从文件导入'), findsNWidgets(2));
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await select(valid);
+    for (
+      var i = 0;
+      i < 80 && find.text('已就绪，可离线使用').evaluate().length != 2;
+      i++
+    ) {
+      await pumpStorageAndSettle(tester);
+    }
+    expect(find.text('已就绪，可离线使用'), findsNWidgets(2));
+    expect(find.text('从文件导入'), findsNothing);
+    expect(
+      (await storageRead(tester, () => book.records)).single.body,
+      '必须保留的内容',
+    );
+    expect(valid.existsSync(), isTrue);
+    expect(bad.existsSync(), isTrue);
   });
 
   testWidgets('本地模型可先取消、拒绝不完整选择，再导入全部文件，笔记不变', (tester) async {

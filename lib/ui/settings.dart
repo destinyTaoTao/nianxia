@@ -155,6 +155,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final id = model.id;
     if (!preparing.add(id)) return;
     final store = widget.models!.store;
+    var bundle = false;
     PickerCache? cache;
     setState(() {});
     try {
@@ -174,6 +175,13 @@ class _SettingsPageState extends State<SettingsPage> {
         if (!mounted) return;
         setState(() => pickingModel = null);
         if (files.isEmpty) return;
+        if (files.length == 1 &&
+            sources.length == 1 &&
+            files.single.name.toLowerCase().endsWith('.zip')) {
+          bundle = true;
+          await store.importBundle(sources.single);
+          return;
+        }
         if (files.length != model.files.length ||
             sources.length != files.length) {
           notice(context, '请选择完整的 ${model.files.length} 个本地模型文件。');
@@ -184,9 +192,14 @@ class _SettingsPageState extends State<SettingsPage> {
         await store.download(id);
       }
       if (mounted) widget.book.changed();
-    } catch (_) {
-      // The store already shows verification and transfer errors inline.
-      if (mounted && (pickingModel == id || store.errors[id] == null)) {
+    } catch (error) {
+      // The store already shows individual transfer errors inline.
+      if (mounted && bundle) {
+        notice(
+          context,
+          error is NotebookException ? error.message : '模型包未能全部导入，请检查各项状态。',
+        );
+      } else if (mounted && (pickingModel == id || store.errors[id] == null)) {
         notice(context, local ? '无法读取模型文件，请重新选择。' : '模型下载失败，请重试。');
       }
     } finally {
@@ -491,7 +504,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Text('离线模型', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
-            '可从 Hugging Face 下载，或导入已下载的文件。准备模型时不会上传录音和文字。',
+            '可从 Hugging Face 下载，或从文件导入模型包。准备模型时不会上传录音和文字。',
             style: TextStyle(fontSize: 14, height: 1.6),
           ),
           if (widget.models == null)
@@ -901,8 +914,14 @@ class _ImportModelDialogState extends State<_ImportModelDialog> {
         children: [
           Text(
             defaultTargetPlatform == TargetPlatform.android
-                ? '把下列文件放在同一文件夹。长按第一个，再点选另一个，应用会在本机校验。'
-                : '把下列文件放在同一文件夹，然后一起选中。应用会在本机校验。',
+                ? '长按念下离线模型 ZIP，再点“打开”，可一次导入两套模型。已就绪的会跳过。'
+                : '选择念下离线模型 ZIP，可一次导入两套模型。已就绪的会跳过。',
+          ),
+          const SizedBox(height: 12),
+          Text(
+            defaultTargetPlatform == TargetPlatform.android
+                ? '只导入${model.label}时，长按下列文件中的一个，再点选另一个。'
+                : '只导入${model.label}时，请同时选中下列文件。',
           ),
           const SizedBox(height: 16),
           for (final file in model.files)

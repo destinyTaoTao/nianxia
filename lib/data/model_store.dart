@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import '../domain/record.dart';
+import 'model_bundle.dart';
 
 class ModelFile {
   const ModelFile({
@@ -115,10 +116,53 @@ class ModelStore extends ChangeNotifier {
 
   /// Files chosen in the system picker are untrusted. They supply bytes only.
   /// The destination, exact sizes and hashes always come from the bundled spec.
-  Future<void> importFiles(String id, List<File> files) =>
-      _install(id, localFiles: List.unmodifiable(files));
+  Future<void> importFiles(String id, List<File> files) => _install(
+    id,
+    localFiles: [for (final file in files) (file: file, start: 0, end: null)],
+  );
 
-  Future<void> _install(String id, {List<File>? localFiles}) async {
+  /// Install only missing models. Each is independently cancellable and uses
+  /// the same per-file integrity checks and atomic publish as a download.
+  Future<void> importBundle(File archive) async {
+    if (_disposed) throw StateError('model store is closed');
+    String entry(ModelSpec spec, ModelFile file) {
+      final folder = switch (spec.id) {
+        'sensevoice' => '语音转文字',
+        'bge' => '按意思查找',
+        _ => throw const NotebookException('此版本不支持该模型包。'),
+      };
+      return '$folder/${file.url.pathSegments.last}';
+    }
+
+    final offsets = await modelBundleOffsets(archive, {
+      for (final model in models)
+        for (final asset in model.files) entry(model, asset): asset.bytes,
+    });
+    if (_disposed) throw StateError('model store is closed');
+    final pending = [
+      for (final model in models)
+        if (!await ready(model.id)) model,
+    ];
+    if (pending.any((m) => _transfers.containsKey(m.id))) {
+      throw const NotebookException('模型正在准备，请稍后重试。');
+    }
+    _LocalInput part(ModelSpec model, ModelFile asset) {
+      final start = offsets[entry(model, asset)]!;
+      return (file: archive, start: start, end: start + asset.bytes);
+    }
+
+    // The picker may release its temporary copy once this returns. Always
+    // wait for both transfers, including when one is cancelled or fails.
+    await Future.wait([
+      for (final model in pending)
+        _install(
+          model.id,
+          localFiles: [for (final asset in model.files) part(model, asset)],
+        ),
+    ]);
+  }
+
+  Future<void> _install(String id, {List<_LocalInput>? localFiles}) async {
     if (_disposed) throw StateError('model store is closed');
     final active = _transfers[id];
     if (active != null) {
@@ -170,9 +214,10 @@ class ModelStore extends ChangeNotifier {
       var total = 0;
       for (final asset in m.files) {
         transfer.requireActive();
+        final input = local?[asset.bytes];
         final response = local == null
             ? await transfer.request(asset)
-            : local[asset.bytes]!.openRead();
+            : input!.file.openRead(input.start, input.end);
         final f = File(p.join(stage.path, asset.name));
         final sink = f.openWrite();
         var received = 0;
@@ -274,14 +319,16 @@ class ModelStore extends ChangeNotifier {
   }
 }
 
+typedef _LocalInput = ({File file, int start, int? end});
+
 class _ModelTransfer {
   _ModelTransfer(this.localFiles);
-  final List<File>? localFiles;
+  final List<_LocalInput>? localFiles;
   HttpClient? _client;
   late final Future<void> done;
   bool cancelled = false;
 
-  Future<Map<int, File>?> localSources(ModelSpec model) async {
+  Future<Map<int, _LocalInput>?> localSources(ModelSpec model) async {
     final files = localFiles;
     if (files == null) return null;
     const mismatch = NotebookException('请选择此版本的全部模型文件。');
@@ -293,16 +340,18 @@ class _ModelTransfer {
         files.length != expected.length) {
       throw mismatch;
     }
-    final inputs = <int, File>{};
-    for (final file in files) {
+    final inputs = <int, _LocalInput>{};
+    for (final input in files) {
+      final file = input.file;
       requireActive();
       if (await FileSystemEntity.type(file.path, followLinks: false) !=
           FileSystemEntityType.file) {
         throw mismatch;
       }
-      final size = await file.length();
-      if (!expected.remove(size)) throw mismatch;
-      inputs[size] = file;
+      final length = await file.length();
+      final end = input.end ?? length;
+      if (end > length || !expected.remove(end - input.start)) throw mismatch;
+      inputs[end - input.start] = input;
     }
     return inputs;
   }
