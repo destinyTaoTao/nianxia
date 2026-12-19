@@ -26,6 +26,37 @@ void main() {
     expect(evidence!.permits(source), expected, reason: '$query — $source');
   }
 
+  test(
+    'calendar years and expiration dates require a time clue, grades do not',
+    () {
+      for (final (query, wrong, valid) in [
+        ('老家通高铁是哪一年？', '车站已经通车，不记得具体日期了。', '高铁是 2019 年通的。'),
+        ('邮局的这套纪念邮票哪一年发行的', '邮票发行那会儿正好读四年级。', '邮票是去年发行的。'),
+        ('县图书馆是哪一年建成的？', '建设整整用了15年。', '图书馆落成于 1997 年。'),
+        ('哪年重修的石桥？', '维修持续了十二年。', '修石桥是二〇二四年。'),
+        ('泳池年卡什么时候到期？', '泳池会员卡开通需要去前台。', '到期日是今年 11 月 3 日。'),
+        ('车棚租约何时终止？', '车棚的费用要找物业。', '本月底就结束。'),
+        ('保险优惠什么时候失效', '优惠活动按地区安排。', '激活七天后失效。'),
+        ('访客卡的有效期何时结束？', '只给了我访客卡。', '访客卡长期有效。'),
+        ('工作证什么时候过期？', '一直没办好工作证。', '发证满一年后过期。'),
+      ]) {
+        check(query, wrong, false);
+        check(query, valid, true);
+      }
+      for (final topic in [
+        '科学营是哪年级报名',
+        '哪一年级的孩子需要接送？',
+        '什么时候有空帮我找下图纸',
+        '上次交了多少年的物业费',
+      ]) {
+        expect(
+          SearchEventTime.forQuery(topic, shape: null),
+          isNull,
+          reason: topic,
+        );
+      }
+    },
+  );
   test('a bystander time is not an additional opening or closing clock', () {
     for (final (question, wrong) in [
       ('东郊市集周日几点关门', '东郊市集周日早上七点开门，逛到快中午我就回家了。'),

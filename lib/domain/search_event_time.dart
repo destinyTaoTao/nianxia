@@ -33,6 +33,14 @@ class SearchEventTime {
   static final _year = RegExp(
     r'[零〇一二三四五六七八九0-9０-９]{2,4}年|[前去今明后]年|(?:19|20)[0-9]{2}',
   );
+  // Keep abbreviated calendar years like "98年", but not "花了 12 年".
+  static final _elapsedYears = RegExp(
+    r'(?:历时|持续|用了|用时|花了|已满|已有|整整|长达|超过)\s*[0-9０-９]{1,2}\s*年',
+  );
+  static bool _hasYear(String text) =>
+      _year.hasMatch(text) &&
+      _year.hasMatch(text.replaceAll(_elapsedYears, ' '));
+
   static final _unassigned = RegExp(
     r'想不起.{0,12}哪|(?:忘了|不清楚|不知道).{0,8}(?:哪项|哪一|对应)|抬头没写|'
     r'(?:原消息|来源|信封|原件|凭据).{0,12}(?:没找|找不到|没.{0,3}存|没保留)|没留下.{0,8}(?:抬头|名字)',
@@ -158,8 +166,15 @@ class SearchEventTime {
     return null;
   }
 
+  static final _askYear = RegExp(r'哪一?年(?!级|龄|代)');
   static final _when = RegExp(
-    r'什么时候.{0,6}(?:开始|结束|签收|开门|关门|开会|开工|发车|集合|开场|到达)',
+    r'(?:什么时候|何时).{0,6}(?:开始|结束|签收|开门|关门|开会|开工|发车|集合|开场|到达|到期|失效|截止|终止|过期|作废)',
+  );
+  static final _expiry = RegExp(r'有效期|到期|截止|失效|终止|过期|作废');
+  static final _validity = RegExp(
+    r'永久|终身|长期有效|无期限|不限期|不过期|不失效|没有到期|自动续期|'
+    '$_number\\s*个?(?:年|月|周|天|日)(?:后|内|有效|到期|失效|截止)|'
+    '(?:有效期|保修期|保质期|期限|期满|满)\\s*(?:是|为|[:：])?\\s*$_number\\s*个?(?:年|月|周|天|日)',
   );
   static final _askDay = RegExp(
     r'哪(?:一)?天|哪(?:一)?日|礼拜几|星期几|周几|几月|哪月|'
@@ -210,7 +225,7 @@ class SearchEventTime {
     } else if (_askDay.hasMatch(query)) {
       if (_askDay.allMatches(query).take(2).length > 1) return null;
       field = _Field.day;
-    } else if (query.contains('哪年')) {
+    } else if (_askYear.hasMatch(query)) {
       field = _Field.year;
     } else if (!_verify.hasMatch(query) || _otherField.hasMatch(query)) {
       return null;
@@ -243,10 +258,12 @@ class SearchEventTime {
     _Field.clock => SearchAnswerEvidence.clock.hasValue(text),
     _Field.duration => SearchAnswerEvidence.duration.hasValue(text),
     _Field.day => _day.hasMatch(text) || _relativeDay.hasMatch(text),
-    _Field.year => _year.hasMatch(text),
+    _Field.year => _hasYear(text),
     _Field.when =>
       _day.hasMatch(text) ||
           _relativeDay.hasMatch(text) ||
+          _hasYear(text) ||
+          _expiry.hasMatch(_question) && _validity.hasMatch(text) ||
           SearchAnswerEvidence.clock.hasValue(text),
   };
 

@@ -15,6 +15,44 @@ class _ConstantVector implements Embedder {
 }
 
 void main() {
+  test('commercial words do not supply prices, even with Chinese numerals', () {
+    for (final (query, source) in [
+      ('工业品零售店收了多少？', '零售店这次只看了货。'),
+      ('物流费多少', '物流公司寄回了零配件，还在等报价。'),
+      ('设备零部件的均价多少钱？', '说的是零部件采购流程。'),
+      ('零食柜退了多少钱？', '他们去看了新款零食柜，没说价格。'),
+      ('维修点的工资是多少？', '维修点现在还在招聘。'),
+      ('西区新盘的成交均价是多少？', '西区一些二手房最近没有成交。'),
+      ('这批机器的总价多少万元？', '设备放在库房，尚未报价。'),
+      ('营收是多少亿元？', '营业额本季度没有达标。'),
+    ]) {
+      expect(
+        SearchPaymentEvidence.forQuery(query)?.permits(source),
+        isFalse,
+        reason: query,
+      );
+    }
+    for (final (query, source) in [
+      ('零食柜的价格多少？', '最后定价零元。'),
+      ('这家店零售价多少？', '小店批发价 3 块，零售 8 块。'),
+      ('销售员工资多少？', '试用期 7300。'),
+      ('快递退款退了多少？', '运费原路全额退回。'),
+      ('总价多少万元？', '合同写明一百七十万元。'),
+      ('日薪多少钱？', '昨天工钱贰佰。'),
+    ]) {
+      expect(
+        SearchPaymentEvidence.forQuery(query)?.permits(source),
+        isTrue,
+        reason: query,
+      );
+    }
+  });
+  test(
+    'returning goods without a payment word is not necessarily a refund',
+    () {
+      expect(SearchPaymentEvidence.forQuery('那批样品最后退了多少？'), isNull);
+    },
+  );
   test('money questions need payment evidence, not counts or identifiers', () {
     for (final (query, body) in [
       ('调谐旋钮维修多少钱？', '工单号：ＡＢ‐３０１。收音机的拨轮在维修台。'),

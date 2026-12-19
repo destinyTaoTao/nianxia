@@ -2,6 +2,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
+  test(
+    'rate and household queries ignore unrelated codes, dates and headcounts',
+    () {
+      for (final (query, wrong, source) in [
+        ('联合社贷款利率是多少？', '联合社三年期贷款刚办好。', '联合社按年息三厘算。'),
+        ('信用卡手续费率是多少？', '信用卡五年前办的。', '信用卡手续费率百分之一点八。'),
+        ('这一批合格率有多少？', '合格率由两家机构检测。', '检测合格率为98.5%。'),
+        ('周转金公积账户利率多少？', '确认下午四点去办手续。', '周转金年化 3.1 。'),
+        ('新学期的录取成功率是多少？', '年级是四年级。', '当时说 85 个百分点。'),
+        ('沿河一共多少户？', '每户三个人，沿河住的大多是老人。', '沿河二十户。'),
+        ('押金账户年化收益率有多少？', '有了第六个押金账户。', '押金账户收益率 2.8%。'),
+        ('库存周转合格率是多少？', '五号场上月的记录没写。', '本月合格率 0.87。'),
+        ('线上商店退款率有多少？', '上次退了400元。', '千分之十二，是旺季水平。'),
+        ('那笔借款的年利率是多少？', '借款金额合计三千。', '家人借的钱不收利息。'),
+        ('试跑结果成功率多少？', '说好了下周试跑。', '全都成功了。'),
+        ('学区里有多少户家庭？', '学区里一共有六个社区。', '学区里约三百多户。'),
+        ('河岸社区有几户？', '河岸社区招了十二名志愿者。', '河岸社区总共二十个家庭。'),
+        ('上周去了几家店？', '上周逛街买了六个橙子。', '逛了三家店。'),
+        ('新开的快递网点共多少家？', '大楼有五层，网点刚开张。', '新开设了 7 个网点。'),
+      ]) {
+        final filter = semanticEvidenceFor(query);
+        expect(filter?.call(wrong, .85), isFalse, reason: query);
+        expect(filter?.call(source, .85), isTrue, reason: source);
+      }
+      for (final query in ['前几家店的口碑', '有多少家乡特产', '挑哪几户送礼']) {
+        expect(
+          semanticEvidenceFor(query)?.call('这里有好吃的。', .94) ?? true,
+          isTrue,
+          reason: query,
+        );
+      }
+    },
+  );
   test('a trailing question mark cannot turn a count into a date check', () {
     for (final topic in ['五号仓库', '4月8号', '周三', '春节后']) {
       for (final suffix in ['', '？', '?']) {

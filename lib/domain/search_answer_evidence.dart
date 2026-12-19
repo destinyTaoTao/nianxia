@@ -11,6 +11,7 @@ enum SearchAnswerEvidence {
   mass,
   volume,
   proportion,
+  rate,
   sampleRate,
   frameRate,
   pixels,
@@ -33,6 +34,10 @@ enum SearchAnswerEvidence {
     '$_moneyLabel.{0,14}(?:多少|多贵|几块)|'
     r'(?:工费|花|实收|实付|付|消费)了?\s*多少(?!个?小时|[毫微纳]?秒|分钟|天)',
   );
+  // Only dimensionless rates. Power, sample rate and frame rate have
+  // different units. A rate can also be written as a decimal or basis points.
+  static const _rateName =
+      r'(?:利率|费率|收益率|合格率|良品率|通过率|成功率|失败率|就业率|退货率|退款率|折扣率|增长率|年化收益|月息|年息)';
   static final _questions = <SearchAnswerEvidence, RegExp>{
     clock: RegExp(r'几点(?:钟)?|几时|几时几分'),
     duration: RegExp(
@@ -57,6 +62,10 @@ enum SearchAnswerEvidence {
     ),
     volume: RegExp(r'(?:几|多少)\s*(?:[毫公]?升|ml\b)'),
     proportion: RegExp(r'百分之几|多少%|(?:百分比|湿度).{0,6}多少'),
+    rate: RegExp(
+      '$_rateName'
+      r'(?:具体|大概|大约|现在|一般|调整到|约|是|有|为|要|\s){0,4}(?:多少(?!元|块|钱|万|亿)|几个点)',
+    ),
     sampleRate: RegExp(r'采样率.{0,10}多少|(?:几|多少)\s*(?:千?赫兹|k?hz\b)'),
     frameRate: RegExp(r'帧率.{0,10}多少|(?:几|多少)\s*(?:帧|fps\b)'),
     pixels: RegExp(r'(?:几|多少)\s*个?(?:像素|px\b)'),
@@ -101,6 +110,14 @@ enum SearchAnswerEvidence {
       caseSensitive: false,
     ),
     proportion: RegExp('百分之$_number|$_number\\s*(?:[%％]|成|折)'),
+    rate: RegExp(
+      '(?:[百千万]分之|年化|年息|月息)\\s*$_number|'
+      '$_number\\s*(?:[%％‰]|成|折|厘|个点|个?百分点|个?基点|bps?\\b)|'
+      '$_rateName\\s*(?:[:：=]|约|为|是|按|有)?\\s*$_number(?![0-9０-９年月天零〇一二三四五六七八九十百千万亿两])|'
+      r'(?<![0-9])[0０][.．][0-9０-９]{1,8}(?![0-9０-９元])|'
+      r'免息|无息|不收利息|不计息|全(?:部|都|员)?(?:合格|通过|成功|失败)|无一(?:通过|成功|合格)',
+      caseSensitive: false,
+    ),
     sampleRate: RegExp(
       '$_number\\s*(?:千?赫(?:兹)?|k?hz\\b)|(?:采样率|sample.?rate).{0,8}$_number',
       caseSensitive: false,
@@ -161,7 +178,13 @@ enum SearchAnswerEvidence {
 
   static SearchAnswerEvidence? forQuery(String query) {
     SearchAnswerEvidence? found;
-    if (query.length > 500 || _amountQuestion.hasMatch(query)) return null;
+    if (query.length > 500) return null;
+    // In a yield question the deposit identifies the account. It need
+    // not be repeated as a cash amount next to the rate.
+    if (_amountQuestion.hasMatch(query) &&
+        _amountQuestion.hasMatch(query.replaceAll(_questions[rate]!, ' '))) {
+      return null;
+    }
     query = query.replaceAll(_relative, ' ');
     for (final entry in _questions.entries) {
       if (entry.key == clock && _pointList.hasMatch(query) ||

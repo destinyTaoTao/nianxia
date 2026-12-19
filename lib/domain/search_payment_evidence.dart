@@ -8,12 +8,14 @@ class SearchPaymentEvidence {
   const SearchPaymentEvidence._(
     this._settled,
     this._itemized,
+    this._refund,
     this._topics,
     this._charge,
   );
 
   final bool _settled;
   final bool _itemized;
+  final bool _refund;
   final List<String> _topics;
   final _Charge? _charge;
 
@@ -22,8 +24,9 @@ class SearchPaymentEvidence {
   static final _ask = RegExp(
     r'(?:收|付|算|卖|要|租)多少(?:钱)?(?:一|每)(?:小时|天|晚|分钟|次|趟|米|斤|公斤|份|张|个)|'
     r'多少钱|多钱|怎么卖|怎么算钱|怎么收费|什么价|哪档价|'
-    r'(?:多少|几)(?:元|块钱|个钱|工钱|价款|[㐀-鿿]{0,4}费|租金|押金|保证金|定金|订金|预付款?|尾款|余款|滞纳金)|'
-    r'(?:单价|售价|要价|价格|价钱|报价|工钱|实付|实收|收费|费用|金额|费|租金|押金|保证金|房租|订金|定金|首付|预付款?|尾款|余款|付款|退款|预算)'
+    r'(?:多少|几)(?:[万亿千百]?元|块钱|个钱|工钱|价款|[㐀-鿿]{0,4}费|租金|押金|保证金|定金|订金|预付款?|尾款|余款|滞纳金)|'
+    r'(?:单价|售价|要价|价格|价钱|报价|均价|总价|成交价|对价|工资|薪资|[时日月年]薪|营收|营业额|注册资本|'
+    r'工钱|实付|实收|收费(?!率)|费用|金额|费(?!率)|租金|押金|保证金|房租|订金|定金|首付|预付款?|尾款|余款|付款|退款|预算)'
     r'[^，、。？！,?!\n]{0,8}?(?:多少(?=钱|元|块|来着|呢|[?？。]|$)|几块|有记)|'
     r'(?:花|扣|收|卖|付|支付|交|结|转)(?:了|取)?(?:多少|几块)(?=呢|来着|[?？]|$)|'
     '(?:$_number)\\s*(?:元|块钱|块)(?:[零一二三四五六七八九0-9](?:角|毛)?)?(?=吗|么|对|吧|[?？])',
@@ -36,6 +39,11 @@ class SearchPaymentEvidence {
     r'免费|全免|没花钱|免单|免票|免(?:收|了|去).{0,4}费|免运费|不收费|不收钱|不花钱|'
     r'没(?:有)?(?:要钱|收钱|收费|收款)|不要钱|不用钱|分文未收|无需付|不用付|无偿|赠品|赠送|白送',
   );
+  static final _refundQuestion = RegExp(r'退(?:款|费|钱|回|了|多少)');
+  static final _refundExtent = RegExp(
+    r'(?:全额|全部|原价|一分不差).{0,4}退|退(?:回|还)?了?(?:全款|全部|一半)|分文未退|不予退款',
+  );
+  static final _zeroWord = RegExp(r'^(?:售|食|件|部件|配件|钱|散|星|下)');
   static final _quote = RegExp(r'报价|报了价|预估|估价|预算|估算|预计|起步价');
   static final _pending = RegExp(
     r'(?:还|暂)?(?:没|尚未|未)(?:有)?(?:付|交钱|下单|成交|送修|结账)|还在考虑',
@@ -128,6 +136,7 @@ class SearchPaymentEvidence {
     return SearchPaymentEvidence._(
       _actual.hasMatch(query),
       _one.hasMatch(query),
+      _refundQuestion.hasMatch(query),
       _several.hasMatch(query) ? const [] : _topicPairs(subject),
       charge,
     );
@@ -143,6 +152,7 @@ class SearchPaymentEvidence {
         .trimLeft();
     if (_symbol.hasMatch(before)) return true;
     if (before.endsWith('第') && after.startsWith('块') ||
+        m[0] == '零' && _zeroWord.hasMatch(after) ||
         m[0] == '五' && after.startsWith('金') ||
         m[0] == '二' && after.startsWith('手')) {
       return false;
@@ -166,6 +176,7 @@ class SearchPaymentEvidence {
   bool permits(String body) {
     if (body.length > 4096) return true;
     body = SearchIdentity.withoutReferenceCodes(body);
+    if (_refund && _refundExtent.hasMatch(body)) return true;
     final charge = _charge;
     final waiver = charge?.waiver(body);
     if (waiver != null) return !_laterItem(body, waiver, waiver);

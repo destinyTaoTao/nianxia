@@ -34,7 +34,7 @@ class SearchQuantityScope {
   );
   static final _separate = RegExp(r'另[设算用一]|各自|分开|不同|独立控温|再调');
   static final _ask = RegExp(
-    r'(?<![哪前头这那近好第])(?:几|多少)\s*(个人|个?点位|人(?!民币)|位|名|组|批|个(?!钱|月|小时|钟头|像素)|'
+    r'(?<![哪前头这那近好第])(?:几|多少)\s*(个人|个?点位|人(?!民币)|位|名|组|批|户|家(?!乡|具|庭|常|长|里|人)|个(?!钱|月|小时|钟头|像素)|'
     r'片|袋|份|支|条|枚|箱|本|把|张|只|件|盒|套|处|滴|颗|对|根|台|双|段|瓶|卷|辆|包|捆|'
     '$_spoon|杯(?!子))',
   );
@@ -67,6 +67,13 @@ class SearchQuantityScope {
   );
   static final _group = RegExp(
     '(?<![第上下])$_number\\s*(?:组|批|轮|趟)|(?:组数|批次).{0,4}$_number|不分组',
+  );
+  static final _household = RegExp(
+    '$_number(?:来|多|余)?\\s*(?:户|家人|个?家庭|个?住户)|户数\\s*[:：是为]?\\s*$_number',
+  );
+  static final _business = RegExp(
+    '$_number(?:来|多|余)?\\s*(?:家(?!庭|人|具)|间|个?(?:网点|门店|摊位|店铺|商户)|户商户)|'
+    r'没有一家|一家也没',
   );
   static final _slices = RegExp('$_number\\s*(?:片|张|对|个|瓣|枚|块)|半片|单片|双片');
   static final _point = RegExp(
@@ -158,6 +165,8 @@ class SearchQuantityScope {
         final form = switch (unit) {
           '个人' || '人' || '位' || '名' => _people,
           '组' || '批' => _group,
+          '户' => _household,
+          '家' => _business,
           '片' => _slices,
           '个点位' || '点位' => _point,
           _ => _count,

@@ -20,8 +20,9 @@ SearchEvidenceFilter? semanticEvidenceFor(String normalized) {
   final shape = SearchAnswerEvidence.forQuery(normalized);
   final binding = SearchValueBinding.forQuery(normalized);
   final claim = SearchValueClaim.forQuery(normalized);
-  final price = SearchPriceOwnership.forQuery(normalized);
-  final payment = SearchPaymentEvidence.forQuery(normalized);
+  final asksRate = shape == SearchAnswerEvidence.rate;
+  final price = asksRate ? null : SearchPriceOwnership.forQuery(normalized);
+  final payment = asksRate ? null : SearchPaymentEvidence.forQuery(normalized);
   // In a price or count question the date may identify a shipment.
   // A trailing question mark alone must not turn it into a date check.
   final event =
