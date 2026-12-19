@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/data/pcm_wave.dart';
 import 'package:nianxia/data/pcm_wave_writer.dart';
 import 'package:nianxia/domain/record.dart';
+import 'package:nianxia/platform/playback_coordinator.dart';
 
 void main() {
   late Directory home;
@@ -42,6 +43,28 @@ void main() {
     expect(levels.last, 0.5);
     expect(levels.where((v) => v != 0), hasLength(3));
     expect(await wave.readAsBytes(), bytes);
+  });
+
+  test('回放波形统一缩放整段峰值，保留强弱和静音，微弱底噪最多放大四倍', () async {
+    final bytes = Uint8List(44 + 144 * 2)..setAll(0, pcmWaveHeader(144 * 2));
+    final samples = ByteData.sublistView(bytes)
+      ..setInt16(44, -16384, Endian.little)
+      ..setInt16(44 + 68 * 2, 4096, Endian.little);
+    await wave.writeAsBytes(bytes);
+    final levels = (await playbackPeaks(wave.path))!;
+    expect(levels.first, 1);
+    expect(levels[68], .25);
+    expect(levels.where((v) => v != 0), hasLength(2));
+    expect(readWavePeaks(wave).first, .5);
+    samples
+      ..setInt16(44, 0, Endian.little)
+      ..setInt16(44 + 68 * 2, -8, Endian.little);
+    await wave.writeAsBytes(bytes);
+    expect((await playbackPeaks(wave.path))![68], 32 / 32768);
+    expect(await wave.readAsBytes(), bytes);
+    samples.setInt16(44 + 68 * 2, 0, Endian.little);
+    await wave.writeAsBytes(bytes);
+    expect(await playbackPeaks(wave.path), everyElement(0));
   });
 
   test('极短和两分钟录音均有界读取，不捏造静音波形', () async {

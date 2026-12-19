@@ -544,10 +544,10 @@ class _WavePainter extends CustomPainter {
       ..color = inactive.withValues(alpha: .35)
       ..strokeWidth = 1;
     canvas.drawLine(Offset(0, center), Offset(size.width, center), paint);
-    final count = math.min(peaks.length, math.max(1, size.width ~/ 3.5));
+    final count = math.min(peaks.length, math.max(1, size.width ~/ 2.8));
     paint
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2.2;
+      ..strokeWidth = 1.8;
     final played = Paint()
       ..color = active
       ..strokeCap = paint.strokeCap
@@ -565,7 +565,7 @@ class _WavePainter extends CustomPainter {
       }
       if (peak <= 0) continue;
       final x = (i + .5) * size.width / count;
-      final height = math.sqrt(peak) * (center - 5);
+      final height = peak * (center - 5);
       canvas.drawLine(
         Offset(x, center - height),
         Offset(x, center + height),

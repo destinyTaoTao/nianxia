@@ -10,7 +10,19 @@ import '../data/pcm_wave.dart';
 import '../domain/diagnostic_event.dart';
 import 'capture_device_fence.dart';
 
-Float32List _readPeaks(String path) => readWavePeaks(File(path));
+Float32List _readPeaks(String path) {
+  final peaks = readWavePeaks(File(path));
+  // Use one display gain per clip. Compressing each bar separately made
+  // quiet syllables nearly as tall as loud ones. Limit gain on room tone.
+  var reference = .25;
+  for (final peak in peaks) {
+    if (peak > reference) reference = peak;
+  }
+  for (var i = 0; i < peaks.length; i++) {
+    peaks[i] /= reference;
+  }
+  return peaks;
+}
 
 /// Pass only the path to the worker. A waveform is optional, and an invalid
 /// source still has the ordinary player error and recovery path.
