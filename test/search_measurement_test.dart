@@ -15,6 +15,43 @@ class _SameTopic implements Embedder {
 }
 
 void main() {
+  test('area, power and battery capacity do not borrow other dimensions', () {
+    for (final (query, valid, invalid) in [
+      ('新房子的面积有多大？', '套内七十六平。', '层高三米。'),
+      ('花圃有多大面积？', '量了 85 平方米。', '那块地好小。'),
+      ('实验室总共多少平米？', '估算约 72m²。', '最宽的地方才10米。'),
+      ('新租的地方几平方？', '合同是 45 ㎡。', '房租每月两千。'),
+      ('门厅占地面积是多少？', '入口大概 3 米乘 4 米。', '门厅有两排座位。'),
+      ('后山林地面积多少？', '一共二十二亩。', '明后天再问面积。'),
+      ('电热水壶多少瓦？', '铭牌上是两千瓦。', '额定 220V。'),
+      ('插线板能带多大功率？', '额定 2.5kW。', '总长只有两米。'),
+      ('感应设备功率是多少？', '说明上说 35w。', '检测成功率 89。'),
+      ('灯泡的额定功率是多少？', '写了功率 45。', '只试了 5 分钟。'),
+      ('移动电源的输出几瓦？', '最大输出 65 W。', '电芯 74Wh。'),
+      ('露营电源的功率有多大？', '逆变器是三千瓦。', '电量有六千瓦时。'),
+      ('手机电池的容量多大？', '五千毫安时，能用两天。', '能亮屏整整八小时。'),
+      ('电动自行车电池容量是多少？', '说明书是 20Ah。', '充电器 220V。'),
+      ('充电宝有多少毫安时？', '换了个 10,000 mAh 的。', '充电头 35 瓦。'),
+      ('后备电池的容量有多大？', '额定两度电。', '换了电池才 90 元。'),
+      ('旅行用的移动电源容量是多少？', '标签有 96 瓦时。', '标着 24 瓦输出。'),
+    ]) {
+      final evidence = SearchAnswerEvidence.forQuery(query);
+      expect(evidence, isNotNull, reason: query);
+      expect(evidence!.hasValue(valid), isTrue, reason: valid);
+      expect(evidence.hasValue(invalid), isFalse, reason: invalid);
+    }
+    for (final general in [
+      '电池外壳有多大？',
+      '仓库每平方米多少钱？',
+      '功率因数是多少？',
+      '怎么换电瓶？',
+      '灯泡多少瓦，花了多少钱？',
+      '闪光灯功率和面积各是多少？',
+    ]) {
+      expect(SearchAnswerEvidence.forQuery(general), isNull, reason: general);
+    }
+  });
+
   test('the requested measurement, not just another number, is present', () {
     for (final (question, yes, no) in [
       ('步道总共走了几公里', '山路差不多 850 米。', '走了两段，花了 18 分钟。'),

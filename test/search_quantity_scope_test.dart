@@ -3,6 +3,19 @@ import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
   test(
+    'an overall principal balance is money even next to a total-count cue',
+    () {
+      const q = '车贷一共要还多少本金？';
+      final filter = semanticEvidenceFor(q);
+      expect(filter?.call('总的本金还欠六万。', .85), isTrue);
+      expect(filter?.call('合同有三本，先保管好。', .85), isFalse);
+      final books = semanticEvidenceFor('书架一共多少本金融教材？');
+      expect(books?.call('书架合计八本。', .85), isTrue);
+      expect(books?.call('书架有三层。', .85), isFalse);
+    },
+  );
+
+  test(
     'spoken approximate business and household counts still carry a value',
     () {
       for (final (question, values) in [

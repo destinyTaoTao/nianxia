@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/domain/ports.dart';
 import 'package:nianxia/domain/search_page.dart';
+import 'package:nianxia/domain/search_semantic_evidence.dart';
 import 'package:nianxia/domain/search_payment_evidence.dart';
 
 class _ConstantVector implements Embedder {
@@ -15,6 +16,51 @@ class _ConstantVector implements Embedder {
 }
 
 void main() {
+  test('monetary nouns keep their meaning after 多少', () {
+    for (final (question, wrong, right) in [
+      ('装修贷款还欠多少本金？', '装修贷款降到年息 3.5%。', '装修贷的本金还欠六万。'),
+      ('借款还有多少本金没还？', '借款的利率还在谈。', '借款拖着三千。'),
+      ('社团还有多少本钱？', '社团刚成立。', '社团还有本钱四百。'),
+      ('店里发多少奖金？', '店里月薪4200。', '店里奖金发了五百。'),
+      ('销售员季度奖是多少？', '销售员年薪12万。', '季度奖 850 元。'),
+      ('司机的全勤奖有多少？', '司机日薪二百五。', '每月全勤奖两百元。'),
+      ('学贷利率谈到多少了？', '学贷有两万尾款。', '学贷现在是年化 2.1%。'),
+      ('存款利率降到多少？', '这笔存款还剩 8000。', '存款最新年利率1.8%。'),
+    ]) {
+      final evidence = semanticEvidenceFor(question);
+      expect(evidence?.call(wrong, .82), isFalse, reason: question);
+      expect(evidence?.call(right, .82), isTrue, reason: right);
+    }
+    const book = '这批订了多少本金融教材？';
+    expect(SearchPaymentEvidence.forQuery(book), isNull);
+    expect(semanticEvidenceFor(book)?.call('这批有七本。', .9), isTrue);
+  });
+
+  test('keep price stages, waivers and quantities with their own item', () {
+    for (final (question, wrong, right) in [
+      ('窗框的木料费要付多少？', '窗框要付三百工钱。', '木料费两百。'),
+      ('跑鞋原价多少？', '跑鞋折后价三百。', '跑鞋吊牌价600，折后300。'),
+      ('试戴手表时开价多少钱？', '约在上午九时三十。', '试戴时八百。'),
+      ('师傅的工钱多少钱？', '工时 95，先排到下周。', '工时费 95。'),
+      ('维修的工钱多少钱？', '拆机耗时 35。', '拆机工时 80 元。'),
+      ('换链条要多少钱？', '换链条用时 45。', '换链条用时 40，工费60。'),
+      ('冬天检修多少钱？', '当时在外地，车子计时 12。', '当时收了 120。'),
+      ('手表的原价是多少钱？', '手表打完折 450，标签丢了。', '手表当时八百。'),
+      ('相机折后价是多少？', '相机原价 6000。', '相机打完折 4800。'),
+      ('写字台实际成交价是多少？', '写字台标价一千二，还要考虑。', '标价1500，成交价1200。'),
+      ('配套耳机卖多少钱？', '播放器免费，耳机要单买。', '播放器免费，耳机另收三十。'),
+      ('快递盒收费多少？', '打包免费，快递盒单收。', '快递盒免费，泡沫另算。'),
+      ('老楼装修花了多少钱？', '老楼装修涉及百来户。', '老楼装修大概五六万。'),
+      ('铺子一个月多少租金？', '铺子就六平，门口是停车场。', '铺子九平，月租一千。'),
+      ('充电宝买成多少钱？', '充电宝容量一万毫安时。', '一万毫安时的充电宝花了85元。'),
+      ('小风扇多少钱？', '小风扇 20 瓦。', '20瓦的小风扇，柜台卖 58。'),
+    ]) {
+      final price = SearchPaymentEvidence.forQuery(question);
+      expect(price?.permits(wrong), isFalse, reason: question);
+      expect(price?.permits(right), isTrue, reason: right);
+    }
+  });
+
   test('digits in the repeated topic are not an unlabelled price', () {
     for (final (q, body, valid) in [
       ('二手音箱原价多少？', '那对二手音箱放到前台。', '二手音箱原价550。'),

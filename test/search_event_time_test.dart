@@ -26,6 +26,23 @@ void main() {
     expect(evidence!.permits(source), expected, reason: '$query — $source');
   }
 
+  test('month questions need a calendar month and an explicit morning needs more than 早上', () {
+    for (final (question, valid, wrong) in [
+      ('图书室哪个月重新开门？', '图书室三月开。', '装修还得一个月。'),
+      ('哪个月份入学？', '通知写了 2027-09-01。', '从开学到现在过了两周。'),
+      ('预约在几月份？', '定在下个月。', '一年只能预约一次。'),
+      ('演出定在哪一个月？', '演出在腊月。', '演出有两场，连开几天。'),
+      ('健身房上午几点开？', '上午九点。', '健身房上午上团课。'),
+      ('美术班晚上几点下课？', '晚上 19:30 下课。', '晚上下课记得接孩子。'),
+      ('商店早上几点开门？', '早上六点半开门。', '早上去买了点东西。'),
+    ]) {
+      check(question, wrong, false);
+      check(question, valid, true);
+    }
+    check('集市几点收摊？', '说是傍晚收摊。', true);
+    check('明天上午几点开会？', '上午饭后开会。', true);
+  });
+
   test('expiry accepts declared warranty lengths and anchored periods', () {
     const query = '暖气保修什么时候到期？';
     for (final fact in [

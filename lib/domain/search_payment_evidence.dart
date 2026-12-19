@@ -28,8 +28,9 @@ class SearchPaymentEvidence {
   static final _ask = RegExp(
     r'(?:收|付|算|卖|要|租)多少(?:钱)?(?:一|每)(?:小时|天|晚|分钟|次|趟|米|斤|公斤|份|张|个)|'
     r'多少钱|多钱|怎么卖|怎么算钱|怎么收费|什么价|哪档价|'
-    r'(?:多少|几)(?:[万亿千百]?元|块钱|个钱|工钱|价款|[㐀-鿿]{0,4}费|租金|押金|保证金|定金|订金|预付款?|尾款|余款|滞纳金)|'
-    r'(?:单价|售价|要价|原价|标价|底价|进价|折后价|价格|价钱|报价|均价|总价|成交价|对价|工资|薪资|薪水|[时日月年]薪|年终奖|奖金|本金|营收|营业额|注册资本|'
+    r'(?:多少|几)(?:[万亿千百]?元|块钱|个钱|工钱|价款|[㐀-鿿]{0,4}费|租金|押金|保证金|定金|订金|预付款?|尾款|余款|滞纳金|'
+    '${SearchAnswerEvidence.principalNoun}|奖金|(?:季度|全勤|绩效|年终)奖)|'
+    r'(?:单价|售价|要价|原价|标价|底价|进价|折后价|价格|价钱|报价|均价|总价|成交价|对价|工资|薪资|薪水|[时日月年]薪|(?:季度|全勤|绩效|年终)奖|奖金|本金|本钱|营收|营业额|注册资本|'
     r'工钱|实付|实收|收费(?!率)|费用|金额|费(?!率)|租金|押金|保证金|房租|订金|定金|首付|预付款?|尾款|余款|付款|退款|预算)'
     r'[^，、。？！,?!\n]{0,8}?(?:多少(?=钱|元|块|来着|呢|[?？。]|$)|几块|有记)|'
     r'(?:花|扣|收|卖|付|支付|交|结|转)(?:了|取)?(?:多少|几块)(?=呢|来着|[?？]|$)|'
@@ -48,9 +49,9 @@ class SearchPaymentEvidence {
     r'(?:全额|全部|原价|一分不差).{0,4}退|退(?:回|还)?了?(?:全款|全部|一半)|分文未退|不予退款',
   );
   static final _zeroWord = RegExp(r'^(?:售|食|件|部件|配件|钱|散|星|下)');
-  static final _quote = RegExp(r'报价|报了价|预估|估价|预算|估算|预计|起步价');
+  static final _quote = RegExp(r'报价|报了价|预估|估价|预算|估算|预计|起步价|标价|挂牌价');
   static final _pending = RegExp(
-    r'(?:还|暂)?(?:没|尚未|未)(?:有)?(?:付|交钱|下单|成交|送修|结账)|还在考虑',
+    r'(?:还|暂)?(?:没|尚未|未)(?:有)?(?:付|交钱|下单|成交|送修|结账)|还(?:在|要|得)考虑|再想想',
   );
   static final _paid = RegExp(r'实收|实付|成交价|实际支付|最终支付|到账|扣款成功|付了|交了钱|结清');
   static final _bundle = RegExp(r'打包价|合在一张|合收|一批|总价|一起算|合计');
@@ -70,13 +71,13 @@ class SearchPaymentEvidence {
   static final _pieceWithName = RegExp(r'^块(?!钱|[零一二三四五六七八九十两])[㐀-鿿]');
   static final _symbol = RegExp(r'[￥¥$]$');
   static final _otherUnit = RegExp(
-    r'^(?:(?:来|多|余)?(?:分钟|小时|秒|天|星期|周|公斤|公分|公里|[个斤米家辆趟张次])|'
-    r'毫[升秒米]|厘米|千[克米]|[大小][盒杯瓶罐箱袋份包]|'
-    r'[年月日时点分号层楼回数升克度档排班套片件只双册条瓶份把场扇袋碗支项杯位页批根节组轮段格步种串台棵笔本桶罐晚箱卷盒间颗枚户]|'
+    r'^(?:(?:来|多|余)?(?:分钟|小时|秒|天|星期|周|公斤|公分|公里|[个斤米家户辆趟张次])|'
+    r'毫[升秒米安瓦伏]|厘米|千[克米瓦]|瓦|安时|伏特?|平(?!均|分|台|安)|[大小][盒杯瓶罐箱袋份包]|'
+    r'[年月日时点分号层楼回数升克度档排班套片件只双册条瓶份把场扇袋碗支项杯位页批根节组轮段格步种串台棵笔本桶罐晚箱卷盒间颗枚]|'
     r'不锈钢|上铺|下铺|[：:]\s*[0-9０-９]|[%％℃]|[a-zA-Z])',
   );
   static final _identifier = RegExp(
-    r'(?:房间|房号|编号|型号|序号|电话|号码|第|星期|礼拜|周|[点时]|[a-zA-Z][- ]?|[0-9０-９][：:])$',
+    r'(?:房间|房号|编号|型号|序号|电话|号码|第|星期|礼拜|周|[工用耗计历费]时|时长|(?<=[0-9０-９零〇一二三四五六七八九十两])[点时]|[a-zA-Z][- ]?|[0-9０-９][：:])$',
   );
   static final _marked = RegExp(
     r'(?:工钱|金额|价[格钱]?|付|收|花|费|押金|租金|结账|卖|计)(?:了|到|是|为|[：:])?$',
@@ -90,8 +91,11 @@ class SearchPaymentEvidence {
     r'备注|回执|明细|项目|抬头|写的是|对应|更正|补记|说的是|指的是|原来是|是给|这是|这笔|那笔|包括|包含|含有|'
     r'收据|小票|付的|买的是|实际是|(?:这|那)(?:一)?(?:款|项|行|格|单)|^是',
   );
+  static final _separatelyPriced = RegExp(
+    r'(?:另(?:外)?|单(?:独)?|分开)[买收费付算计结]|自理',
+  );
   static final _separate = RegExp(
-    r'另|还看|顺便|没记|待定|也|旁边|隔壁|先试|试着|放回|拿回|看看|下次|再问|登记|看了|只记|再去|再定|另算',
+    r'另|还看|顺便|没记|待定|也|旁边|隔壁|先试|试着|放回|拿回|看看|下次|再问|登记|看了|只记|再去|再定',
   );
   static final _several = RegExp(r'和|与|跟|及|、|合起来|分别');
   static final _topicBreak = RegExp(
@@ -108,9 +112,7 @@ class SearchPaymentEvidence {
   ];
 
   bool _laterItem(String body, Match first, Match last) {
-    if (_topics.isEmpty ||
-        _joint.hasMatch(body) ||
-        SearchPriceWorkpiece.describesAlias(body)) {
+    if (_topics.isEmpty || SearchPriceWorkpiece.describesAlias(body)) {
       return false;
     }
     final boundary = body.indexOf(_break, last.end);
@@ -120,7 +122,10 @@ class SearchPaymentEvidence {
     final list =
         first.end < last.start &&
         _break.hasMatch(body.substring(first.end, last.start));
-    if (!list && !_separate.hasMatch(later)) return false;
+    if (!_separatelyPriced.hasMatch(later) &&
+        (_joint.hasMatch(body) || !list && !_separate.hasMatch(later))) {
+      return false;
+    }
     final earlier = body.substring(0, boundary);
     for (final topic in _topics.reversed) {
       if (earlier.contains(topic)) return false;
@@ -200,8 +205,11 @@ class SearchPaymentEvidence {
     final charge = _charge;
     final waiver = charge?.waiver(body);
     if (waiver != null) return !_laterItem(body, waiver, waiver);
-    if (_free.hasMatch(body) &&
-        (charge == null || !_Charge._names.hasMatch(body))) {
+    final free = _free.firstMatch(body);
+    if (free != null &&
+        (charge == null || !_Charge._names.hasMatch(body)) &&
+        (!_laterItem(body, free, free) ||
+            _free.hasMatch(body.substring(free.end)))) {
       return true;
     }
     var relevant = charge == null || _joint.hasMatch(body);
@@ -240,10 +248,12 @@ enum _Charge {
   monthly(r'月薪|月工资|每个?月工钱', item: true),
   annual(r'年薪|年工资', item: true),
   labour(r'人工费|人工钱|工钱|工费|劳务费|工资|薪水|薪资', item: true),
-  bonus(r'年终奖(?:金)?|奖金', item: true),
+  bonus(r'(?:季度|全勤|绩效|年终)奖(?:金)?|奖金', item: true),
+  listPrice(r'原价|标价|挂牌价|吊牌价', item: true),
+  discounted(r'折后价?|打完折|优惠后|到手价', item: true),
   membership(r'会员费|会费|年费|年卡费', item: true),
   replacement(r'补卡费|换卡费|补办费|制卡费|工本费', item: true),
-  materials(r'材料费|配件费|零件费|物料费', item: true),
+  materials(r'材料费|配件费|零件费|(?:物|辅|原|木)料费|耗材费', item: true),
   visit(r'上门费|出车费|出诊费', item: true),
   shipping(r'运费|邮费|快递费|配送费|送货费', item: true);
 

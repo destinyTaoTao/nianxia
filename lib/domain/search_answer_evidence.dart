@@ -5,6 +5,9 @@ enum SearchAnswerEvidence {
   duration,
   temperature,
   basisWeight,
+  area,
+  power,
+  batteryCapacity,
   length,
   telephone,
   totalCount,
@@ -22,6 +25,8 @@ enum SearchAnswerEvidence {
 
   static const _number =
       r'(?:[0-9０-９]{1,18}(?:[,.，．][0-9０-９]{1,6}){0,4}|[零〇一二三四五六七八九十百千万亿两半壹贰叁肆伍陆柒捌玖拾佰仟]{1,24})';
+  // 本金 is a monetary noun, unlike the counter 本 in 多少本金融教材.
+  static const principalNoun = r'本(?:金|钱)(?=没还|未还|还没|要还|呢|来着|[?？。，]|$)';
   static const _moneyLabel = r'(?:价格|价钱|售价|单价|票价|金额|租金|押金|费用|总价|合计|预算|收费)';
   static const _countUnit =
       r'(?:个|袋|包|箱|桶|份|只|枚|套|条|张|名|人|台|次|瓶|组|本|件|盒|片|把|场|册|卷|点位|小节|页|回|遍|轮|对|趟|处|滴|颗|层)';
@@ -30,7 +35,7 @@ enum SearchAnswerEvidence {
   // A price can be clear from context even when the note omits its currency.
   // Let amount questions use ordinary retrieval, also when they ask for other fields.
   static final _amountQuestion = RegExp(
-    '多少钱|价[格钱]多少|(?:多少|几)(?:元|块钱|个钱)|'
+    '多少钱|价[格钱]多少|(?:多少|几)(?:元|块钱|个钱|$principalNoun)|'
     '$_moneyLabel.{0,14}(?:多少|多贵|几块)|'
     r'(?:工费|花|实收|实付|付|消费)了?\s*多少(?!个?小时|[毫微纳]?秒|分钟|天)',
   );
@@ -51,6 +56,20 @@ enum SearchAnswerEvidence {
     basisWeight: RegExp(
       r'(?:几|多少)克\s*(?:一|每)\s*(?:平米|平方米|m²)|克重.{0,6}(?:几|多少)|(?:几|多少).{0,6}克重',
     ),
+    area: RegExp(
+      r'面积(?:大概|大约|约|是|有|为|算下来){0,3}(?:多大|多少)|多大面积|'
+      r'(?:几|多少)\s*(?:平方(?!根)|平米|平(?=[?？。]|$)|亩|公顷|㎡|m²|m2\b)',
+    ),
+    power: RegExp(
+      r'(?<!成)功率(?:大概|大约|约|是|有|为|调到|设成){0,3}(?:多大|多少)|多大功率|'
+      r'(?:几|多少)\s*(?:[千兆毫]?瓦(?!时|小时)|[mk]?w\b|马力)',
+      caseSensitive: false,
+    ),
+    batteryCapacity: RegExp(
+      r'(?:电池|电芯|电瓶|移动电源|充电宝|储能|蓄电).{0,6}容量(?:大概|大约|是|有|为){0,3}(?:多大|多少)|'
+      r'(?:几|多少)\s*(?:毫?安时|千?瓦时|m?ah\b|k?wh\b)',
+      caseSensitive: false,
+    ),
     length: RegExp(
       r'多大(?:口径|直径|半径)|多[长宽高厚深远](?!的?时[间候])|(?:直径|半径|口径|长度|深度|厚度|高度|距离).{0,6}多少|'
       r'(?:多大|几|多少)\s*(?:公里|[厘毫千]?米|英寸|寸|[cmk]m\b)',
@@ -64,7 +83,7 @@ enum SearchAnswerEvidence {
     proportion: RegExp(r'百分之几|多少%|(?:百分比|湿度).{0,6}多少'),
     rate: RegExp(
       '$_rateName'
-      r'(?:具体|大概|大约|现在|一般|调整到|约|是|有|为|要|\s){0,4}(?:多少(?!元|块|钱|万|亿)|几个点)',
+      r'(?:具体|大概|大约|现在|一般|最后|调整到|(?:谈|定|降|涨|升|调|变)(?:成|到|为|至)|约|是|有|为|要|\s){0,4}(?:多少(?!元|块|钱|万|亿)|几个点)',
     ),
     sampleRate: RegExp(r'采样率.{0,10}多少|(?:几|多少)\s*(?:千?赫兹|k?hz\b)'),
     frameRate: RegExp(r'帧率.{0,10}多少|(?:几|多少)\s*(?:帧|fps\b)'),
@@ -95,6 +114,21 @@ enum SearchAnswerEvidence {
     ),
     basisWeight: RegExp(
       '$_number\\s*(?:克|[gｇ](?![a-z]))',
+      caseSensitive: false,
+    ),
+    area: RegExp(
+      '$_number\\s*(?:平(?!均|台|分|安|方根)|㎡|m²|m2\\b|亩|公顷)|'
+      '$_number\\s*米\\s*(?:[×x*]|乘以?)\\s*$_number\\s*米|'
+      '面积\\s*[:：]?\\s*$_number(?=\\s*(?:[，。；,;]|\$))',
+      caseSensitive: false,
+    ),
+    power: RegExp(
+      '$_number\\s*(?:[千兆毫]?瓦(?!时|小时)|[mk]?w\\b|马力|匹)|'
+      '(?<!成)功率\\s*(?:[:：=]|约|为|是)?\\s*$_number(?=\\s*(?:[，。；,;]|\$))',
+      caseSensitive: false,
+    ),
+    batteryCapacity: RegExp(
+      '$_number\\s*(?:毫安(?!培|电流)|安时|瓦时|千瓦时|度电|m?ah\\b|k?wh\\b)',
       caseSensitive: false,
     ),
     length: RegExp(

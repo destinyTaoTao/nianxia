@@ -1,6 +1,6 @@
 import 'search_answer_evidence.dart';
 
-enum _Field { clock, duration, day, year, when }
+enum _Field { clock, duration, day, month, year, when }
 
 /// Use the event named by the question, not just the presence of a date or
 /// timer in the note. Corrections and shared appointments can cross clauses.
@@ -166,6 +166,13 @@ class SearchEventTime {
     return null;
   }
 
+  static final _askMonth = RegExp(r'哪一?个?月份?|(?<![前后这那头近每])几月(?!几[号日])');
+  static final _month = RegExp(
+    r'(?<![0-9０-９])(?:0?[1-9]|1[0-2]|０?[１-９]|１[０１２])月|'
+    r'(?:十[一二]?|[一二三四五六七八九正腊冬])月|[本这上下当次]个?月|来月|'
+    r'\d{4}[-./年](?:0?[1-9]|1[0-2])(?:[-./月]|\b)',
+  );
+  static final _period = RegExp(r'早上|上午|下午|晚上|中午|傍晚|凌晨');
   static final _askYear = RegExp(r'哪一?年(?!级|龄|代)');
   static final _when = RegExp(
     r'(?:什么时候|何时).{0,6}(?:开始|结束|签收|开门|关门|开会|开工|发车|集合|开场|到达|到期|失效|截止|终止|过期|作废)',
@@ -226,6 +233,8 @@ class SearchEventTime {
       return null;
     } else if (_when.hasMatch(query)) {
       field = _Field.when;
+    } else if (_askMonth.hasMatch(query) && !_askDay.hasMatch(query)) {
+      field = _Field.month;
     } else if (_askDay.hasMatch(query)) {
       if (_askDay.allMatches(query).take(2).length > 1) return null;
       field = _Field.day;
@@ -262,6 +271,7 @@ class SearchEventTime {
     _Field.clock => SearchAnswerEvidence.clock.hasValue(text),
     _Field.duration => SearchAnswerEvidence.duration.hasValue(text),
     _Field.day => _day.hasMatch(text) || _relativeDay.hasMatch(text),
+    _Field.month => _month.hasMatch(text),
     _Field.year => _hasYear(text),
     _Field.when =>
       _day.hasMatch(text) ||
@@ -273,6 +283,14 @@ class SearchEventTime {
 
   bool permits(String body) {
     if (body.length > 2048) return true;
+    if (_field == _Field.clock) {
+      // An already specified part of the day is context, not an answer.
+      final period = _period.firstMatch(_question)?[0];
+      if (period != null &&
+          !SearchAnswerEvidence.clock.hasValue(body.replaceAll(period, ' '))) {
+        return false;
+      }
+    }
     final clauses = body.split(_breaks);
     if (clauses.length > 48) return true;
     final last = clauses.lastIndexWhere(_hasTime);
