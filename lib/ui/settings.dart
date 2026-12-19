@@ -5,7 +5,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app/notebook.dart';
 import '../data/model_store.dart';
@@ -14,6 +13,7 @@ import '../platform/organizer.dart';
 import '../platform/picker_cache.dart';
 import '../app/backup.dart';
 import 'common.dart';
+import 'export_destination.dart';
 import 'theme.dart';
 import 'recovery.dart';
 import 'privacy.dart';
@@ -63,13 +63,14 @@ class _SettingsPageState extends State<SettingsPage> {
   bool busy = false;
   bool previewingDiagnostics = false;
   bool feedbackForDiagnostics = false;
+  bool delivering = false;
   final feedbackKey = GlobalKey();
   bool cancelRequested = false;
   void requestCancel() {
     cancelRequested = true;
     if (!feedbackForDiagnostics) backup.cancelled = true;
     setState(() => status = '正在取消，请等待当前阶段结束');
-    revealFeedback();
+    revealFileFeedback(feedbackKey);
   }
 
   double? progress;
@@ -233,20 +234,6 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  // Reveal just the active operation, without jumping on each progress tick.
-  void revealFeedback() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final target = feedbackKey.currentContext;
-      if (target != null) {
-        Scrollable.ensureVisible(
-          target,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        );
-      }
-    });
-  }
-
   void beginOperation(
     String? message, {
     bool diagnostics = false,
@@ -259,17 +246,18 @@ class _SettingsPageState extends State<SettingsPage> {
       progress = initial;
       status = message;
     });
-    revealFeedback();
+    revealFileFeedback(feedbackKey);
   }
 
   void finishOperation() {
     if (!mounted) return;
     setState(() {
       busy = false;
+      delivering = false;
       progress = null;
       previewingDiagnostics = false;
     });
-    if (status != null) revealFeedback();
+    if (status != null) revealFileFeedback(feedbackKey);
   }
 
   Widget operationFeedback() => Padding(
@@ -280,10 +268,13 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         if (busy) ...[
           LinearProgressIndicator(value: progress),
-          TextButton(
-            onPressed: cancelRequested ? null : requestCancel,
-            child: const Text('取消操作'),
-          ),
+          if (!delivering)
+            TextButton(
+              onPressed: cancelRequested ? null : requestCancel,
+              child: const Text('取消操作'),
+            )
+          else
+            const SizedBox(height: 12),
         ],
         if (status != null) Semantics(liveRegion: true, child: Text(status!)),
       ],
@@ -296,19 +287,33 @@ class _SettingsPageState extends State<SettingsPage> {
     bool readable = false,
   }) async {
     if (busy) return;
+    final kind = encrypted
+        ? ExportKind.encrypted
+        : readable
+        ? ExportKind.readable
+        : ExportKind.backup;
+    final destination =
+        encrypted && Theme.of(context).platform != TargetPlatform.android
+        ? ExportDestination.share
+        : await chooseExportDestination(
+            context,
+            encrypted
+                ? '导出密码备份？'
+                : readable
+                ? '导出文本与音频？'
+                : '导出未加密备份？',
+            encrypted
+                ? '包含文字、原音频和记录关系。请妥善保管密码。选择云盘或其他应用会使备份离开设备。'
+                : readable
+                ? '文件未加密，包含可阅读文本、原音频和追加来源信息，不能用于完整恢复。选择云盘或其他应用会使资料离开设备。'
+                : '包含可读文字、原音频和记录关系，不包含凭证和模型。选择云盘或其他应用会使资料离开设备。',
+            action: readable ? '生成导出' : '生成备份',
+          );
+    if (destination == null || !mounted || busy) return;
     Uint8List? password;
     if (encrypted) {
       password = await requestBackupPassword(context, creating: true);
       if (password == null) return;
-    } else if (!await confirm(
-      context,
-      readable ? '导出文本与音频（未加密）？' : '导出未加密备份？',
-      readable
-          ? '包含可阅读文本、原音频和追加来源信息；不用于完整恢复。选择云盘会使内容离开设备。'
-          : '包含可读文字、原音频和记录关系。接下来选择保存或分享去向；选择云盘会使内容离开设备。凭证和模型不包含在内。',
-      action: readable ? '生成导出' : '生成备份',
-    )) {
-      return;
     }
     if (!mounted || busy) {
       password?.fillRange(0, password.length, 0);
@@ -326,15 +331,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ? await backup.exportReadable(progress: updateProgress)
           : await backup.export(progress: updateProgress);
       if (!mounted) return;
-      setState(() => status = '文件已生成，等待选择去向');
-      await shareGenerated(
-        file,
-        encrypted
-            ? '念下密码完整备份'
-            : readable
-            ? '念下文本与音频（未加密）'
-            : '念下完整备份（未加密）',
-      );
+      await deliver(file, kind, destination);
     } catch (e) {
       if (mounted) setState(() => status = backupError(e));
     } finally {
@@ -360,30 +357,25 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Future<void> shareGenerated(File file, String subject) async {
-    if (cancelRequested || !mounted) {
-      if (mounted) setState(() => status = '已取消导出，未打开分享页');
+  Future<void> deliver(
+    File file,
+    ExportKind kind,
+    ExportDestination destination,
+  ) async {
+    if (cancelRequested) {
+      setState(() => status = '已取消导出，未发送文件');
       return;
     }
-    final box = context.findRenderObject() as RenderBox?;
-    final result = await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path)],
-        subject: subject,
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
-    if (mounted) {
-      setState(
-        () => status = result.status == ShareResultStatus.dismissed
-            ? '已取消分享，未确认保存到所选位置'
-            : result.status == ShareResultStatus.success
-            ? '文件已交给所选应用，请核对实际保存位置'
-            : '已打开分享页，保存结果未确认',
-      );
-    }
+    setState(() {
+      delivering = true;
+      progress = null;
+      status = destination == ExportDestination.file
+          ? '请在系统文件页选择位置，写入期间请勿退出应用。'
+          : '文件已生成，等待选择分享去向';
+    });
+    revealFileFeedback(feedbackKey);
+    final outcome = await deliverExport(context, file, kind, destination);
+    if (mounted) setState(() => status = outcome);
   }
 
   Future<void> diagnosticExport() async {
@@ -394,23 +386,27 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       final preview = await diagnostics.previewExport();
       if (!mounted) return;
+      if (cancelRequested) {
+        setState(() => status = '已取消导出，未发送文件');
+        return;
+      }
       if (!preview.available) {
         setState(() => status = '诊断暂不可用，记录和备份仍可正常使用。');
         return;
       }
       setState(() => previewingDiagnostics = true);
-      final approved = await confirm(
+      final destination = await chooseExportDestination(
         context,
         '诊断导出预览',
         '${preview.entries} 条事件，约 ${(preview.bytes / 1024).toStringAsFixed(1)} KB。\n时间范围：${preview.firstAt?.toLocal().toString().substring(0, 16) ?? '暂无事件'} 至 ${preview.lastAt?.toLocal().toString().substring(0, 16) ?? '暂无事件'}。省略 ${preview.dropped} 条高峰事件。\n包含：${preview.includedFields.join('、')}。\n不包含正文、查询、音频、密钥或密码。\n选择其他应用或云盘会使这些诊断信息离开设备。',
         action: '导出诊断',
       );
-      if (!approved || !mounted || cancelRequested) return;
+      if (destination == null || !mounted || cancelRequested) return;
       setState(() => previewingDiagnostics = false);
-      revealFeedback();
+      revealFileFeedback(feedbackKey);
       file = await diagnostics.export();
       if (!mounted) return;
-      await shareGenerated(file, '念下诊断信息');
+      await deliver(file, ExportKind.diagnostics, destination);
     } catch (e) {
       if (mounted) setState(() => status = userError(e));
     } finally {
@@ -576,7 +572,7 @@ class _SettingsPageState extends State<SettingsPage> {
     canPop: !busy,
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) {
-        notice(context, '请等待当前备份操作完成，或先取消。');
+        notice(context, delivering ? '请等待文件处理完成。' : '请等待当前操作完成，或先取消。');
       }
     },
     child: Scaffold(

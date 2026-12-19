@@ -30,7 +30,7 @@ class DataPrivacyPage extends StatelessWidget {
     (
       Icons.fact_check_outlined,
       '本地诊断',
-      '诊断记录操作类型、时间、用时、结果和随机标识，不记录正文、查询、音频或密钥。只有你主动导出并分享时才会交给其他应用。',
+      '诊断记录操作类型、时间、用时、结果和随机标识，不记录正文、查询、音频或密钥。只有你确认导出后，才会交给所选文件位置或应用。',
     ),
     (
       Icons.folder_outlined,

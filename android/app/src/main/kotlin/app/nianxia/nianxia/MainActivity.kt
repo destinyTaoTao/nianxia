@@ -23,6 +23,7 @@ import app.nianxia.nianxia.capture.CaptureChannel
 class MainActivity : FlutterActivity() {
     private var pendingCalendar: MethodChannel.Result? = null
     private val calendarRequest = 9011
+    private val documentExport = DocumentExport(this)
     private var systemChannel: MethodChannel? = null
     private var launchReady = false
     private var pendingLaunch: String? = null
@@ -125,6 +126,9 @@ class MainActivity : FlutterActivity() {
                             result.error("storage_space", "Unable to inspect private storage", null)
                         }
                     }
+                    "saveExport" -> documentExport.start(
+                        call.argument<String>("kind"), call.argument<String>("name"), result
+                    )
                     "calendar" -> {
                         if (pendingCalendar != null) {
                             result.success("unknown")
@@ -166,7 +170,9 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Calendar intent has no reliable saved/cancelled contract")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == calendarRequest) {
+        if (requestCode == DocumentExport.REQUEST) {
+            documentExport.onResult(resultCode, data)
+        } else if (requestCode == calendarRequest) {
             // RESULT_OK/RESULT_CANCELED is not proof of insertion on arbitrary OEM calendars.
             pendingCalendar?.success("unknown")
             pendingCalendar = null
@@ -174,6 +180,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        documentExport.detach()
         captureChannel?.detach()
         captureChannel = null
         if (screenReceiverRegistered) {

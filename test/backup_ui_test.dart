@@ -13,6 +13,7 @@ import 'package:nianxia/app/diagnostics.dart';
 import 'package:nianxia/domain/backup_operation.dart';
 import 'package:nianxia/domain/diagnostic_event.dart';
 import 'package:nianxia/ui/settings.dart';
+import 'package:nianxia/ui/export_destination.dart';
 import 'package:nianxia/ui/backup_password.dart';
 
 import 'encrypted_backup_test.dart' show ControlledCipher;
@@ -211,6 +212,117 @@ void main() {
       '待恢复的内容',
     );
     expect(tester.takeException(), isNull);
+  });
+
+  for (final (outcome, expected) in [
+    ('written', '已写入所选文件'),
+    ('cancelled', '已取消保存'),
+    ('failed', '写入未确认'),
+    ('full', '目标位置空间不足'),
+    ('unavailable', '无法打开系统文件页'),
+    ('unexpected', '写入未确认'),
+  ]) {
+    testWidgets('Android 系统文件导出 $outcome，临时文件回收且未自动分享', (tester) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const system = MethodChannel('app.nianxia/system');
+      const sharing = MethodChannel('dev.fluttercommunity.plus/share');
+      final destination = File('${home.path}/copy.zip');
+      final requests = <MethodCall>[];
+      var shares = 0;
+      messenger.setMockMethodCallHandler(system, (call) async {
+        if (call.method == 'availableStorageBytes') return 1 << 35;
+        if (call.method != 'saveExport') return null;
+        requests.add(call);
+        final leaf = call.arguments['name'] as String;
+        if (outcome == 'written') {
+          File('${home.path}/exports/$leaf').copySync(destination.path);
+        }
+        return outcome;
+      });
+      messenger.setMockMethodCallHandler(sharing, (_) async {
+        shares++;
+        return '';
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(system, null);
+        messenger.setMockMethodCallHandler(sharing, null);
+      });
+      await storageRead(tester, () => book.saveText('仅保存到选定文件'));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(
+            book: book,
+            themeMode: ThemeMode.light,
+            onTheme: (_) async => true,
+          ),
+        ),
+      );
+      await pumpStorageAndSettle(tester);
+      final button = find.text('完整备份（未加密）');
+      await tester.scrollUntilVisible(
+        button,
+        320,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await pumpStorageAndSettle(tester);
+      await tester.ensureVisible(button);
+      await pumpStorageAndSettle(tester);
+      await tester.tap(button);
+      await pumpStorageAndSettle(tester);
+      expect(find.textContaining('云盘'), findsWidgets);
+      expect(find.text('分享'), findsOneWidget);
+      expect(requests, isEmpty);
+      await tester.tap(find.text('保存到文件'));
+      final result = find.textContaining(expected);
+      for (var i = 0; i < 60 && result.evaluate().isEmpty; i++) {
+        await pumpStorageAndSettle(tester);
+      }
+      await pumpStorageAndSettle(tester);
+      expect(result.hitTestable(), findsOneWidget);
+      expect(requests, hasLength(1));
+      expect(shares, 0);
+      final request = requests.single.arguments as Map;
+      expect(request.keys, unorderedEquals(['kind', 'name']));
+      expect(request['kind'], 'backup');
+      expect(request['name'], matches(RegExp(r'^nianxia-[0-9a-f-]{36}\.zip$')));
+      expect(find.text('取消操作'), findsNothing);
+      await storageRead(tester, () async {
+        expect(await Directory('${home.path}/exports').list().length, 0);
+        expect((await book.records).single.body, '仅保存到选定文件');
+        if (outcome == 'written') {
+          expect((await BackupService(source).restore(destination)).added, 1);
+          expect((await source.records).single.body, '仅保存到选定文件');
+        } else {
+          expect(await destination.exists(), isFalse);
+          expect(find.textContaining('已写入所选文件'), findsNothing);
+        }
+      });
+    });
+  }
+
+  testWidgets('iOS 仍从系统分享入口导出，Android 仅在明确选择后才打开分享页', (tester) async {
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: platform),
+          home: const Scaffold(body: Text('入口')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final result = chooseExportDestination(
+        tester.element(find.text('入口')),
+        '导出未加密备份？',
+        '选择云盘会使资料离开设备。',
+        action: '生成备份',
+      );
+      await tester.pumpAndSettle();
+      final android = platform == TargetPlatform.android;
+      expect(find.text('保存到文件'), android ? findsOneWidget : findsNothing);
+      await tester.tap(find.text(android ? '分享' : '生成备份'));
+      await tester.pumpAndSettle();
+      expect(await result, ExportDestination.share);
+    }
   });
 
   testWidgets('diagnostic export requires content preview before sharing', (

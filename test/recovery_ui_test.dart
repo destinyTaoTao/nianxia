@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/ui/recovery.dart';
@@ -52,6 +53,57 @@ void main() {
       expect(find.text('没有待恢复资料'), findsOneWidget);
     },
   );
+  testWidgets('导出隔离片段在原入口显示结果，保留原始文件', (tester) async {
+    tester.view.physicalSize = const Size(360, 590);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const channel = MethodChannel('app.nianxia/system');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final requests = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method != 'saveExport') return null;
+      requests.add(call);
+      return 'written';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(MaterialApp(home: RecoveryScreen(book: book)));
+    await pumpStorageAndSettle(tester);
+    final button = find.text('导出原始资料');
+    await tester.scrollUntilVisible(
+      button,
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await pumpStorageAndSettle(tester);
+    await tester.ensureVisible(button);
+    await pumpStorageAndSettle(tester);
+    await tester.tap(button);
+    await pumpStorageAndSettle(tester);
+    expect(requests, isEmpty);
+    await tester.tap(find.text('保存到文件'));
+    final result = find.textContaining('已写入所选文件');
+    for (var i = 0; i < 60 && result.evaluate().isEmpty; i++) {
+      await pumpStorageAndSettle(tester);
+    }
+    expect(requests.single.arguments['kind'], 'recovery');
+    expect(
+      requests.single.arguments['name'],
+      matches(RegExp(r'^recovery-[0-9a-f-]{36}\.zip$')),
+    );
+    expect(result.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(result).dy,
+      greaterThan(tester.getBottomLeft(button).dy),
+    );
+    expect(tester.getBottomLeft(result).dy, lessThanOrEqualTo(590));
+    expect(await storageRead(tester, original.readAsBytes), [1, 2, 3]);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('future journal offers export and never a discard action', (
     tester,
   ) async {
