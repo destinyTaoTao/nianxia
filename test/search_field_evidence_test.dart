@@ -3,6 +3,52 @@ import 'package:nianxia/domain/search_field_evidence.dart';
 import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
+  test(
+    'rail codes cannot borrow gates, platforms, departure dates or times',
+    () {
+      final train = SearchFieldEvidence.forQuery('去黄山买的车次是什么');
+      for (final note in [
+        '检票口 D13，别迟到。',
+        '候车室是 G21，和窗口挨着。',
+        '看错了，是 C6 号入口，不是车次。',
+        '进站口在南侧，走K7通道。',
+        '车次 2026年再安排。',
+      ]) {
+        expect(train?.permits(note.toLowerCase()), isFalse, reason: note);
+      }
+      for (final note in ['D542 次，杭州上车。', '过了检票口去找 G61。', 'K7，11车，卧铺。']) {
+        expect(train?.permits(note.toLowerCase()), isTrue, reason: note);
+      }
+      final car = SearchFieldEvidence.forQuery('黄山的高铁几号车厢？');
+      for (final note in ['这趟车厢11点就安静了。', '车厢26度。', '最后一节课讲了高铁。']) {
+        expect(car?.permits(note), isFalse, reason: note);
+      }
+    },
+  );
+
+  test('rail carriage, service, platform and seat are distinct fields', () {
+    for (final (question, covered, unrelated) in [
+      ('南站这班高铁几号车厢', '高铁买了07车厢，过道旁。', '进站走二号入口，检票口 B16。'),
+      ('那次出差安排在第几节车厢？', '快到站了，我坐第七节车厢。', '出差坐卧铺，座位13A。'),
+      ('从上海回来的票在哪节车厢', '票上写着 03 车 12D，靠过道。', '站台在8号口旁边。'),
+      ('票的车厢号是多少', '车厢号是十一，别记成座位号。', '车厢号没记，车次G2288，12A。'),
+      ('西站出发的火车车次是多少', '列车 Z38 次，西站。', '车次在另一条短信上，检票口 A16。'),
+      ('改签成了哪趟车次？', '最后还是高铁，Ｇ２４１。', '改签到周一，03车9F。'),
+      ('买到的那趟是什么车次', '车次是 1461，硬座。', '票上写的 2026 年 11 月 8 日出发。'),
+    ]) {
+      final evidence = SearchFieldEvidence.forQuery(question);
+      expect(
+        evidence?.permits(unrelated.toLowerCase()),
+        isFalse,
+        reason: question,
+      );
+      expect(evidence?.permits(covered.toLowerCase()), isTrue, reason: covered);
+    }
+    for (final q in ['为什么查询车次要实名', '哪几趟车次晚点', '哪天改的车厢号', '车厢里怎么选座位']) {
+      expect(SearchFieldEvidence.forQuery(q), isNull, reason: q);
+    }
+  });
+
   test('file types include explicit export labels, uncommon extensions and codec families', () {
     for (final (question, covered, unrelated) in [
       ('直播回放的视频文件用什么格式？', '回放改成 WebM 后没有出错。', '回放用 Web 页面，文件在媒资库。'),

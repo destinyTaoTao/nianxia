@@ -16,6 +16,65 @@ class _Vectors implements Embedder {
 }
 
 void main() {
+  test('separate numeric suffixes identify different models and equipment', () {
+    for (final (question, right, wrong) in [
+      ('型号 QZ8-21 的箱子放哪了', 'ＱＺ８－２１ 在大门边。', 'QZ8-12 放在楼梯口。'),
+      (
+        '校准 LN8-21 测距仪报了80块吗？',
+        'LN8-21 测距仪校准报了80块。',
+        '给 LN8-12 的测距仪做校准，财务报了 80。',
+      ),
+      ('tp21-07 校准笔是哪个颜色', 'TP-21-07 校准笔是深绿。', 'TP21-08 的是浅绿。'),
+      ('xz4-1027 的镜片在哪儿', 'XZ4-1027 的镜片装好了。', 'XZ4-1207 的镜片还没装。'),
+    ]) {
+      final filter = semanticEvidenceFor(question.toLowerCase());
+      expect(filter?.call(wrong, .86), isFalse, reason: question);
+      expect(filter?.call(right, .75), isTrue, reason: right);
+    }
+  });
+
+  test(
+    'a negative compatibility statement does not establish a shared part',
+    () {
+      for (final other in [
+        '留的样机编号 XR7-B。小号的带防尘盖，大号接口与它不通用。',
+        'XR7-B 的配件带防尘盖，旧的那批跟它不兼容。',
+        'XR7-B 不能共用其他牌子的防尘盖。',
+      ]) {
+        final filter = semanticEvidenceFor('xr7-a 的样机也有防尘盖吗');
+        expect(filter?.call(other, .91), isFalse, reason: other);
+      }
+      for (final body in [
+        'XR7-B 的防尘盖也支持 XR7-A。',
+        'XR7-B 的这套防尘盖全系通用。',
+        '只留了 XR7 的照片。',
+        'XR7-B 的盖子不好用，改成用 A 款的防尘盖。',
+      ]) {
+        expect(
+          semanticEvidenceFor('xr7-a 的防尘盖')?.call(body, .85),
+          isTrue,
+          reason: body,
+        );
+      }
+      expect(semanticEvidenceFor('xr7-a 和其他版本兼容吗'), isNull);
+    },
+  );
+
+  test('a range, fee, date or abbreviated series is not a competing model', () {
+    final filter = semanticEvidenceFor('r36-09 校验情况');
+    for (final body in [
+      'R36 校验进度一半。',
+      'R36-11 月安排返修。',
+      'R36-10 元是维修尾款。',
+      'R36-09 与 R36-10 都已验收。',
+      'R36-10 也叫九号，全系同款。',
+      'R36-10排的座位在左边。',
+      'R36-10℃ 以下不能启动。',
+    ]) {
+      expect(filter?.call(body, .9), isTrue, reason: body);
+    }
+  });
+
   test('explicit variants conflict even outside price questions', () {
     for (final (q, correct, conflict) in [
       ('r560pro 随身机旋钮是哪笔费用', '修了 R-560 Pro 的音量钮。', 'R-560 Plus 换了新旋钮。'),

@@ -10,11 +10,15 @@ class SearchIdentity {
   final String? _title;
   final ({String kind, String value})? _reference;
 
+  // A numeric suffix needs its own dash. Do not split the digits of a
+  // plain model number, or read a following amount or date as a variant.
   static final _modelCode = RegExp(
     r'(?<![a-z0-9-])([a-z]{1,8}[ -]?[0-9]{1,8}|(?<=型号|机型)\s*[0-9]{2,8})'
     r'(?:[ -]*(pro[ -]*max|pro|plus|max|ultra|mini|lite|air|se|neo|basic|standard|compact|'
     r'mk[ -]?(?:[234]|iii|ii|iv)|iii|ii|iv|[a-z][0-9]{0,2}|[二三四]代|旗舰版|标准版|轻量版|'
-    r'[0-9]{1,4}(?=\s*号)))?(?![a-z0-9-])',
+    r'[0-9]{1,4}(?=\s*号)|(?<=-)[0-9]{1,6}'
+    r'(?!\s*(?:[年月日时点元块层排件折次天周岁度℃℉%米寸]|分钟|小时|公里|厘米|公斤|毫升|人民币)))'
+    r')?(?![a-z0-9-])',
   );
   static final _modelSeparation = RegExp(r'[-\s]+');
   static const _modelVariantAliases = {
@@ -59,6 +63,8 @@ class SearchIdentity {
     r'相比|比起|比较|区别|差别|不同版本|对比|兼容|通用|共用|适用|类似|其他型号|其他版本|'
     r'同系列|同款|都能用|也能用|通配|全系|更正|改成|改为|又名|也叫|原名|别名|译名|简称|别称',
   );
+  static final _incompatible = RegExp(r'(?:不|不能|无法|没法|不可)(?:兼容|通用|共用|适用|通配)');
+
   static String _clean(String text) => text.replaceAll(_punctuation, '');
 
   // Compare identifiers only under the same explicit label. In particular,
@@ -149,7 +155,14 @@ class SearchIdentity {
   }
 
   bool permits(String body) {
-    if (body.length > 4096 || _comparison.hasMatch(body)) return true;
+    if (body.length > 4096) return true;
+    // A negative statement (e.g. incompatible sockets) does not make
+    // the differently labelled part applicable to the requested variant.
+    if (_comparison.hasMatch(body) &&
+        (_code == null ||
+            _comparison.hasMatch(body.replaceAll(_incompatible, '')))) {
+      return true;
+    }
     late final folded = foldSearchText(body);
     final code = _code;
     if (code != null &&
