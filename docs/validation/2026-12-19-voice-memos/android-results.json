@@ -1,0 +1,763 @@
+{
+  "platform": "android",
+  "abi": "arm64-v8a",
+  "applicationId": "app.nianxia.nianxia.test",
+  "formalPackagePaths": "absent-before-and-after",
+  "results": [
+    {
+      "api": 36,
+      "case": "memo-capture",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "67eeb08ce0fb4c3d6d1ade39a02125fb2da77d990a8cd63328023b466206db22",
+      "metrics": {
+        "samples": 20,
+        "validatedWavs": 21,
+        "compactPauseResume": 1,
+        "tapToFirstPcmFirstUs": 507406,
+        "tapToFirstPcmP50Us": 246735,
+        "tapToFirstPcmP95Us": 338649,
+        "tapToFirstPcmMaxUs": 507406,
+        "stopToVisibleSaveFirstUs": 296159,
+        "stopToVisibleSaveP50Us": 296159,
+        "stopToVisibleSaveP95Us": 378619,
+        "stopToVisibleSaveMaxUs": 413396
+      }
+    },
+    {
+      "api": 36,
+      "case": "offline-latency",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "d0b5accc40b99ae4934388de3aeeead24fe7e8492058bb6a2ee53c12cb6c49fc",
+      "metrics": {
+        "warmSearchRows": 1000,
+        "warmSearchSamples": 20,
+        "warmKeywordP95Us": 1972,
+        "warmModelSearchP95Us": 9944,
+        "longFixtureDurationMs": 30000,
+        "longFixtureRepeatedSentences": 6,
+        "longFixtureEndsVerified": 20,
+        "longFixtureAsrP95Us": 2295779,
+        "sampledFullProcessRssBytes": 593248256,
+        "verifiedModelBytes": 263562669,
+        "dartNetworkAttempts": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "offline-end-to-end",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "28489d92f72fc83b58a3b8cb185f3a3185685e2eef81245ab81ad416f6e64ad2",
+      "metrics": {
+        "fixturePcmBytesVerified": 128876,
+        "fixtureAsrMs": 740,
+        "pendingBackupSkippedAfterAsr": 1,
+        "nativeAsr": 1,
+        "nativeSemanticSearch": 1,
+        "relatedRealModelQueries": 1,
+        "nativePlaybackCompleted": 1,
+        "lateEditPreserved": 1,
+        "lateDeleteNotResurrected": 1,
+        "dartNetworkAttempts": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "continuous-workflow",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "9a37490e77fc7c6cb973da4038f5abc861c8ece715072b30aa0f2fc937c2702c",
+      "metrics": {
+        "screenshots": 8,
+        "actualASR": 2,
+        "actualBGE": 1,
+        "networkAttempts": 0,
+        "textVoiceAppend": 1,
+        "failureRetry": 1,
+        "confirmedScopeDelete": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "detail-edit",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "bf9e81a37a5ecc147331a0f5e9a93eada0a1ff59c60d39c937a61e148b3a56b5",
+      "metrics": {
+        "screenshots": 28,
+        "actualPlayback": 1,
+        "speedLevels": 5,
+        "doubleSpeedPermille_dark": 2002,
+        "doubleSpeedPermille_light": 2000,
+        "pauseAndSeek": 1,
+        "timelinePlayback": 1,
+        "waveformFromPcm": 1,
+        "skipClampedBothEnds": 1,
+        "actualKeyboard": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "hold-recording",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "da313ce1bbe7a16ef09e3707272bd39042b8d5e1e6d55c1b148a4b2abe2aee75",
+      "metrics": {
+        "normalSaves": 2,
+        "explicitCancels": 2,
+        "saveFailureAndRetry": 1,
+        "deviceMicrophone": 1,
+        "screenshots": 10
+      }
+    },
+    {
+      "api": 36,
+      "case": "ui-flows",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "e4cb1f75eacd270799c7bffb1ba82939ecda1102ee7b0d11c59d3b54c3558335",
+      "metrics": {
+        "recordedBytes": 102444,
+        "singleSessionAfterCollapse": 1,
+        "sourceCommittedBeforeSaved": 1,
+        "summarySearchResults": 1,
+        "capturedAudioTranscribed": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "continuous-home",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "ce35e0402ed4c874a1df0eb1bc6c63a10dfbdfd79647dccf79edf2474c7e1613",
+      "metrics": {
+        "screenshots": 8,
+        "actualKeyboardInsetsObserved": 1,
+        "largeTextScale": 2,
+        "timelineRows": 85,
+        "timelinePages": 3,
+        "favoriteRows": 41,
+        "favoritePages": 2
+      }
+    },
+    {
+      "api": 36,
+      "case": "voice-query",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "051b852d1b9ec5f119fb076347d6e30e34cf6f2dec230ef26acd45802d71ab38",
+      "metrics": {
+        "deviceMicrophone": 1,
+        "controlledTranscription": 1,
+        "screenshots": 12,
+        "confirmBeforeLookup": 1,
+        "cancelAndFailureCleaned": 1,
+        "queryCreatedNoRecords": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "explicit-search",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "c39d2a1cd27dd80cd9be2f2ad5b5771222f8c0cdd0d6d5ce0c0da02c765a3e0a",
+      "metrics": {
+        "screenshots": 26,
+        "explicitSubmission": 1,
+        "dateShortcuts": 1,
+        "oldResultsDuringLoading": 1,
+        "failureAndRetry": 1,
+        "detailReturn": 1,
+        "queryCreatedNoRecords": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "text-append",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "349acae1c6669802a898795c5cb52feabd24bd9ccbac350d2afea141013d7a8e",
+      "metrics": {
+        "themes": 2,
+        "screenshots": 22,
+        "initialAppendsPerTheme": 95,
+        "savedIdentityLocated": 1,
+        "boundedWindowMaximum": 40,
+        "previousAndNextWindows": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "voice-append",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "769f7ca69d82ca0659dd7a99d57a3e34a8ca4c2644c0b04fade34bc63450d387",
+      "metrics": {
+        "themes": 2,
+        "capturePaths": 2,
+        "actualSavedAudio": 4,
+        "screenshots": 20,
+        "actualOrdinaryMicrophone": 1,
+        "actualNativeMicrophone": 1,
+        "actualPlayback": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "search-origin",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "d976006cdecd113bfa7c0a9757a015d28072ee28d5ad8de5ed9202fcaeb8057e",
+      "metrics": {
+        "screenshots": 18,
+        "realPlayer": 1,
+        "lazySource": 1,
+        "sourceRemoved": 1,
+        "sourceRefresh": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "delete-confirmation",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "503510b8eb7918ac776b6c191ca46af3dabb400f92c920974835f7a209a40ddf",
+      "metrics": {
+        "screenshots": 14,
+        "themes": 2,
+        "atomicScope": 1,
+        "singlePreservesParent": 1,
+        "audioCleaned": 1,
+        "sqlFailureRollback": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "diagnostics",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "698ce1a8090dc8bd1e1247530520d249dee7590d8ffbd44e8eea373639728aa2",
+      "metrics": {
+        "diagnosticBytes": 6144,
+        "diagnosticEntries": 9,
+        "dropped": 1744,
+        "retainedSourceRows": 2,
+        "futureStoreUnchanged": 1,
+        "contentSentinelsExported": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "local-jobs",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "b253ba6a6fd183a8e37d25e30e7cff898daf4e453532a3d21976d17763dd138a",
+      "metrics": {
+        "sourceRows": 3,
+        "committedTranscriptReplayed": 0,
+        "staleLeaseRejected": 1,
+        "inFlightActionReleased": 1,
+        "sourceSchema": 2,
+        "captureStateWakeup": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "search-paging",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "8fec04a0854fab2472000c644e7a899bb453486a1a7b8119b3c9632096c581e1",
+      "metrics": {
+        "records": 10001,
+        "pages": 251,
+        "originalExcerptChecked": 1,
+        "compatibilitySeparatorsChecked": 1,
+        "semanticExcerptChecked": 1,
+        "rankScratchRecoveryChecked": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "performance",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "0b57cf2814aba03cc48493d673833cb7954451f0963ca544cf04453311bf10a7",
+      "metrics": {
+        "sourceRows": 10000,
+        "samples": 20,
+        "indexBuildMs": 21512,
+        "keywordFirstPageP95Us": 91562,
+        "modelQueryFirstPageMs": 46,
+        "modelQuerySemanticHit": 1,
+        "sampledProcessRssBytes": 259637248
+      }
+    },
+    {
+      "api": 36,
+      "case": "theme-performance",
+      "target": "acceptance",
+      "mode": "profile",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "cff0138040914bef5000535ff733a64fb02ad25c79ac5be2e46d64604da22915",
+      "metrics": {
+        "switchCount": 30,
+        "sourceRows": 100
+      }
+    },
+    {
+      "api": 36,
+      "case": "ordinary-kill-open-writer",
+      "target": "capture",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "d87b404887d197f71655eea035b444970be33cd896a12d68054d8f688c22d291",
+      "metrics": {
+        "processRestarted": 1,
+        "verifiedOpens": 2,
+        "firstRecoveryCount": 1,
+        "sourceRows": 2,
+        "pcmBytes": 32000,
+        "droppedIncompleteSamples": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "ordinary-kill-after-commit",
+      "target": "capture",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "c31809d2350c501d037939793a11931b1ad005d39e83c7eb17dc84134a5d3163",
+      "metrics": {
+        "processRestarted": 1,
+        "verifiedOpens": 2,
+        "firstRecoveryCount": 0,
+        "sourceRows": 2,
+        "pcmBytes": 32000,
+        "droppedIncompleteSamples": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "restore-kill-prepared",
+      "target": "backup",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "a0c664b49f6c17b7bd88af9061867d0fa2f883459b833e77b6106b73e9537333",
+      "metrics": {
+        "processRestarted": 1,
+        "verifiedOpens": 2,
+        "sourceRowsOnFirstOpen": 1,
+        "sourceRowsAfterRetry": 3,
+        "mediaBytesVerified": 32044,
+        "verifiedIdempotentRetry": 1,
+        "verifiedOriginalEdit": 1,
+        "verifiedCleanupIntent": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "restore-kill-transaction",
+      "target": "backup",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "2dc66bae367233645464dd48621a1dcfa52e03a7a4e9044d8b44eebed38ced84",
+      "metrics": {
+        "processRestarted": 1,
+        "verifiedOpens": 2,
+        "sourceRowsOnFirstOpen": 1,
+        "sourceRowsAfterRetry": 3,
+        "mediaBytesVerified": 32044,
+        "verifiedIdempotentRetry": 1,
+        "verifiedOriginalEdit": 1,
+        "verifiedCleanupIntent": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "restore-kill-committed",
+      "target": "backup",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "1fb8a1a0c99a522d449a6f7cea4fdff08473c9baf8921420fe5bc4241cf19677",
+      "metrics": {
+        "processRestarted": 1,
+        "verifiedOpens": 2,
+        "sourceRowsOnFirstOpen": 3,
+        "sourceRowsAfterRetry": 3,
+        "mediaBytesVerified": 32044,
+        "verifiedIdempotentRetry": 1,
+        "verifiedOriginalEdit": 1,
+        "verifiedCleanupIntent": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "backup-matrix",
+      "target": "backup",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "3906a38c924476b0730328a2bf69f1cc615e8997a7b4594822f3b9662c366532",
+      "metrics": {
+        "danglingLinkCleanup": 1,
+        "passwordCallback": 1,
+        "backupChainMs": 5423,
+        "restoredRecords": 3,
+        "audioBytes": 32044
+      }
+    },
+    {
+      "api": 36,
+      "case": "cipher-smoke",
+      "target": "backup",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "f4f97aad6b067026e6ecb87cdc4d8f856e61c0315511c3aac1f51ee7634dff9f",
+      "metrics": {
+        "rejectedHeaderKdfStarts": 0,
+        "encryptMs_1MiB_n18": 1299,
+        "decryptMs_1MiB_n18": 605,
+        "peakSampledRss_1MiB_n18": 438059008,
+        "mainTimerMaxGapMs_1MiB_n18": 50,
+        "cancelJoinMs": 529
+      }
+    },
+    {
+      "api": 36,
+      "case": "isolation-smoke",
+      "target": "capture",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "8240401bf36a0e8de972a84966880564a33de4fe99d5533a30289d54945481b8",
+      "metrics": {
+        "reopenedRecords": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "background-smoke",
+      "target": "capture",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "eb4b75967ce68e2557cda297ef55ca45bb7fcfaf55d74a0b76f6bf3046bb625e",
+      "metrics": {
+        "startMs": 141,
+        "nativeFinalizeMs": 16,
+        "recordedMs": 2944,
+        "pcmBytes": 94208
+      }
+    },
+    {
+      "api": 36,
+      "case": "engine-reconnect",
+      "target": "capture",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "e725983383328640331e12e612dbc87454bd3f6f41b93720503b6444eb3adf39",
+      "metrics": {
+        "sameProcess": 1,
+        "differentEngine": 1,
+        "sameNativeOwner": 1,
+        "transportDetachObserved": 1,
+        "pcmContinued": 1,
+        "sourceRowsAfterReopen": 1
+      }
+    },
+    {
+      "api": 36,
+      "case": "deadline-auto-finalize",
+      "target": "capture",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "2d76f12350b360bb78aacd124dfacaca0bbbaa638a87b2cba3ee03e075ef9178",
+      "metrics": {
+        "actualElapsedMs": 120244,
+        "nativeElapsedMs": 120000,
+        "recordedMs": 119936,
+        "pcmBytes": 3837952
+      }
+    },
+    {
+      "api": 36,
+      "case": "capture-matrix",
+      "target": "capture",
+      "mode": "profile",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "086e9bf192686be0b2063652ebcd0ff83280a24a1e0c43a17d1e17069eee787c",
+      "metrics": {
+        "startMs": 102,
+        "nativeFinalizeMs": 50,
+        "recordedMs": 5120,
+        "pcmBytes": 163840
+      }
+    },
+    {
+      "api": 36,
+      "case": "process-kill-active",
+      "target": "capture",
+      "mode": "profile",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "8fe11c3ecebd07c3f12e44b69c19b787b35366374ff90a25a1dd2443dcbacc29",
+      "metrics": {
+        "sourceMatchesBeforeCleanup": 1,
+        "recordedMs": 1536,
+        "waveBytes": 49196,
+        "automaticMicRestarts": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "process-kill-query",
+      "target": "capture",
+      "mode": "profile",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "33d957345900b9e6608f39d6e01ae57b593e6cbc430aa828a465d4a8d9f87d90",
+      "metrics": {
+        "queryRows": 0,
+        "queryAudioRemaining": 0,
+        "automaticMicRestarts": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "kill-after-finalize",
+      "target": "capture",
+      "mode": "profile",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "0b2a0591a147b67ec4043810f1790b75b4754fedfe22c1033584aad5d4468333",
+      "metrics": {
+        "sourceMatchesBeforeCleanup": 1,
+        "recordedMs": 1280,
+        "waveBytes": 41004,
+        "automaticMicRestarts": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "kill-after-source-commit",
+      "target": "capture",
+      "mode": "profile",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "737d7ddd0a1f8582cf36991e657507b8a535eb87d9ed970507e778b26fb70089",
+      "metrics": {
+        "sourceMatchesBeforeCleanup": 1,
+        "recordedMs": 1280,
+        "waveBytes": 41004,
+        "automaticMicRestarts": 0
+      }
+    },
+    {
+      "api": 36,
+      "case": "cipher-resources",
+      "target": "backup",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "01723fbda32e9f34d77962005f3a2eb922a36de74db1434371e17e69f5e33e09",
+      "metrics": {
+        "encryptMs_512MiB_n18": 3086,
+        "decryptMs_512MiB_n18": 3334,
+        "peakSampledRss_512MiB_n18": 420503552,
+        "mainTimerMaxGapMs_512MiB_n18": 26,
+        "cancelJoinMs": 402
+      }
+    },
+    {
+      "api": 35,
+      "case": "continuous-workflow",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "6b5ac741be2778f56cf06e62c800ec6f8c0f899bd4a51b5384a43a639b56d894",
+      "metrics": {
+        "screenshots": 8,
+        "actualASR": 2,
+        "actualBGE": 1,
+        "networkAttempts": 0,
+        "textVoiceAppend": 1,
+        "failureRetry": 1,
+        "confirmedScopeDelete": 1
+      }
+    },
+    {
+      "api": 35,
+      "case": "detail-edit",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "0a321fba057fae412391a95186d64122f9f8be14e869300375a4a78237a8e5f3",
+      "metrics": {
+        "screenshots": 28,
+        "actualPlayback": 1,
+        "speedLevels": 5,
+        "doubleSpeedPermille_dark": 2002,
+        "doubleSpeedPermille_light": 2002,
+        "pauseAndSeek": 1,
+        "timelinePlayback": 1,
+        "waveformFromPcm": 1,
+        "skipClampedBothEnds": 1,
+        "actualKeyboard": 1
+      }
+    },
+    {
+      "api": 35,
+      "case": "memo-capture",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "not-requested",
+      "passed": true,
+      "apkSha256": "9c0c3bff46a5a3df92f0df9c4cb2acb470d117ec5cad50a661ee081a3f6f3777",
+      "metrics": {
+        "samples": 20,
+        "validatedWavs": 21,
+        "compactPauseResume": 1,
+        "tapToFirstPcmFirstUs": 534700,
+        "tapToFirstPcmP50Us": 228409,
+        "tapToFirstPcmP95Us": 424295,
+        "tapToFirstPcmMaxUs": 534700,
+        "stopToVisibleSaveFirstUs": 384551,
+        "stopToVisibleSaveP50Us": 344959,
+        "stopToVisibleSaveP95Us": 413808,
+        "stopToVisibleSaveMaxUs": 432156
+      }
+    },
+    {
+      "api": 35,
+      "case": "offline-end-to-end",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "511a99cf310e86c16ff578617ccac3e46cd99c6db1d8b9f8ac92c1075a9708f6",
+      "metrics": {
+        "fixturePcmBytesVerified": 128876,
+        "fixtureAsrMs": 943,
+        "pendingBackupSkippedAfterAsr": 1,
+        "nativeAsr": 1,
+        "nativeSemanticSearch": 1,
+        "relatedRealModelQueries": 1,
+        "nativePlaybackCompleted": 1,
+        "lateEditPreserved": 1,
+        "lateDeleteNotResurrected": 1,
+        "dartNetworkAttempts": 0
+      }
+    },
+    {
+      "api": 35,
+      "case": "offline-latency",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "default-network-disconnected-settings-restored",
+      "passed": true,
+      "apkSha256": "f03c6d81259a3db755446f9166e4f3c9d8c9f465904cba0bae7f7a33735c37d8",
+      "metrics": {
+        "warmSearchRows": 1000,
+        "warmSearchSamples": 20,
+        "warmKeywordP95Us": 1392,
+        "warmModelSearchP95Us": 7181,
+        "longFixtureDurationMs": 30000,
+        "longFixtureRepeatedSentences": 6,
+        "longFixtureEndsVerified": 20,
+        "longFixtureAsrP95Us": 2511346,
+        "sampledFullProcessRssBytes": 596246528,
+        "verifiedModelBytes": 263562669,
+        "dartNetworkAttempts": 0
+      }
+    },
+    {
+      "api": 24,
+      "case": "offline-end-to-end",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "api24-preconfigured-offline-verified-before-and-after",
+      "passed": true,
+      "apkSha256": "9f2e0816fee830f5532479721f0404f0cdec38522a56dfc217f3e616d0bb8b8a",
+      "metrics": {
+        "fixturePcmBytesVerified": 128876,
+        "fixtureAsrMs": 1030,
+        "pendingBackupSkippedAfterAsr": 1,
+        "nativeAsr": 1,
+        "nativeSemanticSearch": 1,
+        "relatedRealModelQueries": 1,
+        "nativePlaybackCompleted": 1,
+        "lateEditPreserved": 1,
+        "lateDeleteNotResurrected": 1,
+        "dartNetworkAttempts": 0
+      }
+    },
+    {
+      "api": 24,
+      "case": "continuous-workflow",
+      "target": "acceptance",
+      "mode": "release",
+      "offline": "api24-preconfigured-offline-verified-before-and-after",
+      "passed": true,
+      "apkSha256": "6d6c87acfc8304187488c025d71592ff8121029ecdb70f3324706310af956d56",
+      "metrics": {
+        "screenshots": 8,
+        "actualASR": 2,
+        "actualBGE": 1,
+        "networkAttempts": 0,
+        "textVoiceAppend": 1,
+        "failureRetry": 1,
+        "confirmedScopeDelete": 1
+      }
+    }
+  ]
+}

@@ -264,13 +264,13 @@ Android 采用已通过配置阶段的 Gradle **8.14.3** / AGP **8.13.1** / Kotl
 
 脚本用临时目录构建，复制当前 Android 普通入口所需源码和锁文件，排除测试入口、本机 SDK 配置与已有构建产物。交付文件写在原工程的构建输出目录。Flutter 的插件注册文件路径可能出现在 AOT 快照中，交付前会检查原生库和符号中是否残留用户主目录。签名密钥仍须位于原仓库之外。
 
-脚本要求 Android SDK Build Tools 36.0.0，会核对 APK 里的包名、权限、自动备份排除、证书、模型声明和 16 KiB 对齐，完成后写入 `build/delivery/` 并打印 SHA-256。失败时请勿使用以前留下的构建产物。应用不声明实验录音服务或前台服务权限，验证包按原门禁保留。需 AAB 时，可单独执行 `NIANXIA_ANDROID_DELIVERY=unsigned flutter build appbundle --release --target-platform android-arm64`，在签名环境将 `unsigned` 改为 `store`。AAB 需另行验证。以上命令均不安装或上传。
+脚本要求 Android SDK Build Tools 36.0.0，检查通过后将产物写入 `build/delivery/` 并打印 SHA-256，不安装或上传。失败时请勿使用先前遗留的产物。普通入口不声明实验录音服务或前台服务权限，验证包仍保留原有开关。
 
 直接执行未指定交付模式的 `flutter build apk --release` 仍沿用历史本地检查配置，正式包名配 debug 签名，切勿安装到存在正式资料的设备或用于发布。
 
 ## 模型与隐私
 
-模型文件不进入安装包，清单在 `assets/models.json`，使用固定 Hugging Face revision。SenseVoice INT8 与 tokens 约 **239.55 MB**；BGE INT8 与 vocab 约 **24.01 MB**；无需解压，内存占用不能据此推断。下载会访问模型分发服务；转写、查询和索引不上传内容。
+模型文件不进入安装包，清单在 `assets/models.json`，使用固定 Hugging Face revision。SenseVoice INT8 与 tokens 约 **239.55 MB**；BGE INT8 与 vocab 约 **24.01 MB**。应用内下载的单个文件无需解压。如使用离线模型 ZIP，请先在手机上解压，再按下方步骤导入。模型文件大小不能用于推算运行时内存。下载会访问模型分发服务；转写、查询和索引不上传内容。
 
 无法直连时，可在「设置 → 离线模型 → 从文件导入」复制该版本的两个下载链接。在网络可用的设备上下载，把同一组文件放到手机的同一文件夹，再一起选中。语音转写用 `model.int8.onnx` 和 `tokens.txt`，语义查找用 `model_int8.onnx` 和 `vocab.txt`。Android 文件选择器通常可长按第一项后点选第二项。文件选择器可能先复制临时文件，请预留空间。导入按内置清单核对字节数和 SHA-256，校验完整后才启用，取消或失败可重试。选择云盘文件时系统文件服务可能需要联网。
 
