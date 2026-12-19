@@ -220,7 +220,15 @@ iOS 使用 `Runner.xcworkspace`，隔离验证用 `--flavor isolated`。原 ONNX
 
 Android 采用已通过配置阶段的 Gradle **8.14.3** / AGP **8.13.1** / Kotlin **2.2.21**。Flutter 对这组版本有将来移除支持的提示；升级时须重新跑插件与同包推理验证。本次没有跳过依赖检查或降低验证断言。若 Gradle 插件仓库握手失败，可在**本机专用** Gradle user home 的 init.d 中优先配置官方 Maven Central / Google，保持工程仓库不指向非官方镜像。GitHub 资产下载失败时，可从同一官方 release 的 assets API 获取文件，并保留 wrapper / SQLite 既有 SHA-256 核验。
 
-默认 Android 调试包及当前 release 配置使用本地 debug 签名，仅用于试用，不能直接用于应用商店发布。没有自动提交、上传或部署脚本。
+### Android 交付
+
+`python3 tool/android_delivery.py trial` 构建普通入口的「念下·体验」，包名 `app.nianxia.nianxia.trial`。它和正式包、自动验证用的 `.test` 分开存放，首次运行没有样例笔记。体验包用本机 debug 密钥签名，换机器后可能无法原地升级。换包前请先自行导出备份。
+
+`python3 tool/android_delivery.py unsigned` 输出正式包名的未签名 APK，供检查和外部签名。`python3 tool/android_delivery.py store` 仅在受保护的签名环境中运行。设置 `NIANXIA_ANDROID_KEYSTORE` 为仓库外的绝对路径，通过环境注入 `NIANXIA_ANDROID_STORE_PASSWORD`、`NIANXIA_ANDROID_KEY_ALIAS`、`NIANXIA_ANDROID_KEY_PASSWORD` 和预期签名证书指纹 `NIANXIA_ANDROID_CERT_SHA256`。签名缺失、指纹不符或使用 Android Debug 证书会中止。不要将密钥或密码写入工程。
+
+脚本要求 Android SDK Build Tools 36.0.0，会核对 APK 里的包名、权限、自动备份排除、证书、模型声明和 16 KiB 对齐，完成后写入 `build/delivery/` 并打印 SHA-256。失败时请勿使用以前留下的构建产物。应用不声明实验录音服务或前台服务权限，验证包按原门禁保留。需 AAB 时，可单独执行 `NIANXIA_ANDROID_DELIVERY=unsigned flutter build appbundle --release --target-platform android-arm64`，在签名环境将 `unsigned` 改为 `store`。AAB 需另行验证。以上命令均不安装或上传。
+
+直接执行未指定交付模式的 `flutter build apk --release` 仍沿用历史本地检查配置，正式包名配 debug 签名，切勿安装到存在正式资料的设备或用于发布。
 
 ## 模型与隐私
 

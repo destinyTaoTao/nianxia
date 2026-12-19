@@ -11,6 +11,27 @@ def isolatedTarget = entryTarget.tokenize('/').contains('integration_test') ||
     entryTarget == 'tool/manual_audio_demo.dart' || entryTarget.endsWith('/tool/manual_audio_demo.dart')
 def cryptoSpikeTarget = entryTarget.endsWith('integration_test/backup_crypto_test.dart')
 
+def delivery = System.getenv('NIANXIA_ANDROID_DELIVERY') ?: 'local'
+if (!(delivery in ['local', 'trial', 'unsigned', 'store'])) {
+    throw new GradleException('Unknown NIANXIA_ANDROID_DELIVERY mode')
+}
+def projectRoot = rootProject.projectDir.parentFile.canonicalFile
+def targetFile = new File(entryTarget)
+if (!targetFile.isAbsolute()) targetFile = new File(projectRoot, entryTarget)
+if (delivery != 'local' && (isolatedTarget || targetFile.canonicalFile != new File(projectRoot, 'lib/main.dart'))) {
+    throw new GradleException('Delivery builds must use the ordinary lib/main.dart entry point')
+}
+
+// Only the explicitly requested distribution build reads signing credentials.
+// The expected fingerprint belongs to the upload key for this artifact.
+def signingValue = { String suffix ->
+    String value = System.getenv("NIANXIA_ANDROID_${suffix}")
+    if (value == null || value.trim().isEmpty()) {
+        throw new GradleException("Missing NIANXIA_ANDROID_${suffix} for store signing")
+    }
+    value
+}
+
 android {
     namespace 'app.nianxia.nianxia'
     compileSdk flutter.compileSdkVersion
@@ -41,14 +62,57 @@ android {
     if (isolatedTarget) {
         sourceSets.release.manifest.srcFile 'src/isolatedRelease/AndroidManifest.xml'
     }
+    if (delivery == 'store') {
+        def path = new File(signingValue('KEYSTORE'))
+        if (!path.isAbsolute() || !path.isFile() || path.canonicalFile.toPath().startsWith(projectRoot.toPath())) {
+            throw new GradleException('Store signing requires a keystore outside the repository')
+        }
+        def password = signingValue('STORE_PASSWORD')
+        def aliasName = signingValue('KEY_ALIAS')
+        def keySecret = signingValue('KEY_PASSWORD')
+        def expected = signingValue('CERT_SHA256').replace(':', '').toLowerCase(Locale.ROOT)
+        def certificate
+        try {
+            def keys = java.security.KeyStore.getInstance(path, password.toCharArray())
+            if (keys.isKeyEntry(aliasName)) certificate = keys.getCertificate(aliasName)
+        } catch (Exception ignored) {
+            throw new GradleException('Unable to open the store signing keystore')
+        }
+        if (certificate == null || certificate.subjectX500Principal.name.contains('CN=Android Debug') ||
+                !expected.matches('[0-9a-f]{64}') ||
+                java.security.MessageDigest.getInstance('SHA-256').digest(certificate.encoded).encodeHex().toString() != expected) {
+            throw new GradleException('Store signing requires a matching non-debug certificate')
+        }
+        certificate.checkValidity()
+        signingConfigs {
+            distribution {
+                storeFile path
+                storePassword password
+                keyAlias aliasName
+                keyPassword keySecret
+            }
+        }
+    }
     buildTypes {
         debug {
             if (!isolatedTarget) applicationIdSuffix '.test'
             manifestPlaceholders += [appLabel: '念下·测试']
         }
+        profile {
+            if (!isolatedTarget) applicationIdSuffix '.test'
+            manifestPlaceholders += [appLabel: '念下·测试']
+        }
         release {
-            // Trial package only. Store distribution needs a separate signing key.
-            signingConfig signingConfigs.debug
+            if (delivery == 'trial') {
+                applicationIdSuffix '.trial'
+                manifestPlaceholders += [appLabel: '念下·体验']
+            }
+            if (delivery == 'store') {
+                signingConfig signingConfigs.distribution
+            } else if (delivery != 'unsigned') {
+                // Preserve the existing local and validation signing contract.
+                signingConfig signingConfigs.debug
+            }
         }
     }
 }
