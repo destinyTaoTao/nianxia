@@ -259,6 +259,73 @@ void main() {
     );
   }
 
+  test('相同转写在旧版重复识别后只差修订号，恢复跳过整棵追加树', () async {
+    final root = await voice();
+    await source.transcribe(root.id, TextTranscriber(Future.value('原始转写')));
+    final child = await source.saveText('追加内容', parentId: root.id);
+    final backup = await BackupService(source).export();
+    expect((await BackupService(book).restore(backup)).added, 2);
+    // Older clients bumped the revision on every recognition, even for
+    // byte-identical results. The local version counter must not roll back.
+    StorageProbe(
+      book,
+    ).execute('UPDATE records SET revision=revision+2 WHERE id=?', [root.id]);
+    await book.close();
+    book = await Notebook.open(home);
+    final local = (await book.get(root.id))!;
+    final service = BackupService(book);
+    final report = await service.restore(backup);
+    expect((report.added, report.skipped, report.conflicts), (0, 2, 0));
+    expect((await book.get(root.id))!.canonical, local.canonical);
+    expect((await book.get(child.id))!.parentId, local.id);
+    expect(await Directory('${home.path}/audio').list().length, 1);
+    expect(await book.repository.pendingMediaDeletions(), isEmpty);
+    final newer = await service.export();
+    final reverse = await BackupService(source).restore(newer);
+    expect((reverse.added, reverse.skipped, reverse.conflicts), (0, 2, 0));
+    expect((await source.get(root.id))!.revision, root.revision + 1);
+  });
+
+  for (final kind in ['正文', '收藏', '原音', '原始转写', '转写失败']) {
+    test('相同转写历史的修订号不同且$kind有变，保留冲突和正确的追加关系', () async {
+      final root = await voice();
+      await source.transcribe(root.id, TextTranscriber(Future.value('原始转写')));
+      final child = await source.saveText('追加内容', parentId: root.id);
+      final backup = await BackupService(source).export();
+      final service = BackupService(book);
+      await service.restore(backup);
+      StorageProbe(
+        book,
+      ).execute('UPDATE records SET revision=revision+1 WHERE id=?', [root.id]);
+      final local = (await book.get(root.id))!;
+      switch (kind) {
+        case '正文':
+          await book.edit(local.id, '本地正文', expectedRevision: local.revision);
+        case '收藏':
+          await book.favorite(local.id, true);
+        case '原音':
+          final file = File(book.audioPath(local));
+          final bytes = await file.readAsBytes();
+          bytes[48] ^= 1;
+          await file.writeAsBytes(bytes, flush: true);
+        case '原始转写':
+          await transcribe(local.id, '另一次识别结果');
+        case '转写失败':
+          await book.repository.transcriptionState(local.id, 'failed');
+      }
+      final before = (await book.get(root.id))!;
+      final result = await service.restore(backup);
+      expect((result.added, result.skipped, result.conflicts), (2, 0, 1));
+      expect((await book.get(root.id))!.canonical, before.canonical);
+      final rows = await book.records;
+      final copy = rows.singleWhere((r) => r.audio != null && r.id != root.id);
+      expect(rows.singleWhere((r) => r.parentId == copy.id).body, child.body);
+      expect((await book.get(child.id))!.parentId, root.id);
+      expect((await service.restore(backup)).skipped, 2);
+      expect(await book.records, hasLength(4));
+    });
+  }
+
   test('待转写备份在本地识别后重复恢复，音频与追加树不复制，编辑后仍保留冲突版本', () async {
     final root = await voice();
     await source.favorite(root.id, true);

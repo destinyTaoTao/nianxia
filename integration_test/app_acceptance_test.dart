@@ -266,6 +266,21 @@ void main() {
         );
         await pendingArchive.delete();
         metrics['pendingBackupSkippedAfterAsr'] = repeated.skipped;
+        final recognizedArchive = await backups.export();
+        expect(await book.transcribe(source.id, models), isTrue);
+        expect((await book.get(source.id))!.canonical, transcribed.canonical);
+        final afterRetry = await backups.restore(recognizedArchive);
+        expect(
+          (afterRetry.added, afterRetry.skipped, afterRetry.conflicts),
+          (0, 1, 0),
+        );
+        expect((await book.records).single.canonical, transcribed.canonical);
+        expect(
+          await readPcmWave(book.audioPath(transcribed)),
+          orderedEquals(inputPcm),
+        );
+        await recognizedArchive.delete();
+        metrics['recognizedBackupSkippedAfterRetry'] = afterRetry.skipped;
         final other = await book.saveText('周末准备去公园散步。');
         await book.index(source.id, models);
         await book.index(other.id, models);

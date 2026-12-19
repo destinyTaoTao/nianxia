@@ -1080,7 +1080,17 @@ class Notebook extends ChangeNotifier {
       if (text.length > 100000) {
         throw const NotebookException('转写超过 100,000 字，未写入正文，音频已保留，可重试。');
       }
-      final accepted = await repository.transcript(id, r.revision, text);
+      // Identical retries only finish the job. Keep the revision used by
+      // editors, derived data and backups unless the content actually changes.
+      final unchanged = r.body.isNotEmpty && r.transcript == text;
+      final accepted = unchanged
+          ? await repository.transcriptionState(
+              id,
+              'done',
+              expectedRevision: r.revision,
+              expectedState: 'running',
+            )
+          : await repository.transcript(id, r.revision, text);
       if (!accepted) {
         await repository.transcriptionState(
           id,

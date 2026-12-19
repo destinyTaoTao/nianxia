@@ -103,7 +103,7 @@ class RestoreStore {
 
   // Mirror the one revision written by RecordRepository.transcript. This
   // only recognizes completion of a first pending transcription. User edits,
-  // existing transcripts and any other change still require an exact match.
+  // existing transcripts and other changes are outside this transition.
   static bool _completedPending(Record local, Map<String, dynamic> incoming) {
     if (local.audio == null ||
         local.transcription != 'done' ||
@@ -138,6 +138,15 @@ class RestoreStore {
           // fingerprint, parent remapping and WAV hash/stamp checks are intact.
           right['body'] = local.body;
           right['transcript'] = local.transcript;
+          right['revision'] = local.revision;
+        } else if (local.audio != null &&
+            local.transcription == 'done' &&
+            remote['transcription'] == 'done' &&
+            local.transcript?.trim().isNotEmpty == true &&
+            local.transcript == remote['transcript']) {
+          // Old clients counted repeat recognition as an edit. Ignore just
+          // the counter for completed, identical transcripts. All other raw
+          // fields and the actual audio still have to match below.
           right['revision'] = local.revision;
         }
         for (final key in ['id', 'parentId', 'audio', 'transcription']) {
