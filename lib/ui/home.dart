@@ -365,7 +365,10 @@ class _HomePageState extends State<HomePage> {
         parentId: parentId,
       );
       if (mounted && r is Record && r.audio != null) {
-        notice(context, '音频已保存，转写稍后完成');
+        notice(
+          context,
+          speechReady == false ? '音频已保存，下载语音模型后可转写' : '音频已保存，等待转写',
+        );
         if (parentId != null) {
           pendingAppend = r;
           pendingAppendBook = widget.book;
@@ -550,16 +553,7 @@ class _HomePageState extends State<HomePage> {
                                         children: [
                                           const Icon(Icons.search_rounded),
                                           const SizedBox(width: 12),
-                                          const Text('找一下'),
-                                          Expanded(
-                                            child: Text(
-                                              '，输入关键词',
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                color: colors.onSurfaceVariant,
-                                              ),
-                                            ),
-                                          ),
+                                          const Expanded(child: Text('找一下')),
                                           IconButton(
                                             tooltip: '语音查找',
                                             onPressed: () => find(voice: true),
@@ -573,51 +567,38 @@ class _HomePageState extends State<HomePage> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: Wrap(
-                                    alignment: WrapAlignment.spaceBetween,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    spacing: 12,
-                                    runSpacing: 8,
-                                    children: [
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          for (final value in [false, true])
-                                            Semantics(
-                                              selected: favorites == value,
-                                              child: TextButton(
-                                                onPressed: () =>
-                                                    filterRecords(value),
-                                                style: TextButton.styleFrom(
-                                                  minimumSize: const Size(
-                                                    64,
-                                                    48,
-                                                  ),
-                                                ),
-                                                child: Text(
-                                                  value ? '收藏' : '全部',
-                                                  style: TextStyle(
-                                                    fontWeight:
-                                                        favorites == value
-                                                        ? FontWeight.w700
-                                                        : FontWeight.w400,
-                                                    decoration:
-                                                        favorites == value
-                                                        ? TextDecoration
-                                                              .underline
-                                                        : TextDecoration.none,
-                                                    decorationThickness: 2,
-                                                  ),
-                                                ),
-                                              ),
+                                Wrap(
+                                  spacing: 6,
+                                  children: [
+                                    for (final value in [false, true])
+                                      Semantics(
+                                        selected: favorites == value,
+                                        child: TextButton(
+                                          onPressed: () => filterRecords(value),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: favorites == value
+                                                ? colors.onPrimary
+                                                : colors.onSurfaceVariant,
+                                            backgroundColor: favorites == value
+                                                ? colors.primary
+                                                : Colors.transparent,
+                                            minimumSize: const Size(70, 35),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 19,
                                             ),
-                                        ],
+                                            shape: const StadiumBorder(),
+                                          ),
+                                          child: Text(
+                                            value ? '收藏' : '全部',
+                                            style: TextStyle(
+                                              fontWeight: favorites == value
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                            ),
+                                          ),
+                                        ),
                                       ),
-                                    ],
-                                  ),
+                                  ],
                                 ),
                                 if (hasRecovery)
                                   TextButton.icon(
@@ -680,8 +661,8 @@ class _HomePageState extends State<HomePage> {
                               : Icons.notes_rounded,
                           title: favorites ? '还没有收藏' : '还没有记录',
                           detail: favorites
-                              ? '点击便笺右下角，留下想重看的内容。'
-                              : '按住下方说话，或点“写文字”，留下第一个想法。',
+                              ? '点记录右侧的书签，收藏想回看的内容。'
+                              : '轻点红色按钮录音，也可以按住说话或写文字。',
                         ),
                       )
                     else
@@ -713,6 +694,7 @@ class _HomePageState extends State<HomePage> {
                                       now: DateTime.now(),
                                     ),
                                   NotebookEntry(
+                                    book: visibleBook,
                                     record: record,
                                     appendCount: entry.appendCount,
                                     onFavorite: () {

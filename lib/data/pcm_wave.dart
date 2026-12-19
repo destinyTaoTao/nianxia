@@ -151,20 +151,57 @@ Future<int> validateWave(
   }
 }
 
+_WaveLayout _closedWave(RandomAccessFile opened, int length) {
+  final layout = _inspectHeader(
+    opened.readSync(_headerReadBytes(length)),
+    length,
+  );
+  if (layout.needsRepair) {
+    throw const NotebookException('录音尚未完整关闭。');
+  }
+  opened.setPositionSync(layout.dataOffset);
+  return layout;
+}
+
+/// One private 32 KiB buffer and at most 144 normalized PCM peaks. Runs off the
+/// UI isolate, without a cache, sidecar, repair or decoding the file to floats.
+Float32List readWavePeaks(File file) {
+  final opened = file.openSync();
+  try {
+    final length = opened.lengthSync();
+    final layout = _closedWave(opened, length);
+    final samples = layout.dataBytes ~/ _bytesPerSample;
+    final peaks = Float32List(math.min(144, samples));
+    final buffer = Uint8List(math.min(32768, layout.dataBytes));
+    final bytes = ByteData.sublistView(buffer);
+    for (var offset = 0; offset < layout.dataBytes;) {
+      final count = math.min(buffer.length, layout.dataBytes - offset);
+      if (opened.readIntoSync(buffer, 0, count) != count) {
+        throw const NotebookException('读取音频时文件长度发生变化。');
+      }
+      for (var i = 0; i < count; i += _bytesPerSample) {
+        final bin = (offset + i) * peaks.length ~/ layout.dataBytes;
+        final amplitude = bytes.getInt16(i, Endian.little).abs() / 32768;
+        if (amplitude > peaks[bin]) peaks[bin] = amplitude;
+      }
+      offset += count;
+    }
+    if (opened.lengthSync() != length) {
+      throw const NotebookException('读取音频时文件长度发生变化。');
+    }
+    return peaks;
+  } finally {
+    opened.closeSync();
+  }
+}
+
 /// Called on the inference isolate. Reads the checked payload from the same
 /// descriptor, with bounded allocations and without modifying the WAV.
 Float32List readSpeechSamples(File file) {
   final opened = file.openSync();
   try {
     final length = opened.lengthSync();
-    final layout = _inspectHeader(
-      opened.readSync(_headerReadBytes(length)),
-      length,
-    );
-    if (layout.needsRepair) {
-      throw const NotebookException('录音尚未完整关闭。');
-    }
-    opened.setPositionSync(layout.dataOffset);
+    final layout = _closedWave(opened, length);
     final pcm = opened.readSync(layout.dataBytes);
     if (pcm.length != layout.dataBytes || opened.lengthSync() != length) {
       throw const NotebookException('读取音频时文件长度发生变化。');

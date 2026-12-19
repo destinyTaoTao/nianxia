@@ -782,7 +782,11 @@ class _HoldRecorderState extends State<HoldRecorder>
         children: [
           RecordingKey(enabled: !active),
           const SizedBox(height: 6),
-          const Text('点按录音', textAlign: TextAlign.center),
+          const Text(
+            '点按录音',
+            semanticsLabel: '记一下，点按录音',
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );

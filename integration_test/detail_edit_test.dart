@@ -158,11 +158,32 @@ void main() {
           final latest = (await book.get(parent.id))!;
           await waitFor(() => find.text(latest.title).evaluate().isNotEmpty);
           tester.testTextInput.register();
-          await tapText(latest.title);
           if (mode == ThemeMode.dark && Platform.isAndroid) {
             await screenshots.prepare();
             await tester.pump();
           }
+          final quickPlay = find.byKey(ValueKey('timeline-play-${parent.id}'));
+          await tester.ensureVisible(quickPlay);
+          await tester.pumpAndSettle();
+          await tester.tap(quickPlay);
+          await waitFor(
+            () =>
+                playback.playing &&
+                playback.loadedPath == book.audioPath(parent) &&
+                playback.position.inMilliseconds > 100 &&
+                find.byKey(const Key('audio-waveform')).evaluate().isNotEmpty,
+          );
+          await tester.tap(find.byTooltip('暂停原音频'));
+          await waitFor(() => !playback.playing);
+          await tester.tap(find.byTooltip('前进 15 秒'));
+          await waitFor(() => playback.position.inMilliseconds >= 7800);
+          await tester.tap(find.byTooltip('后退 15 秒'));
+          await waitFor(() => playback.position.inMilliseconds < 200);
+          expect(playback.playing, isFalse);
+          await shot('timeline-${mode.name}');
+          await tester.tap(find.byTooltip('收起回放'));
+          await waitFor(() => find.byType(Slider).evaluate().isEmpty);
+          await tapText(latest.title);
           await shot('detail-${mode.name}');
           await play();
           expect(playback.loadedPath, book.audioPath(parent));
@@ -299,7 +320,7 @@ void main() {
           await waitFor(() => find.text('已暂停').evaluate().isNotEmpty);
           expect(book.captureActive, isTrue);
           expect((await book.records).length, rows);
-          await shot('paused-${mode.name}');
+          await shot('recording-paused-${mode.name}');
           await tapText('继续录音');
           await waitFor(() => find.text('正在录音').evaluate().isNotEmpty);
           await Future<void>.delayed(const Duration(milliseconds: 800));
@@ -329,6 +350,9 @@ void main() {
             ...screenshots.metrics,
             'actualPlayback': 1,
             'pauseAndSeek': 1,
+            'timelinePlayback': 1,
+            'waveformFromPcm': 1,
+            'skipClampedBothEnds': 1,
             'actualKeyboard': 1,
             'keyboardFontScale': 2,
             'actualMicrophone': 1,

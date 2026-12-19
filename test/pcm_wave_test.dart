@@ -29,6 +29,36 @@ void main() {
     await writer.close();
   });
 
+  test('回听峰值按时间等分，保留负峰、静音和最后一个采样', () async {
+    final bytes = await wave.readAsBytes();
+    ByteData.sublistView(bytes)
+      ..setInt16(44 + 16000, -8192, Endian.little)
+      ..setInt16(bytes.length - 2, 16384, Endian.little);
+    await wave.writeAsBytes(bytes);
+    final levels = readWavePeaks(wave);
+    expect(levels, hasLength(144));
+    expect(levels.first, 1);
+    expect(levels[72], 0.25);
+    expect(levels.last, 0.5);
+    expect(levels.where((v) => v != 0), hasLength(3));
+    expect(await wave.readAsBytes(), bytes);
+  });
+
+  test('极短和两分钟录音均有界读取，不捏造静音波形', () async {
+    await wave.writeAsBytes([...pcmWaveHeader(2), 0, 0]);
+    expect(readWavePeaks(wave), [0]);
+    final file = await wave.open(mode: FileMode.write);
+    await file.writeFrom(pcmWaveHeader(maxPcmDataBytes));
+    await file.truncate(44 + maxPcmDataBytes);
+    await file.setPosition(maxPcmDataBytes + 42);
+    await file.writeFrom([0, 128]);
+    await file.close();
+    final levels = readWavePeaks(wave);
+    expect(levels, hasLength(144));
+    expect(levels.take(143), everyElement(0));
+    expect(levels.last, 1);
+  });
+
   test('兼容带奇数字节元数据的 PCM，并保留有符号采样精度', () async {
     final original = await wave.readAsBytes();
     final padded = Uint8List.fromList([
@@ -50,6 +80,7 @@ void main() {
     expect(await validateWave(wave), 1000);
     final samples = readSpeechSamples(wave);
     expect(samples.length, 16000);
+    expect(readWavePeaks(wave).first, 1);
     expect(samples.take(extrema.length), expected);
     expect(samples.skip(extrema.length), everyElement(0));
   });
@@ -62,6 +93,7 @@ void main() {
     await wave.writeAsBytes(interrupted);
 
     expect(() => readSpeechSamples(wave), throwsA(isA<NotebookException>()));
+    expect(() => readWavePeaks(wave), throwsA(isA<NotebookException>()));
     await expectLater(validateWave(wave), throwsA(isA<NotebookException>()));
     expect(await wave.readAsBytes(), interrupted);
 
@@ -76,6 +108,7 @@ void main() {
     await file.close();
 
     expect(() => readSpeechSamples(wave), throwsA(isA<NotebookException>()));
+    expect(() => readWavePeaks(wave), throwsA(isA<NotebookException>()));
     expect(await wave.length(), maxWaveFileBytes + 1);
   });
 }

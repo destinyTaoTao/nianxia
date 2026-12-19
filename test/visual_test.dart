@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data' show Endian;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -9,13 +11,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/app/capture_session_controller.dart';
 import 'package:nianxia/domain/capture_session.dart';
+import 'package:nianxia/data/pcm_wave.dart';
+import 'package:nianxia/platform/playback_coordinator.dart';
 import 'package:nianxia/ui/app.dart';
 import 'package:nianxia/ui/recorder.dart';
 import 'package:nianxia/ui/theme.dart';
 import 'package:nianxia/ui/voice_append.dart';
 
 import 'capture_controller_test.dart' show SegmentedMic;
-import 'recording_search_test.dart' show TextTranscriber, writeWave;
+import 'recording_search_test.dart' show TextTranscriber;
+import 'playback_coordination_test.dart' show OutputFixture;
 import 'support/async_storage_tester.dart';
 import 'support/ui_native_capture.dart';
 import 'hold_recording_test.dart' show HoldMicrophone;
@@ -30,6 +35,29 @@ class _MeterMicrophone extends SegmentedMic {
     await input.close();
     await super.close();
   }
+}
+
+// A deterministic synthetic PCM clip. The app still reads its own waveform
+// from disk, including silences between sections.
+Future<void> _visualClip(String path) async {
+  const samples = pcmSampleRate * 36;
+  final bytes = ByteData(44 + samples * 2);
+  bytes.buffer.asUint8List().setAll(0, pcmWaveHeader(samples * 2));
+  final random = math.Random(98);
+  for (var i = 0; i < samples; i += 4000) {
+    final envelope = math.sin(i / 33000).abs();
+    final level = envelope < .22
+        ? 0.0
+        : (0.12 + random.nextDouble() * .75) * envelope;
+    for (var j = i; j < i + 4000; j++) {
+      bytes.setInt16(
+        44 + j * 2,
+        (30000 * level * math.sin(j * .14)).round(),
+        Endian.little,
+      );
+    }
+  }
+  await File(path).writeAsBytes(bytes.buffer.asUint8List());
 }
 
 const output = String.fromEnvironment('SCREENSHOT_DIR');
@@ -71,7 +99,7 @@ void main() {
     await book.saveText('SQLite 检索先保证中文关键词可用，语义查找作为增强。');
     await book.saveText('周末试试在散步时记灵感。暂时不做自动同步。');
     final draft = await book.beginCapture();
-    await writeWave(draft.path);
+    await _visualClip(draft.path);
     final audio = await book.finishCapture(draft);
     await book.transcribe(
       audio.id,
@@ -235,6 +263,86 @@ void main() {
         expect(find.text('缓存方案还需要验证'), findsOneWidget);
         await capture(tester, 'home-${palette.name}-${mode.name}');
         expect(tester.takeException(), isNull);
+      }
+    });
+    testWidgets('${mode.name} 波形取自本地录音，列表和详情均支持回听和大字', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final device = OutputFixture();
+      final session = PlaybackCoordinator.retain(book, output: device);
+      final color = mode == ThemeMode.dark
+          ? NotebookPalette.nebula
+          : NotebookPalette.glacier;
+      await storageRead(tester, () => book.saveThemePalette(color.name));
+      final waveform = find.byKey(const Key('audio-waveform'));
+      Future<void> waitForWave() async {
+        for (var i = 0; i < 50 && waveform.evaluate().isEmpty; i++) {
+          await pumpStorageAndSettle(tester);
+        }
+        expect(waveform, findsOneWidget);
+      }
+
+      try {
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: const Key('capture-root'),
+            child: NianxiaApp(
+              book: book,
+              initialTheme: mode,
+              fontFamily: fontPath.isEmpty ? null : 'ScreenshotFont',
+            ),
+          ),
+        );
+        await pumpStorageAndSettle(tester);
+        expect(waveform, findsNothing);
+        await tester.tap(find.byTooltip('回听这条录音'));
+        await pumpStorageAndSettle(tester);
+        await waitForWave();
+        await tester.tap(find.byTooltip('前进 15 秒'));
+        await pumpStorageAndSettle(tester);
+        expect(device.position, const Duration(seconds: 15));
+        await capture(tester, 'timeline-${mode.name}');
+        tester.view.physicalSize = const Size(320, 800);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        await pumpStorageAndSettle(tester);
+        await Scrollable.ensureVisible(tester.element(waveform), alignment: .5);
+        await tester.pump();
+        expect(find.byTooltip('暂停原音频').hitTestable(), findsOneWidget);
+        await tester.tap(find.byTooltip('暂停原音频'));
+        await pumpStorageAndSettle(tester);
+        expect(device.playing, isFalse);
+        expect(tester.takeException(), isNull);
+        await capture(tester, 'timeline-large-${mode.name}');
+        expect(find.byTooltip('收起回放').hitTestable(), findsOneWidget);
+        await tester.tap(find.byTooltip('收起回放'));
+        await pumpStorageAndSettle(tester);
+        expect(waveform, findsNothing);
+        tester
+            .widget<CustomScrollView>(find.byType(CustomScrollView))
+            .controller!
+            .jumpTo(0);
+        tester.view.physicalSize = const Size(390, 844);
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+        await pumpStorageAndSettle(tester);
+        final title = find.text('缓存方案还需要验证');
+        await tester.ensureVisible(title);
+        await tester.pump();
+        await tester.tap(title);
+        await pumpStorageAndSettle(tester);
+        await waitForWave();
+        await tester.tapAt(tester.getCenter(find.byType(Slider)));
+        await pumpStorageAndSettle(tester);
+        expect(find.text('00:18'), findsOneWidget);
+        expect(device.starts, 1);
+        await capture(tester, 'playback-${mode.name}');
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpStorageAndSettle(tester);
+        await tester.runAsync(session.release);
       }
     });
     testWidgets('${mode.name} 手机首页、查找、详情与表单布局', (tester) async {

@@ -9,6 +9,7 @@ import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/app/diagnostics.dart';
 import 'package:nianxia/app/capture_session_controller.dart';
 import 'package:nianxia/domain/capture_session.dart';
+import 'package:nianxia/data/pcm_wave.dart';
 import 'package:nianxia/platform/capture_controller.dart';
 import 'package:nianxia/platform/playback_coordinator.dart';
 import 'package:nianxia/ui/app.dart';
@@ -27,7 +28,8 @@ class OutputFixture extends ChangeNotifier implements PlaybackOutput {
   Duration position = Duration.zero;
   @override
   Object? failure;
-  Completer<void>? stopGate, loadGate;
+  Completer<void>? stopGate, loadGate, seekGate;
+  final seekRequests = <Duration>[];
   bool failLoad = false, failStop = false, failSeek = false, failClose = false;
   final loads = <String>[];
   final heard = <String>[];
@@ -73,6 +75,8 @@ class OutputFixture extends ChangeNotifier implements PlaybackOutput {
 
   @override
   Future<void> seek(Duration value) async {
+    seekRequests.add(value);
+    if (seekGate != null) await seekGate!.future;
     if (failSeek) throw const FileSystemException('seek fault');
     position = value;
     completed = false;
@@ -199,6 +203,9 @@ void main() {
             AppLifecycleState.resumed,
           );
         }
+        if (output.seekGate != null && !output.seekGate!.isCompleted) {
+          output.seekGate!.complete();
+        }
         if (output.stopGate != null && !output.stopGate!.isCompleted) {
           output.stopGate!.complete();
         }
@@ -215,6 +222,137 @@ void main() {
       }
     }, timeout: const Timeout(Duration(seconds: 30)));
   }
+
+  Future<Record> longClip(WidgetTester tester) => storageRead(tester, () async {
+    final draft = await book.beginCapture();
+    final file = await File(draft.path).open(mode: FileMode.write);
+    const bytes = pcmSampleRate * 2 * 42;
+    await file.writeFrom(pcmWaveHeader(bytes));
+    await file.truncate(44 + bytes);
+    await file.close();
+    return book.finishCapture(draft);
+  });
+
+  checkPlayback('在时间线展开回听，暂停时前后跳转不越界，切换和收起会停下', (tester) async {
+    final long = await longClip(tester);
+    await tester.pumpWidget(NianxiaApp(book: book));
+    await pumpStorageAndSettle(tester);
+    expect(output.loads, isEmpty);
+    expect(find.byType(Slider), findsNothing);
+    await tester.tap(find.byKey(ValueKey('timeline-play-${long.id}')));
+    await until(tester, () => output.playing);
+    expect(output.heard, [book.audioPath(long)]);
+    expect(find.byType(Slider), findsOneWidget);
+    await tester.tap(find.byTooltip('暂停原音频'));
+    await until(tester, () => !output.playing);
+    for (final expected in [15, 30, 42]) {
+      await tester.tap(find.byTooltip('前进 15 秒'));
+      await until(tester, () => output.position.inSeconds == expected);
+    }
+    for (final expected in [27, 12, 0]) {
+      await tester.tap(find.byTooltip('后退 15 秒'));
+      await until(tester, () => output.position.inSeconds == expected);
+    }
+    expect(output.playing, isFalse);
+    await tester.tap(find.byTooltip('播放原音频'));
+    await until(tester, () => output.playing);
+    final next = find.byKey(
+      ValueKey('timeline-play-${root.id}'),
+      skipOffstage: false,
+    );
+    await tester.ensureVisible(next);
+    await tester.pump();
+    await tester.tap(next);
+    await until(tester, () => output.heard.last == book.audioPath(root));
+    expect(find.byType(Slider), findsOneWidget);
+    await tester.tap(find.byTooltip('收起回放'));
+    await until(tester, () => !output.playing);
+    expect(find.byType(Slider), findsNothing);
+    expect(output.loads, [book.audioPath(long), book.audioPath(root)]);
+  });
+
+  checkPlayback('从列表回听进入详情或删除记录，声音停止且不自动续播', (tester) async {
+    final long = await longClip(tester);
+    await tester.pumpWidget(NianxiaApp(book: book));
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.byKey(ValueKey('timeline-play-${root.id}')));
+    await until(tester, () => output.playing);
+    await tester.tap(find.text(root.body));
+    await pumpStorageAndSettle(tester);
+    expect(output.playing, isFalse);
+    await tester.tap(find.byType(BackButton));
+    await pumpStorageAndSettle(tester);
+    expect(output.playing, isFalse);
+    await tester.tap(find.byKey(ValueKey('timeline-play-${long.id}')));
+    await until(tester, () => output.playing);
+    await drive(tester, book.delete(long.id));
+    await until(tester, () => !output.playing);
+    expect(find.byType(Slider), findsNothing);
+    expect(output.starts, 2);
+  });
+
+  checkPlayback('未播放时先选位置，播放后从选中位置开始', (tester) async {
+    await launch(tester);
+    await tester.tapAt(tester.getCenter(find.byType(Slider)));
+    await tick(tester);
+    expect(output.loads, isEmpty);
+    await play(tester);
+    expect(output.position.inMilliseconds, inInclusiveRange(400, 600));
+  });
+
+  checkPlayback('播放到末尾后拖回前面，只定位不自动出声', (tester) async {
+    final token = Object();
+    await drive(tester, owner.toggle(token, book.audioPath(root)));
+    output.end();
+    expect(owner.playing, isFalse);
+    await drive(tester, owner.seek(token, const Duration(milliseconds: 350)));
+    expect(output.position.inMilliseconds, 350);
+    expect(owner.playing, isFalse);
+    expect(output.playing, isFalse);
+  });
+
+  checkPlayback('按住拖动时预览时间，松手后才让播放器定位', (tester) async {
+    final long = await longClip(tester);
+    await tester.pumpWidget(NianxiaApp(book: book));
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.byKey(ValueKey('timeline-play-${long.id}')));
+    await until(tester, () => output.playing);
+    final area = tester.getRect(find.byType(Slider));
+    final touch = await tester.startGesture(
+      area.centerLeft + const Offset(12, 0),
+    );
+    await touch.moveTo(area.center);
+    await tester.pump();
+    expect(output.seekRequests, isEmpty);
+    expect(find.text('00:21'), findsOneWidget);
+    await touch.up();
+    await until(tester, () => output.seekRequests.isNotEmpty);
+    expect(output.seekRequests.single.inSeconds, 21);
+  });
+
+  checkPlayback('过期列表行引用了其他录音，不交给解码器', (tester) async {
+    await drive(
+      tester,
+      owner.toggle(Object(), book.audioPath(child), recordId: root.id),
+    );
+    expect(output.loads, isEmpty);
+    expect(output.heard, isEmpty);
+    expect(owner.error, contains('无法回放'));
+  });
+
+  checkPlayback('迟到的定位不会把下一条录音跳到错误的时间', (tester) async {
+    final first = Object(), next = Object();
+    await drive(tester, owner.toggle(first, book.audioPath(root)));
+    final gate = output.seekGate = Completer<void>();
+    final seeking = owner.seek(first, const Duration(milliseconds: 420));
+    await until(tester, () => output.seekRequests.isNotEmpty);
+    final switching = owner.toggle(next, book.audioPath(child));
+    await tick(tester);
+    gate.complete();
+    await drive(tester, Future.wait([seeking, switching]));
+    expect(output.heard.last, book.audioPath(child));
+    expect(output.position, Duration.zero);
+  });
 
   checkPlayback('按需加载，播放暂停和进度可用，EOF重播从头开始', (tester) async {
     await launch(tester);

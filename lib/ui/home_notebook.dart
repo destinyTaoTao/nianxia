@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/notebook.dart';
+import 'audio_playback.dart';
 import 'common.dart';
 import 'hold_recorder.dart';
 import '../app/capture_session_controller.dart';
@@ -52,11 +53,13 @@ class NotebookDayHeading extends StatelessWidget {
 class NotebookEntry extends StatelessWidget {
   const NotebookEntry({
     super.key,
+    required this.book,
     required this.record,
     required this.appendCount,
     required this.onOpen,
     required this.onFavorite,
   });
+  final Notebook book;
   final Record record;
   final int appendCount;
   final VoidCallback onOpen, onFavorite;
@@ -66,99 +69,117 @@ class NotebookEntry extends StatelessWidget {
     final d = record.recordedLocal;
     final time =
         '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-    final title = record.body.trim().isEmpty ? '$time 的录音' : record.title;
+    final title = record.title;
+    final bookmark = record.body.trim().isEmpty ? '$time 的录音' : title;
     final remainder = record.body.trim().split('\n').skip(1).join('\n').trim();
-    final wideText = MediaQuery.textScalerOf(context).scale(14) > 22;
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.titleMedium,
-        ),
-        if (remainder.isNotEmpty)
-          Text(
-            remainder,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium,
-          ),
-        if (record.audio != null || record.parentId != null || appendCount > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (record.audio != null)
-                  Semantics(
-                    label: '语音记录 ${durationText(record.durationMs)}，打开详情回放',
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.play_arrow_rounded, size: 18),
-                        Text(
-                          durationText(record.durationMs),
-                          style: theme.textTheme.bodySmall,
+    final scale = MediaQuery.textScalerOf(context);
+    final stacked =
+        scale.scale(14) > 20 || MediaQuery.sizeOf(context).width < 350;
+    final indent = stacked ? 0.0 : scale.scale(56);
+    final clock = Text(
+      time,
+      maxLines: 1,
+      style: theme.textTheme.bodySmall?.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    final caption = theme.textTheme.bodySmall;
+    return Material(
+      color: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: onOpen,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!stacked)
+                    SizedBox(
+                      width: indent,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 3, right: 9),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: clock,
                         ),
+                      ),
+                    ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (stacked) clock,
+                        Text(
+                          title,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        if (remainder.isNotEmpty)
+                          Text(
+                            remainder,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontSize: 16,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                if (record.transcription == 'pending' ||
-                    record.transcription == 'running')
-                  Text(
-                    record.transcription == 'running' ? '正在转写' : '等待转写',
-                    style: theme.textTheme.bodySmall,
+                  IconButton(
+                    tooltip: '${record.favorite ? '取消收藏' : '收藏'}：$bookmark',
+                    onPressed: onFavorite,
+                    icon: Icon(
+                      record.favorite
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      color: record.favorite
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.onSurfaceVariant,
+                      size: 20,
+                    ),
                   ),
-                if (record.transcription == 'failed')
-                  Text('转写失败，音频已保存', style: theme.textTheme.bodySmall),
-                if (record.parentId != null)
-                  Text('追加内容', style: theme.textTheme.bodySmall),
-                if (appendCount > 0)
-                  Text('$appendCount 次追加', style: theme.textTheme.bodySmall),
-              ],
+                ],
+              ),
             ),
-          ),
-      ],
-    );
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!wideText)
-                Padding(
-                  padding: const EdgeInsets.only(top: 3, right: 12),
-                  child: Text(time, style: theme.textTheme.bodySmall),
-                ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            if (record.audio != null ||
+                record.parentId != null ||
+                appendCount > 0)
+              Padding(
+                padding: EdgeInsets.only(left: indent, top: 3),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (wideText) Text(time, style: theme.textTheme.bodySmall),
-                    content,
+                    if (record.audio != null)
+                      AudioPlayback(
+                        book: book,
+                        path: book.audioPath(record),
+                        duration: record.durationMs,
+                        inlineId: record.id,
+                      ),
+                    if (record.transcription == 'pending' ||
+                        record.transcription == 'running')
+                      Text(
+                        record.transcription == 'running' ? '正在转写' : '等待转写',
+                        style: caption,
+                      ),
+                    if (record.transcription == 'failed')
+                      Text('转写失败，音频已保存', style: caption),
+                    if (record.parentId != null) Text('追加内容', style: caption),
+                    if (appendCount > 0)
+                      Text('$appendCount 次追加', style: caption),
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: '${record.favorite ? '取消收藏' : '收藏'}：$title',
-                onPressed: onFavorite,
-                icon: Icon(
-                  record.favorite
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  size: 20,
-                ),
-              ),
-            ],
-          ),
+          ],
         ),
       ),
     );

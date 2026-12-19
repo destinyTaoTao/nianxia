@@ -123,11 +123,13 @@ void main() {
     await pumpStorageAndSettle(tester);
     expect(find.text('11月16日'), findsOneWidget);
     final list = find.byType(CustomScrollView);
-    for (var i = 0; i < 60 && find.text('跨页想法0').evaluate().isEmpty; i++) {
+    final last = find.text('跨页想法0').hitTestable();
+    for (var i = 0; i < 60 && last.evaluate().isEmpty; i++) {
       await tester.drag(list, const Offset(0, -600));
       await pumpStorageAndSettle(tester);
     }
     expect(find.text('跨页想法0'), findsOneWidget);
+    expect(last, findsOneWidget);
     expect(find.text('11月15日'), findsOneWidget);
     expect(find.text('23:00'), findsOneWidget);
     expect(
@@ -136,7 +138,7 @@ void main() {
     ); // No duplicate title at page 2/3.
     final controller = tester.widget<CustomScrollView>(list).controller!;
     final offset = controller.offset;
-    await tester.tap(find.text('跨页想法0'));
+    await tester.tap(last);
     await pumpStorageAndSettle(tester);
     await tester.tap(find.byTooltip('返回'));
     await pumpStorageAndSettle(tester);

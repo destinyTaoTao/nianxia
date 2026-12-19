@@ -1,12 +1,26 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../app/notebook.dart';
 import '../app/diagnostics.dart';
+import '../data/pcm_wave.dart';
 import '../domain/diagnostic_event.dart';
 import 'capture_device_fence.dart';
+
+Float32List _readPeaks(String path) => readWavePeaks(File(path));
+
+/// Pass only the path to the worker. A waveform is optional, and an invalid
+/// source still has the ordinary player error and recovery path.
+Future<Float32List?> playbackPeaks(String path) async {
+  try {
+    return await compute(_readPeaks, path, debugLabel: 'voice waveform');
+  } catch (_) {
+    return null;
+  }
+}
 
 abstract interface class PlaybackOutput implements Listenable {
   bool get playing;
@@ -198,7 +212,12 @@ class PlaybackCoordinator extends ChangeNotifier {
     changed();
   }
 
-  Future<void> toggle(Object owner, String path) {
+  Future<void> toggle(
+    Object owner,
+    String path, {
+    String? recordId,
+    Duration? startAt,
+  }) {
     if (blocked) return Future.value();
     final retry = error != null || _output?.failure != null;
     final epoch = ++generation;
@@ -219,15 +238,30 @@ class PlaybackCoordinator extends ChangeNotifier {
         } else {
           if (!same) await device.stop();
           if (closed || epoch != generation || blocked) return;
-          if (retry) loadedPath = null;
+          if (retry || !same && recordId != null) loadedPath = null;
           if (loadedPath != path) {
             // setFilePath replaces the device playlist before load completes.
             // A failed or interrupted switch must not retain the old identity.
             loadedPath = null;
-            await book.withMediaLease(() => device.load(path));
-            loadedPath = path;
+            await book.withMediaLease(() async {
+              // A timeline row is only a snapshot. Check the live source
+              // while the deletion barrier covers the actual decoder load.
+              if (recordId != null) {
+                final record = await book.get(recordId);
+                if (record == null ||
+                    record.audio == null ||
+                    book.audioPath(record) != path) {
+                  throw const NotebookException('原音频已变更。');
+                }
+              }
+              if (closed || epoch != generation || blocked) return;
+              await device.load(path);
+              loadedPath = path;
+            });
+            if (closed || epoch != generation || blocked) return;
+            if (startAt != null) await device.seek(startAt);
           } else if (!same || device.completed) {
-            await device.seek(Duration.zero);
+            await device.seek(startAt ?? Duration.zero);
           }
           if (closed || epoch != generation || blocked) return;
           // just_audio's play future completes at EOF, not when play begins.
@@ -253,19 +287,38 @@ class PlaybackCoordinator extends ChangeNotifier {
     return work;
   }
 
-  Future<void> seek(Object owner, Duration value) async {
-    if (!owns(owner) || loadedPath == null || blocked || busy) return;
-    final epoch = generation;
-    error = null;
-    changed();
-    try {
-      await output.seek(value);
-    } catch (_) {
-      if (!closed && epoch == generation) {
-        error = '无法调整回放位置，请重试。';
-        changed();
-      }
+  int _seekRequest = 0;
+
+  Future<void> seek(Object owner, Duration value) {
+    if (!owns(owner) || loadedPath == null || blocked || busy) {
+      return Future.value();
     }
+    final epoch = generation;
+    final request = ++_seekRequest;
+    bool current() => !closed && epoch == generation && request == _seekRequest;
+    // A late native seek must finish before another file is loaded. Collapse
+    // drag events that have not reached the device, but never queue stop.
+    final work = _tail.then((_) async {
+      if (!current() || blocked) return;
+      error = null;
+      changed();
+      try {
+        // just_audio keeps playing=true after EOF. Seeking alone would
+        // otherwise resume audible output without pressing Play.
+        if (output.completed && output.playing) {
+          await output.pause();
+          if (!current() || blocked) return;
+        }
+        await output.seek(value);
+      } catch (_) {
+        if (current()) {
+          error = '无法调整回放位置，请重试。';
+          changed();
+        }
+      }
+    });
+    _tail = work;
+    return work;
   }
 
   Future<void> stop({Object? owner}) {

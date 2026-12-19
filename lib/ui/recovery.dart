@@ -10,7 +10,7 @@ import '../app/notebook.dart';
 import '../app/capture_session_controller.dart';
 import '../domain/recovery_entry.dart';
 import 'common.dart';
-import 'detail.dart' show AudioPlayback;
+import 'audio_playback.dart';
 
 class RecoveryScreen extends StatefulWidget {
   const RecoveryScreen({super.key, required this.book, this.captureSession});
