@@ -193,6 +193,7 @@ Future<bool> confirm(
         final route = ModalRoute.of<bool>(context);
         if (route != null) onRoute?.call(route);
         return AlertDialog(
+          scrollable: true,
           title: Text(title),
           content: Text(body),
           actions: [

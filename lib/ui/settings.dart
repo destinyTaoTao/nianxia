@@ -420,7 +420,9 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!await confirm(
       context,
       '从备份恢复？',
-      '相同内容跳过，冲突保留副本，不覆盖已有记录。支持本应用的新旧 ZIP 备份；密码备份需要密码和本机的加密支持。大备份需要更多时间和设备空间。',
+      '相同内容会跳过，冲突保留副本，不覆盖已有记录。支持念下新旧 ZIP 备份。大文件需要更多时间和空间。'
+          '${backup.cipher == null ? '此版本无法恢复密码备份。' : '密码备份需输入原密码。'}'
+          '${Theme.of(context).platform == TargetPlatform.android ? '\n\n如果点开 ZIP 看到了文件列表，请返回上一级，长按 ZIP 再点“打开”。' : ''}',
       action: '选择备份',
     )) {
       return;

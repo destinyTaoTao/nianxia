@@ -160,6 +160,68 @@ void main() {
       );
     },
   );
+  testWidgets('小屏双倍字号能读完恢复说明，Android 提醒长按 ZIP，取消不打开文件页', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    var selections = 0;
+    picker.select = () async {
+      selections++;
+      return null;
+    };
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: platform),
+          home: SettingsPage(
+            book: book,
+            themeMode: ThemeMode.light,
+            onTheme: (_) async => true,
+          ),
+        ),
+      );
+      await pumpStorageAndSettle(tester);
+      final button = find.text('恢复备份');
+      await tester.scrollUntilVisible(
+        button,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await pumpStorageAndSettle(tester);
+      await tester.ensureVisible(button);
+      await pumpStorageAndSettle(tester);
+      await tester.tap(button);
+      await pumpStorageAndSettle(tester);
+      expect(
+        find.textContaining('长按'),
+        platform == TargetPlatform.android ? findsOneWidget : findsNothing,
+      );
+      expect(find.textContaining('不覆盖'), findsOneWidget);
+      final dialog = find.byType(AlertDialog);
+      final description = find.descendant(
+        of: dialog,
+        matching: find.textContaining('不覆盖'),
+      );
+      final scroll = Scrollable.maybeOf(tester.element(description));
+      expect(scroll, isNotNull);
+      expect(scroll!.position.maxScrollExtent, greaterThan(0));
+      await Scrollable.ensureVisible(tester.element(description), alignment: 1);
+      await pumpStorageAndSettle(tester);
+      expect(
+        tester.getBottomLeft(description).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.text('取消')).dy),
+      );
+      expect(find.text('选择备份').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      await pumpStorageAndSettle(tester);
+      expect(selections, 0);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('恢复入口在屏幕底部时，大字下仍能直接读到完整的恢复结果', (tester) async {
     tester.view.physicalSize = const Size(360, 700);
     tester.view.devicePixelRatio = 1;
