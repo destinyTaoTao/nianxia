@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/notebook.dart';
 import '../app/capture_session_controller.dart';
 import '../app/inference_runtime.dart';
+import '../app/record_search.dart';
 import '../platform/local_models.dart';
 import 'common.dart';
 import '../domain/search_page.dart' as paging;
@@ -789,6 +790,9 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
                       key: ValueKey('${entry.id}:$epoch'),
                       book: widget.book,
                       entry: entry,
+                      keyword: entry.kind == paging.MatchKind.keyword
+                          ? RecordSearch.normalize(resultQuery!.text)
+                          : '',
                       isCurrent: () => isCurrentResult(epoch),
                       onTap: () => openHit(entry.id, epoch),
                       onParent: entry.parentId == null
@@ -844,21 +848,123 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   );
 }
 
-/// A display-only projection; opening a result reads its current full source.
+/// Keep the source spelling and let the actual font and width decide when
+/// context before a literal hit would push it beyond the ellipsis.
+class _ResultText extends StatelessWidget {
+  const _ResultText(this.source, this.match, this.style, this.lines);
+
+  final String source;
+  final CharacterRange? match;
+  final TextStyle style;
+  final int lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final match = this.match;
+    if (match == null) {
+      return Text(
+        source,
+        style: style,
+        maxLines: lines,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final contrast = MediaQuery.highContrastOf(context);
+    final highlight = TextStyle(
+      fontWeight: FontWeight.w700,
+      color: contrast ? colors.onPrimary : colors.onSurface,
+      backgroundColor: contrast
+          ? colors.primary
+          : Color.alphaBlend(
+              colors.primary.withValues(
+                alpha: theme.brightness == Brightness.dark ? .24 : .14,
+              ),
+              theme.scaffoldBackgroundColor,
+            ),
+    );
+    final sourceStyle = MediaQuery.boldTextOf(context)
+        ? style.copyWith(fontWeight: FontWeight.bold)
+        : style;
+    TextSpan span(String prefix) => TextSpan(
+      style: sourceStyle,
+      children: [
+        TextSpan(text: prefix),
+        TextSpan(text: match.current, style: highlight),
+        TextSpan(text: match.stringAfter),
+      ],
+    );
+    Widget label(TextSpan value) =>
+        Text.rich(value, maxLines: lines, overflow: TextOverflow.ellipsis);
+
+    final before = match.stringBefore;
+    final full = span(before);
+    if (before.isEmpty) return label(full);
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final painter = TextPainter(
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+          maxLines: lines,
+          ellipsis: '…',
+        );
+        bool visible(TextSpan candidate, int start) {
+          painter.text = candidate;
+          painter.layout(maxWidth: bounds.maxWidth);
+          if (!painter.didExceedMaxLines) return true;
+          final end = start + match.current.length;
+          final last = TextSelection(
+            baseOffset: end - match.currentCharacters.last.length,
+            extentOffset: end,
+          );
+          return painter.getBoxesForSelection(last).isNotEmpty;
+        }
+
+        try {
+          if (visible(full, before.length)) return label(full);
+          final line = before.substring(before.lastIndexOf('\n') + 1);
+          final prefix = '…${line.characters.takeLast(6)}';
+          final trimmed = span(prefix);
+          return label(visible(trimmed, prefix.length) ? trimmed : span('…'));
+        } finally {
+          painter.dispose();
+        }
+      },
+    );
+  }
+}
+
+/// A display-only projection. Opening a result reads its current full source.
 class SearchSummaryRow extends StatelessWidget {
   const SearchSummaryRow({
     super.key,
     required this.book,
     required this.entry,
+    this.keyword = '',
     required this.isCurrent,
     required this.onTap,
     this.onParent,
   });
   final Notebook book;
   final paging.SearchHitSummary entry;
+  final String keyword;
   final bool Function() isCurrent;
   final VoidCallback onTap;
   final VoidCallback? onParent;
+
+  CharacterRange? _match(String source) {
+    if (keyword.isEmpty) return null;
+    final text = source.trim();
+    final folded = RecordSearch.normalize(text);
+    final offset = folded.indexOf(keyword);
+    // Width, whitespace and case folding currently preserve UTF-16 offsets.
+    if (offset < 0 || folded.length != text.length) return null;
+    return CharacterRange.at(text, offset, offset + keyword.length);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -866,6 +972,9 @@ class SearchSummaryRow extends StatelessWidget {
     if (preview.startsWith('${entry.title}\n')) {
       preview = preview.substring(entry.title.length).trimLeft();
     }
+    // Keep the original heading when a long first line also matches in the excerpt.
+    final showPreview = preview.isNotEmpty && preview != entry.title.trim();
+    final previewMatch = showPreview ? _match(preview) : null;
     final local = entry.createdAt.toUtc().add(
       Duration(minutes: entry.offsetMinutes),
     );
@@ -880,19 +989,19 @@ class SearchSummaryRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              _ResultText(
                 entry.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(fontSize: 18),
+                previewMatch == null ? _match(entry.title) : null,
+                theme.textTheme.titleMedium!.copyWith(fontSize: 18),
+                2,
               ),
-              if (preview.isNotEmpty && preview != entry.title.trim()) ...[
+              if (showPreview) ...[
                 const SizedBox(height: 8),
-                Text(
+                _ResultText(
                   preview,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium,
+                  previewMatch,
+                  theme.textTheme.bodyMedium!,
+                  3,
                 ),
               ],
               const SizedBox(height: 12),

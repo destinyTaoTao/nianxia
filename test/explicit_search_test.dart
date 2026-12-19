@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/ui/app.dart';
@@ -70,6 +71,100 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '查找'));
     await tick(tester);
   }
+
+  String? markedText(WidgetTester tester, Finder label) {
+    final span = tester.widget<Text>(label).textSpan;
+    if (span is! TextSpan) return null;
+    return span.children
+        ?.where((s) => s.style?.backgroundColor != null)
+        .map((s) => s.toPlainText())
+        .join();
+  }
+
+  for (final compact in [false, true]) {
+    testWidgets('命中的原文实际可见，${compact ? '窄屏大字标题' : '多行正文'}', (tester) async {
+      tester.view.physicalSize = Size(compact ? 320 : 390, 880);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = compact ? 2 : 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      if (compact) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(highContrast: true, boldText: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      final marker = compact ? 'ＫＢ‑５１２‑Ｖ２' : 'ＫＢ‑５１２';
+      final prefix = compact
+          ? '打样的两组材料还在等确认，蓝色样品盒背面有个小编号 '
+          : '周末的清单\n雨伞\n电池\n脚架\n镜头\n样品盒 ';
+      final body = '$prefix$marker 先不寄出';
+      await storageRead(tester, () => book.saveText(body));
+      await launch(tester);
+      await tester.enterText(input, compact ? 'kb-512-v2' : 'kb-512');
+      await submit(tester);
+      final match = find.descendant(
+        of: find.byType(SearchSummaryRow),
+        matching: find.textContaining(marker),
+      );
+      await until(tester, () => match.evaluate().isNotEmpty);
+      await tester.ensureVisible(match);
+      await tester.pumpAndSettle();
+      final paragraph = tester.renderObject<RenderParagraph>(match);
+      final shown = paragraph.text.toPlainText();
+      final index = shown.indexOf(marker);
+      expect(index, greaterThanOrEqualTo(0));
+      expect(markedText(tester, match), marker);
+      final span = tester.widget<Text>(match).textSpan! as TextSpan;
+      final mark = span.children!.singleWhere((s) => s.toPlainText() == marker);
+      final fg = mark.style!.color!.computeLuminance() + .05;
+      final bg = mark.style!.backgroundColor!.computeLuminance() + .05;
+      expect(fg > bg ? fg / bg : bg / fg, greaterThanOrEqualTo(4.5));
+      if (compact) {
+        final scheme = Theme.of(tester.element(match)).colorScheme;
+        expect(mark.style!.backgroundColor, scheme.primary);
+        expect(mark.style!.color, scheme.onPrimary);
+      }
+      for (final offset in [index, index + marker.length - 1]) {
+        final boxes = paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: offset, extentOffset: offset + 1),
+        );
+        expect(boxes, isNotEmpty, reason: '命中被截断，原文片段为 $shown');
+        expect(boxes.first.top, lessThan(paragraph.size.height));
+      }
+      await tester.tap(match);
+      await pumpStorageAndSettle(tester);
+      final fields = tester.widgetList<SelectableText>(
+        find.byType(SelectableText),
+      );
+      expect(fields.map((field) => field.data).join('\n'), body);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('长首行保留开头，只在原文片段中定位关键词并保持组合字符完整', (tester) async {
+    const emoji = '👩🏽‍💻';
+    final body = '开头的条件要保留，${'笔记' * 28}$emoji 对代码做了复核。';
+    await storageRead(tester, () => book.saveText(body));
+    await launch(tester);
+    await tester.enterText(input, '💻');
+    await submit(tester);
+    await until(
+      tester,
+      () => find.byType(SearchSummaryRow).evaluate().isNotEmpty,
+    );
+    final title = find.text(body);
+    expect(title, findsOneWidget);
+    expect(markedText(tester, title), isNull);
+    final excerpt = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          widget.textSpan?.toPlainText().contains(emoji) == true,
+    );
+    expect(markedText(tester, excerpt), emoji);
+  });
 
   testWidgets('按实际命中区分原词、近似与空结果，不用索引类型代替', (tester) async {
     final runtime = SearchRuntime(holdQueries: false);
@@ -265,6 +360,7 @@ void main() {
     await until(tester, () => find.text('新版保留两个并行槽位').evaluate().isNotEmpty);
     expect(find.byType(SearchSummaryRow), findsOneWidget);
     expect(find.text('近似匹配 1 条，请核对原文'), findsOneWidget);
+    expect(markedText(tester, find.text('新版保留两个并行槽位')), isNull);
     final broaden = find.widgetWithText(TextButton, '查找相近手记');
     expect(broaden, findsOneWidget);
 
@@ -317,6 +413,7 @@ void main() {
     expect(find.text('缓存一致性方案'), findsOneWidget);
     expect(find.textContaining('尚未更新'), findsWidgets);
     expect(find.textContaining('“缓存”'), findsOneWidget);
+    expect(markedText(tester, find.text('缓存一致性方案')), '缓存');
     StorageProbe(book)
         .execute('ALTER TABLE records RENAME TO source_unavailable');
     await submit(tester);
@@ -329,6 +426,7 @@ void main() {
     await tester.ensureVisible(find.text('重试查找'));
     await tester.tap(find.text('重试查找'));
     await until(tester, () => find.text('离线存储方案').evaluate().isNotEmpty);
+    expect(markedText(tester, find.text('离线存储方案')), '离线');
     expect(find.text('缓存一致性方案'), findsNothing);
   });
   testWidgets('草稿未提交时删除旧命中，撤下旧结果并保留草稿', (tester) async {

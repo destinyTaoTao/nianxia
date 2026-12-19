@@ -425,6 +425,54 @@ void main() {
         await tester.runAsync(session.release);
       }
     });
+    testWidgets('${mode.name} 查找能在多行和大字下核对原词', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final palette = mode == ThemeMode.light
+          ? NotebookPalette.glacier
+          : NotebookPalette.nebula;
+      await storageRead(tester, () async {
+        await book.saveThemePalette(palette.name);
+        await book.saveText('蓝灰色的封面选 KB-512，内页用暖白。');
+        await book.saveText('打样清单\n封面看纸色\n扉页对齐\n检查页码\n留好出血\n色卡 ＫＢ‑５１２ 先别寄出。');
+        await book.repository.waitForSearchIndex();
+      });
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: const Key('capture-root'),
+          child: NianxiaApp(
+            book: book,
+            initialTheme: mode,
+            fontFamily: fontPath.isEmpty ? null : 'ScreenshotFont',
+          ),
+        ),
+      );
+      await pumpStorageAndSettle(tester);
+      await tester.tap(find.byKey(const Key('home-search')));
+      await pumpStorageAndSettle(tester);
+      await tester.enterText(find.byKey(const Key('search-input')), 'kb-512');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await pumpStorageAndSettle(tester);
+      expect(find.text('找到 2 条记录'), findsOneWidget);
+      final line = find.textContaining('ＫＢ‑５１２');
+      expect(line.hitTestable(), findsOneWidget);
+      await capture(tester, 'keyword-${mode.name}');
+      tester.view.physicalSize = const Size(320, 740);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await pumpStorageAndSettle(tester);
+      await tester.dragUntilVisible(
+        line,
+        find.byKey(const Key('search-scroll')),
+        const Offset(0, -250),
+      );
+      await pumpStorageAndSettle(tester);
+      expect(line.hitTestable(), findsOneWidget);
+      await capture(tester, 'keyword-large-${mode.name}');
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('${mode.name} 手机首页、查找、详情与表单布局', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
