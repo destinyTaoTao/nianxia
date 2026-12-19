@@ -743,6 +743,32 @@ void main() {
     expect(clock.permits('二楼放映厅时间待定。三楼厅09:45开场。理疗09:30。'), isTrue);
   });
 
+  test('an unpriced item does not inherit a matching suffix', () {
+    for (final (question, note) in [
+      ('定影液的价是不是42一瓶？', '显影液按42元一瓶开单，定影液有货但价签还空着。'),
+      ('铜把手标价28吧？', '铁把手每只28元。铜把手已经拍照，还等算成本。'),
+      ('蓝雨伞标价是40元吗？', '红雨伞40元，蓝雨伞价格还没填。'),
+      ('素肉松报价36吗？', '海苔肉松36元，素肉松价格待定。'),
+    ]) {
+      expect(
+        SearchValueClaim.forQuery(question)?.permits(note),
+        isFalse,
+        reason: question,
+      );
+    }
+    final price = SearchValueClaim.forQuery('铜把手标价是28吗？')!;
+    for (final note in [
+      '把手28元，铜把手价格原先待定。',
+      '铁把手28元。铜把手没标价，后来把手只卖24元。',
+      '铁把手28元，铜把手价格待定。铜把手最终收了26元。',
+      '铁把手28元，铜把手价格待定。店员说同价。',
+      '铜把手28元，铁把手的价签没填。',
+      '铜把手价格原先留空。把手报价三十。',
+    ]) {
+      expect(price.permits(note), isTrue, reason: note);
+    }
+  });
+
   test('an item mentioned as a comparison does not own the missing price', () {
     final price = SearchValueClaim.forQuery('体验店那根弯吸管折后是十二块九吗？')!;
     expect(

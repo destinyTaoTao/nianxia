@@ -3,6 +3,11 @@ import 'package:nianxia/domain/search_field_evidence.dart';
 import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
+  test('排队 is about a queue, not a seat row', () {
+    expect(SearchFieldEvidence.forQuery('在演出入口哪排队？'), isNull);
+    expect(SearchFieldEvidence.forQuery('观众去哪里排队？'), isNull);
+  });
+
   test(
     'rail codes cannot borrow gates, platforms, departure dates or times',
     () {
@@ -89,6 +94,8 @@ void main() {
       ('接站车的车牌号是什么？', '司机说车牌尾号 307。', '说好接站 85 元，18:00 见。'),
       ('灯箱驱动板选什么型号？', '最后买的型号是轻便版，配一个电源。', '灯箱驱动下周到，开足一小时看看温度。'),
       ('柜门锁芯最后买哪个型号', '锁芯最后用了 ZX-370，左开门。', '柜门试过两遍，会自己关上。'),
+      ('今晚演出的座位在哪排？', '演出票 8排12座。', '演出票是 8 号那天订的。'),
+      ('音乐厅坐哪一排', '位置在后排正中间。', '入场走左边那扇门。'),
       ('上次电影买的是第几排', '票在第四排12座。', '电影 20:25 开始，广告有12分钟。'),
       ('这支棒针用几号？', '上次拿的 8 号针。', '起了三十针，织五圈。'),
       ('那包螺栓收在几号柜', '螺栓放在 12号柜里。', '螺栓一共12根，柜子钥匙在我这。'),

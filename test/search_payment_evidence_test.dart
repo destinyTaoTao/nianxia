@@ -16,6 +16,117 @@ class _ConstantVector implements Embedder {
 }
 
 void main() {
+  test('a hidden fee is not identified by a summary label', () {
+    final filter = semanticEvidenceFor('上月寄异地合同，快递保价单独花了几块？')!;
+    expect(
+      filter(
+        '上个月快递费用，异地寄合同 17 元，同城寄样品 11 元，代买纸箱 5 元。发件时勾了保价，手机上的订单摘要没展开保价的那一栏。',
+        .91,
+      ),
+      isFalse,
+    );
+    expect(filter('异地合同寄件 17 元，纸箱 5 元。保价那一栏单列 3 元。', .81), isTrue);
+    expect(filter('明细上只有 6 元。摘要：合同快递保价。', .82), isTrue);
+  });
+
+  test('item counts and rotational speed cannot pay a bill', () {
+    for (final (q, wrong, right) in [
+      ('垫屏幕的塑料板花了多少？', '切下三块塑料板垫着屏幕。', '切下三块塑料板，收了十块。'),
+      ('抛光机买成多少钱？', '抛光机的转速一万转每分钟。', '抛光机到手价一千。'),
+      ('电钻卖多少钱？', '电钻转速标的是 8000 转/分。', '电钻花了 150，能开到 2000 转/分。'),
+      ('车位最后付的押金多少钱？', '临时车位租一天 30 元。', '临时车位租一天 30 元，押 100。'),
+      ('单算那次上色花了多少？', '除锈和上色打包收费 260。', '打包收 260，单子上色 180，除锈 80。'),
+    ]) {
+      final pay = SearchPaymentEvidence.forQuery(q);
+      expect(pay?.permits(wrong), isFalse, reason: q);
+      expect(pay?.permits(right), isTrue, reason: q);
+    }
+    final pay = SearchPaymentEvidence.forQuery('那笔订金最后付了多少？')!;
+    expect(pay.permits('两千转给店主当订金。'), isTrue);
+  });
+
+  test('another product does not inherit a tagged unit price', () {
+    for (final (q, noPrice, answer) in [
+      ('小超市试吃的玉米片一盒多少钱？', '小超市红薯干，16元一袋。玉米片只拿了试吃装。', '小超市玉米片定价16元一盒。'),
+      ('樱桃挞一盒多少钱？', '新出的芝麻卷二十元一袋。樱桃挞换了盒子。', '樱桃挞，每盒二十元。'),
+      ('大卷胶带一米多少？', '图文店拿了绒布一米 35 元。大卷胶带试了下粘性。', '35 元一米。商品名称是大卷胶带。'),
+      ('陶瓷花盆标价68吧？', '左边的树脂花盆标价68，右边陶瓷花盆有裂痕。', '标签标了 68，品名写陶瓷花盆。'),
+      ('白色灯罩多少钱？', '蓝灯带每米28元。白色灯罩还没拆封。', '灯带每米28元。白色灯罩每个 45 元。'),
+      ('洗衣液多少钱一瓶？', '洗发水一瓶35元。洗衣液只有袋装。', '手洗液 35 元一袋，洗衣液与它同价。'),
+      ('抛光的费用多少？', '打蜡每次六十。抛光需要预约。', '每次六十。事项：车门抛光。'),
+    ]) {
+      final filter = semanticEvidenceFor(q);
+      expect(filter?.call(noPrice, .92), isFalse, reason: q);
+      expect(filter?.call(answer, .83), isTrue, reason: q);
+    }
+  });
+
+  test('a shared noun and receipt fields cannot move the payment', () {
+    for (final (q, answer) in [
+      ('进门左手边鞋柜的抽屉导轨更换花了多少？', '入户左边的鞋柜刚把抽屉滑轨换好，付了 85 元。临走前也量了下右边鞋柜的抽屉尺寸。'),
+      ('小超市试吃的玉米片一盒多少钱？', '小超市的小吃，16元一盒。品名写的玉米片。'),
+      ('换进水软管花了多少？', '水暖柜台\n￥75\n事项：进水软管更换。'),
+      ('棕色包带一米多少？', '收了 19 元一米，买的是棕色包带。'),
+      ('红花茶每罐多少钱？', '红花茶购入一罐38元。红花茶的铁罐可以回收。'),
+    ]) {
+      expect(semanticEvidenceFor(q)?.call(answer, .87), isTrue, reason: q);
+    }
+  });
+
+  test('corners of a page and fractions of a yuan are different', () {
+    final price = SearchPaymentEvidence.forQuery('展牌的价格是多少？')!;
+    for (final note in ['展牌留一角印号码。', '纸板缺了一角。', '折起一角，明天再看。']) {
+      expect(price.permits(note), isFalse, reason: note);
+    }
+    for (final note in ['展牌每张一角。', '还收了一角钱。', '展牌 ¥0.1。', '一角，邮费不算。']) {
+      expect(price.permits(note), isTrue, reason: note);
+    }
+  });
+
+  test('a proposed price per unit still needs a monetary clue', () {
+    for (final (q, noPrice, answer) in [
+      ('那块防滑毡垫是268元一份吗？', '折扇展架的蓝纸标签留在工位。', '防滑毡垫每份定价 250 元。'),
+      ('零售的芋圆是九块钱一碗吗？', '芋圆装了两碗，送到办公室。', '芋圆大碗九块，带汤。'),
+      ('上门测量要付80元每次吗', '上门测量安排在星期四下午。', '上门测量只收了六十块。'),
+      ('线缆标价是七块五一米吗？', '线缆手头有五米，暂时够用。', '线缆 7.5/米。'),
+      ('黑糖粉多少一斤？', '黑糖粉分装成两袋。', '黑糖粉一斤十八。'),
+      ('密封条一米多少？', '密封条只剩半米了。', '密封条按米卖，六元。'),
+      ('贴纸标价28吧？', '贴纸是 A4 大小的。', '贴纸原价三十。'),
+    ]) {
+      final filter = semanticEvidenceFor(q);
+      expect(filter?.call(noPrice, .89), isFalse, reason: q);
+      expect(filter?.call(answer, .81), isTrue, reason: q);
+    }
+    for (final other in [
+      '面团的用盐量每份多少？',
+      '牛奶每盒多少？',
+      '调料包每袋多少？',
+      '补课一小时多少？',
+      '铜线重量每米多少？',
+      '每米多少毫米？',
+      '烘焙纸每盒多少张？',
+      '黄豆一斤多少克？',
+      '那两块木板能用吗？',
+      '点心一份几块？',
+      '要在 400 元以内选哪一款？',
+      '一天多少次测量？',
+      '甜品十五元一份，门店几点关门？',
+    ]) {
+      expect(SearchPaymentEvidence.forQuery(other), isNull, reason: other);
+    }
+  });
+
+  test('a quoted price without a purchase cannot confirm money spent', () {
+    final paid = SearchPaymentEvidence.forQuery('换车座花了多少钱？')!;
+    expect(paid.permits('换车座报价八十，考虑之后没下单。'), isFalse);
+    expect(paid.permits('换车座报价八十，当时没下单。后来付了六十。'), isTrue);
+    expect(paid.permits('换车座报价八十。'), isTrue);
+    expect(
+      SearchPaymentEvidence.forQuery('换车座要花多少钱？')!.permits('报价八十，还在考虑。'),
+      isTrue,
+    );
+  });
+
   test('monetary nouns keep their meaning after 多少', () {
     for (final (question, wrong, right) in [
       ('装修贷款还欠多少本金？', '装修贷款降到年息 3.5%。', '装修贷的本金还欠六万。'),

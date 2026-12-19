@@ -74,6 +74,9 @@ class SearchPriceOwnership {
     r'^(?:票上|单据|备注|发票|账上|(?:前|后)面(?:一)?格|(?:左|右)边(?:一)?栏).{0,10}'
     r'(?:价|工费|实收|实付|收了|写)',
   );
+  static final _lineName = RegExp(
+    r'^(?:品名|商品名称)(?:(?:写|标|列)(?:的|着)?(?:是|为)?|是|为)[㐀-鿿]{2,18}$',
+  );
   static final _namedChoice = RegExp(r'选的|拿的是|取走的是|(?:左|右|上|下)边那个|那一款|这个是');
   static final _conditional = RegExp(r'如果|要是');
   static final _besideAnother = RegExp(
@@ -996,6 +999,14 @@ class SearchPriceOwnership {
         final naming = _namesItem(clause);
         if (amount == null) {
           if (_hasUnboundPrice(clause)) {
+            return true;
+          }
+          // A price followed by its product name can span two lines.
+          if (naming > 0 &&
+              _lineName.hasMatch(clause) &&
+              _money.hasMatch(
+                previousClause.isEmpty ? previousSentence : previousClause,
+              )) {
             return true;
           }
           if (naming > 0 && SearchPriceWorkpiece.describesAlias(clause)) {

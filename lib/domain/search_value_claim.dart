@@ -53,7 +53,7 @@ class SearchValueClaim {
   };
   static final _priceContext = RegExp(r'单价|售价|价钱|价|费用|报价');
   static final _labeledPrice = RegExp(
-    '(?:价(?:格|钱)?|费(?:用)?|押金|租金)(?:是|为|定在|[=:])\\s*'
+    '(?:(?:价(?:格|钱)?|费(?:用)?|押金|租金)(?:是|为|定在|[=:])|标价|报价|售价|单价)\\s*'
     '($_number)\\s*(?=吗|么|吧|对不对|[?？])',
   );
   static final _unitlessPrice = RegExp(
@@ -121,6 +121,7 @@ class SearchValueClaim {
     final pattern = _patterns[_kind]!;
     final missing = _missing[_kind]!;
     String? anchor;
+    var missingAt = 0;
     final clauses = <String>[];
     for (final sentence in body.split(_sentenceBreak)) {
       String? previous;
@@ -141,6 +142,7 @@ class SearchValueClaim {
           if (own != null) {
             if (anchor != null && anchor != own) return true;
             anchor = own;
+            missingAt = clauses.length - 1;
           }
         }
         previous = clause;
@@ -151,9 +153,14 @@ class SearchValueClaim {
     // correction of the proposed number for the requested item.
     final alias = anchor.substring(anchor.length - 2);
     var competing = false;
-    for (final clause in clauses) {
+    for (final (i, clause) in clauses.indexed) {
       if (_bareTail.hasMatch(clause)) return true;
-      if ((clause.contains(anchor) || clause.contains(alias)) &&
+      // A previous price on 红雨伞 cannot confirm 蓝雨伞 just because
+      // both end with 雨伞. Preserve a short label or a later correction.
+      final shortName = i > missingAt || _kind != _ClaimKind.price
+          ? clause.contains(alias)
+          : clause.startsWith(alias);
+      if ((clause.contains(anchor) || shortName) &&
           _hasSupport(clause, pattern)) {
         return true;
       }
