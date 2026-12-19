@@ -49,6 +49,13 @@ EVERYDAY = {
     "cases": [28, 3, 28, 7],
     "firstUnrelatedId": "n29",
 }
+ORDERS = {
+    "file": "2026-12-20-retrieval/orders.json",
+    "sourceSha256": "b98e1ce2774e0cde242758c305b66fff31cd7ae3357d8daced71685871258ad9",
+    "notes": 30,
+    "cases": [24, 3, 24, 6],
+    "firstUnrelatedId": "n25",
+}
 GROUPS = [*MANIFEST["corpora"], RESERVED]
 
 
@@ -245,6 +252,8 @@ def main():
                          help="only replay the fourth sample")
     samples.add_argument("--everyday", dest="sample", action="store_const", const=EVERYDAY,
                          help="only replay the fifth sample")
+    samples.add_argument("--orders", dest="sample", action="store_const", const=ORDERS,
+                         help="only replay the order and unit-price sample")
     commands = parser.add_subparsers(dest="operation", required=True)
     commands.add_parser("measure").add_argument("output", type=Path)
     diff = commands.add_parser("compare")

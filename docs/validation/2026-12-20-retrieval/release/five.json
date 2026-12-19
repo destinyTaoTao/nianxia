@@ -1,0 +1,79 @@
+{
+  "file": "2026-12-20-retrieval/everyday.json",
+  "sourceSha256": "8d3ddf1e4476afdf2f73b18b3de3dc9270ed5e38df6f93323851ed643fe66564",
+  "receiptSha256": [
+    "8105b8fef673e57db5468be5bc4b9f2891334fc9221f11c212a028ed8034b14c",
+    "b54ea1992e0b500f07a187e10de9065cfebc82317205301d6e5dbb26c2a4e5a3"
+  ],
+  "cases": [
+    28,
+    3,
+    28,
+    7
+  ],
+  "before": [
+    28,
+    3,
+    22,
+    0
+  ],
+  "after": [
+    27,
+    3,
+    11,
+    0
+  ],
+  "related": [
+    28,
+    3,
+    28,
+    0
+  ],
+  "firstHitOnSingleAnswer": [
+    28,
+    27
+  ],
+  "nonGoldEntriesOnKnownQueries": [
+    0,
+    0
+  ],
+  "remaining": {
+    "singleMiss": [
+      "q14"
+    ],
+    "versionMiss": [],
+    "nearFalse": [
+      "n10",
+      "n12",
+      "n14",
+      "n17",
+      "n18",
+      "n19",
+      "n20",
+      "n23",
+      "n26",
+      "n27",
+      "n28"
+    ],
+    "unrelatedFalse": []
+  },
+  "better": [
+    "n01",
+    "n02",
+    "n03",
+    "n04",
+    "n06",
+    "n07",
+    "n08",
+    "n15",
+    "n16",
+    "n22",
+    "n24"
+  ],
+  "worse": [
+    "q14"
+  ],
+  "lostExpected": [
+    "q14"
+  ]
+}

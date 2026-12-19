@@ -1,0 +1,195 @@
+{
+  "questionsSha256": "3d934f6a9478ccc9c1543b4b24aff39ed29d0e458f560ac0631aa3ef08a7c301",
+  "results": [
+    {
+      "file": "reading-reference.json",
+      "sourceSha256": "cf8866f3b69b58d9b2b05e2afb96de8bec20c89b443357919bc171f832da54a0",
+      "receiptSha256": [
+        "54215a91df83f38883647e0fa32b8281cc2af2d0f85e672507df04f2e2efe2fb",
+        "fdfd478105ca2e403cf513dcaf1e74814152a009d49b5d5a1fd1e12a6744b3bb"
+      ],
+      "cases": [
+        60,
+        0,
+        60,
+        10
+      ],
+      "before": [
+        55,
+        0,
+        40,
+        0
+      ],
+      "after": [
+        55,
+        0,
+        14,
+        0
+      ],
+      "related": [
+        58,
+        0,
+        56,
+        0
+      ],
+      "firstHitOnSingleAnswer": [
+        54,
+        54
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        3,
+        3
+      ],
+      "remaining": {
+        "singleMiss": [
+          "q10",
+          "q11",
+          "q12",
+          "q27",
+          "q30"
+        ],
+        "versionMiss": [],
+        "nearFalse": [
+          "n09",
+          "n14",
+          "n15",
+          "n17",
+          "n19",
+          "n28",
+          "n29",
+          "n32",
+          "n33",
+          "n36",
+          "n39",
+          "n42",
+          "n47",
+          "n48"
+        ],
+        "unrelatedFalse": []
+      },
+      "better": [
+        "n01",
+        "n03",
+        "n04",
+        "n07",
+        "n08",
+        "n10",
+        "n13",
+        "n16",
+        "n18",
+        "n20",
+        "n22",
+        "n23",
+        "n26",
+        "n31",
+        "n37",
+        "n38",
+        "n40",
+        "n41",
+        "n43",
+        "n44",
+        "n46",
+        "n49",
+        "n50",
+        "n51",
+        "n52",
+        "n56"
+      ]
+    },
+    {
+      "file": "reading-transcript.json",
+      "sourceSha256": "59413fe2e96da1d2ba509aa81b949182a215cadf99bd62261f23617d2a1a27d8",
+      "receiptSha256": [
+        "91d104e5ec707703c6f913ddb1eaf99796c7feaf0caf6324b57c8e363d9ad0d6",
+        "e9cd62fe443d381b7ebc6cc6c73d4668930e33978ac06bbbfe31be4d29bf5f0d"
+      ],
+      "cases": [
+        60,
+        0,
+        60,
+        10
+      ],
+      "before": [
+        51,
+        0,
+        36,
+        0
+      ],
+      "after": [
+        51,
+        0,
+        11,
+        0
+      ],
+      "related": [
+        57,
+        0,
+        53,
+        1
+      ],
+      "firstHitOnSingleAnswer": [
+        51,
+        51
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        1,
+        1
+      ],
+      "remaining": {
+        "singleMiss": [
+          "q03",
+          "q10",
+          "q11",
+          "q12",
+          "q27",
+          "q30",
+          "q48",
+          "q50",
+          "q58"
+        ],
+        "versionMiss": [],
+        "nearFalse": [
+          "n09",
+          "n14",
+          "n15",
+          "n19",
+          "n28",
+          "n29",
+          "n32",
+          "n33",
+          "n36",
+          "n39",
+          "n45"
+        ],
+        "unrelatedFalse": []
+      },
+      "better": [
+        "n01",
+        "n03",
+        "n04",
+        "n07",
+        "n08",
+        "n10",
+        "n13",
+        "n16",
+        "n18",
+        "n20",
+        "n23",
+        "n24",
+        "n26",
+        "n27",
+        "n31",
+        "n37",
+        "n40",
+        "n41",
+        "n43",
+        "n44",
+        "n46",
+        "n49",
+        "n51",
+        "n52",
+        "n56"
+      ]
+    }
+  ]
+}
