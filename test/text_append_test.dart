@@ -27,11 +27,41 @@ void main() {
   });
   tearDown(() async {
     await TestWidgetsFlutterBinding.instance.runAsync(() async {
-      await book.close();
+      if (!book.isClosed) await book.close();
       await root.delete(recursive: true);
       shortcut.dispose();
     });
   });
+  void checkAppend(String name, WidgetTesterCallback body) {
+    testWidgets(name, (tester) async {
+      try {
+        await body(tester);
+      } finally {
+        await closeWidgetStorage(tester, book.close);
+      }
+    });
+  }
+
+  testWidgets('退出追加页时还未回到界面的读写都能正常完成', (tester) async {
+    final read = book.get(parent.id);
+    final write = book.saveText('收尾前的补充', parentId: parent.id);
+    await closeWidgetStorage(tester, book.close);
+    expect((await read)?.body, parent.body);
+    final added = await write;
+    expect(added.parentId, parent.id);
+    expect(added.body, '收尾前的补充');
+    expect(book.isClosed, isTrue);
+    final restored = await storageRead(tester, () => Notebook.open(root));
+    try {
+      expect(
+        (await storageRead(tester, () => restored.get(added.id)))?.parentId,
+        parent.id,
+      );
+    } finally {
+      await storageRead(tester, restored.close);
+    }
+  });
+
   Future<void> append(WidgetTester tester) async {
     await tester.pumpWidget(NianxiaApp(book: book, shortcut: shortcut));
     await pumpStorageAndSettle(tester);
@@ -49,7 +79,7 @@ void main() {
     await pumpStorageAndSettle(tester);
   }
 
-  testWidgets('追加持续显示所属，空白和放弃均不改变原记录', (tester) async {
+  checkAppend('追加持续显示所属，空白和放弃均不改变原记录', (tester) async {
     await append(tester);
     expect(find.text('追加到：原来的想法'), findsOneWidget);
     expect(
@@ -70,7 +100,7 @@ void main() {
       parent.body,
     );
   });
-  testWidgets('95次追加后保存直接定位本次内容，重复点击只保存一次，前后窗口可继续浏览', (tester) async {
+  checkAppend('95次追加后保存直接定位本次内容，重复点击只保存一次，前后窗口可继续浏览', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -115,7 +145,7 @@ void main() {
     expect(find.text('查看所属记录'), findsOneWidget);
     expect(find.text('追加内容'), findsNothing);
   });
-  testWidgets('追加保存故障保留正文，重试成功不覆盖原记录', (tester) async {
+  checkAppend('追加保存故障保留正文，重试成功不覆盖原记录', (tester) async {
     await append(tester);
     await tester.enterText(input, '故障后保留的补充');
     StorageProbe(book).execute(
@@ -133,7 +163,7 @@ void main() {
       parent.body,
     );
   });
-  testWidgets('父删除保留输入，取消独立确认不写入，主动独立保存才转换', (tester) async {
+  checkAppend('父删除保留输入，取消独立确认不写入，主动独立保存才转换', (tester) async {
     await append(tester);
     await tester.enterText(input, '原记录消失时的补充');
     await storageRead(tester, () => book.delete(parent.id));
@@ -157,7 +187,7 @@ void main() {
     expect(find.text('原记录消失时的补充'), findsOneWidget);
     expect(await storageRead(tester, () => book.get(parent.id)), isNull);
   });
-  testWidgets('320双倍字体和键盘下所属始终可见，保存入口可达', (tester) async {
+  checkAppend('320双倍字体和键盘下所属始终可见，保存入口可达', (tester) async {
     tester.view.physicalSize = const Size(320, 740);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -182,7 +212,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   for (final standalone in [false, true]) {
-    testWidgets('保存${standalone ? '独立记录' : '追加'}期间系统查找叠加，返回后仍消费结果身份', (
+    checkAppend('保存${standalone ? '独立记录' : '追加'}期间系统查找叠加，返回后仍消费结果身份', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
