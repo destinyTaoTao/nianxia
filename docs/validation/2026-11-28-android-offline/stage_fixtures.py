@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import wave
 
 
@@ -18,10 +19,28 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def require_dedicated_avd(command, compatibility):
+    name, sdk = {
+        None: ('nianxia-acceptance-runtime', None),
+        'api24': ('nianxia-compat-24', '24'),
+        'api35-16k': ('nianxia-compat-35', '35'),
+    }[compatibility]
+    if (command('emu', 'avd', 'name').splitlines()[:1] != [name]
+            or command('shell', 'getprop', 'ro.kernel.qemu') != '1'
+            or sdk and command('shell', 'getprop', 'ro.build.version.sdk') != sdk
+            or compatibility == 'api35-16k' and command('shell', 'getconf', 'PAGESIZE') != '16384'):
+        raise SystemExit('Refused: target is not the dedicated acceptance AVD')
+    packages = command('shell', 'pm', 'list', 'packages', 'app.nianxia.nianxia')
+    if any(line not in ('package:app.nianxia.nianxia.test', 'package:app.nianxia.nianxia.trial')
+           for line in packages.splitlines()):
+        raise SystemExit('Refused: formal or unknown package is present')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('fixtures', type=Path)
     parser.add_argument('--device', required=True)
+    parser.add_argument('--compatibility', choices=('api24', 'api35-16k'))
     parser.add_argument('--evidence', required=True, type=Path)
     args = parser.parse_args()
     if not re.fullmatch(r'emulator-[0-9]+', args.device):
@@ -68,17 +87,22 @@ def main():
             raise SystemExit(f'ADB fixture command failed: {parts[0]}')
         return result.stdout.strip()
 
-    if (command('emu', 'avd', 'name').splitlines()[0] != 'nianxia-acceptance-runtime'
-            or command('shell', 'getprop', 'ro.kernel.qemu') != '1'):
-        raise SystemExit('Refused: target is not the dedicated acceptance AVD')
-    packages = command('shell', 'pm', 'list', 'packages', 'app.nianxia.nianxia')
-    if 'package:app.nianxia.nianxia' in packages.splitlines():
-        raise SystemExit('Refused: formal package is present')
+    require_dedicated_avd(command, args.compatibility)
 
     remote = '/data/local/tmp/nianxia-models'
     for file, relative, expected in [*model_files, *audio_files]:
         target = f'{remote}/{relative}'
         command('shell', 'mkdir', '-p', target.rsplit('/', 1)[0])
+        if args.compatibility == 'api24':
+            # Stock API 24 lacks sha256sum. Round-trip the public fixture
+            # through ADB to verify the installed bytes on the host.
+            command('push', str(file), target)
+            with tempfile.TemporaryDirectory(prefix='nianxia-public-fixture-') as temp:
+                copy = Path(temp) / 'copy'
+                command('pull', target, str(copy))
+                if sha256(copy) != expected:
+                    raise SystemExit(f'Device fixture does not match: {relative}')
+            continue
         if command('shell', 'sha256sum', target, allow_missing=True).split()[:1] != [expected]:
             command('push', str(file), target)
         if command('shell', 'sha256sum', target).split()[:1] != [expected]:

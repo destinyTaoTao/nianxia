@@ -44,6 +44,7 @@ CASES = {
 TARGETS = {'capture': 'background_capture_test.dart', 'backup': 'backup_crypto_test.dart',
            'acceptance': 'app_acceptance_test.dart'}
 OFFLINE_CASES = ('offline-end-to-end', 'continuous-workflow')
+API24_OFFLINE = 'api24-preconfigured-offline-verified-before-and-after'
 
 
 class ValidationError(Exception):
@@ -164,7 +165,8 @@ def write_evidence(path, *, args, apk, data, formal_before, offline,
         'mode': args.mode,
         'apk': apk,
         'formalPackagePaths': 'present-paths-unchanged' if formal_before else 'absent-before-and-after',
-        'offline': 'default-network-disconnected-settings-restored' if offline else 'not-requested',
+        'offline': (API24_OFFLINE if offline == API24_OFFLINE else
+                    'default-network-disconnected-settings-restored' if offline else 'not-requested'),
         'result': {key: data[key] for key in ('applicationId', 'runId', 'case', 'passed')},
     }
     evidence['result']['metrics'] = metrics
@@ -360,6 +362,21 @@ def restart_isolated_release(adb, run_id, case):
     return {'checkpoint': phase, 'initialPid': initial, 'restartedPid': restarted}
 
 
+def require_api24_offline(adb):
+    """Android 7 has no cmd wifi status / cmd connectivity airplane-mode.
+
+    Never try to change radios using undocumented settings. Require a
+    preconfigured emulator and verify the same conditions again at exit.
+    """
+    airplane = run([*adb, 'shell', 'settings', 'get', 'global', 'airplane_mode_on']).stdout.strip()
+    wifi = run([*adb, 'shell', 'dumpsys', 'wifi']).stdout.splitlines()
+    state = run([*adb, 'shell', 'dumpsys', 'connectivity']).stdout.splitlines()
+    defaults = [line.strip() for line in state if line.strip().startswith('Active default network:')]
+    if (airplane != '1' or wifi[:1] != ['Wi-Fi is disabled']
+            or defaults != ['Active default network: none']):
+        raise ValidationError('API 24 requires airplane mode, Wi-Fi off and no default network')
+
+
 def validation_network_snapshot(adb):
     airplane = run([*adb, 'shell', 'settings', 'get', 'global', 'airplane_mode_on']).stdout.strip()
     wifi = run([*adb, 'shell', 'cmd', 'wifi', 'status']).stdout
@@ -372,6 +389,11 @@ def validation_network_snapshot(adb):
 def restore_validation_network(adb, snapshot):
     if run([*adb, 'shell', 'getprop', 'ro.kernel.qemu']).stdout.strip() != '1':
         raise ValidationError('Cannot restore network without an emulator')
+    if snapshot == API24_OFFLINE:
+        if run([*adb, 'shell', 'getprop', 'ro.build.version.sdk']).stdout.strip() != '24':
+            raise ValidationError('Compatibility emulator changed during validation')
+        require_api24_offline(adb)
+        return
     airplane, wifi = snapshot
     failures = []
     for component, command in (
@@ -395,6 +417,9 @@ def restore_validation_network(adb, snapshot):
 def disconnect_validation_emulator(adb):
     if run([*adb, 'shell', 'getprop', 'ro.kernel.qemu']).stdout.strip() != '1':
         raise ValidationError('Automatic offline validation requires an emulator')
+    if run([*adb, 'shell', 'getprop', 'ro.build.version.sdk']).stdout.strip() == '24':
+        require_api24_offline(adb)
+        return API24_OFFLINE
     snapshot = validation_network_snapshot(adb)
     try:
         run([*adb, 'shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'])
@@ -606,7 +631,7 @@ def validate(args, root, flutter, device, emulator_only):
         raise ValidationError(' | '.join(str(error) for error in failures)) from failures[0]
     if args.evidence is not None:
         write_evidence(args.evidence, args=args, apk=fingerprint, data=data,
-                       formal_before=before, offline=offline_snapshot is not None,
+                       formal_before=before, offline=offline_snapshot,
                        process_restart=process_restart)
     print(f'Passed isolated validation: {args.target}/{args.case} ({args.mode}); formal data not read.')
 
