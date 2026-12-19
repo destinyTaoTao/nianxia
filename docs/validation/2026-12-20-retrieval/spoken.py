@@ -9,17 +9,34 @@ import subprocess
 import tempfile
 import wave
 
-from compare import BENCHMARK, FIELD_CHECK, RESERVED, VALIDATION, compare, digest, inputs, measure
+from compare import (
+    BENCHMARK, BOUNDARIES, FIELD_CHECK, RESERVED, VALIDATION, compare, digest,
+    inputs, measure,
+)
 
 
-def synthesize(folder, texts):
+def question_voice(corpus):
+    if corpus != BOUNDARIES:
+        return "Tingting"
+    # macOS localizes the string in parentheses (and multiple languages
+    # have an Eddy voice). Ask for the exact installed zh_CN display name.
+    listing = subprocess.check_output(["say", "-v", "?"], text=True)
+    names = [line.split("zh_CN", 1)[0].strip() for line in listing.splitlines()
+             if line.startswith("Eddy (") and "zh_CN" in line]
+    if len(names) != 1:
+        raise ValueError("a local Eddy zh_CN voice is required for the third sample")
+    return names[0]
+
+
+def synthesize(folder, texts, note_count, voice):
     audio = []
     with tempfile.TemporaryDirectory() as work:
         sound = Path(work) / "voice.aiff"
         for i, text in enumerate(texts):
             target = folder / f"{i}.wav"
             subprocess.run(
-                ["say", "-v", "Tingting", "-r", "185", "-o", sound, "-f", "-"],
+                ["say", "-v", "Tingting" if i < note_count else voice,
+                 "-r", "185", "-o", sound, "-f", "-"],
                 input=text, text=True, check=True,
             )
             subprocess.run(
@@ -41,15 +58,17 @@ def synthesize(folder, texts):
     return audio
 
 
-def prepare(folder, corpus):
+def prepare(folder, corpus, same_voice=False):
     folder.mkdir(parents=True, exist_ok=False)
     source = json.loads(inputs(corpus))
+    voice = "Tingting" if same_voice else question_voice(corpus)
     audio = synthesize(folder, [
         row[1] for row in [*source["notes"], *source["queries"]]
-    ])
+    ], len(source["notes"]), voice)
     save(folder / "audio.json", {
         "corpusSha256": corpus["sourceSha256"],
-        "voice": "Tingting",
+        **({"noteVoice": "Tingting", "queryVoice": voice}
+           if corpus == BOUNDARIES else {"voice": "Tingting"}),
         "rate": 185,
         "audio": audio,
     })
@@ -181,20 +200,27 @@ def summarize(folder, baseline, candidate, corpus):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--field", action="store_true", help="use the second sample")
+    samples = parser.add_mutually_exclusive_group()
+    samples.add_argument("--field", action="store_true", help="use the second sample")
+    samples.add_argument("--boundaries", action="store_true", help="use the third sample")
     commands = parser.add_subparsers(dest="operation", required=True)
     for command in ["prepare", "transcribe", "measure", "compare"]:
         sub = commands.add_parser(command)
         sub.add_argument("folder", type=Path)
+        if command == "prepare":
+            sub.add_argument("--same-voice", action="store_true",
+                             help="use the note voice for third-sample questions too")
         if command == "measure":
             sub.add_argument("output", type=Path)
         if command == "compare":
             sub.add_argument("baseline", type=Path)
             sub.add_argument("candidate", type=Path)
     args = parser.parse_args()
-    corpus = FIELD_CHECK if args.field else RESERVED
+    corpus = BOUNDARIES if args.boundaries else (FIELD_CHECK if args.field else RESERVED)
     if args.operation == "prepare":
-        prepare(args.folder, corpus)
+        if args.same_voice and not args.boundaries:
+            parser.error("--same-voice is a third-sample control")
+        prepare(args.folder, corpus, args.same_voice)
     elif args.operation == "transcribe":
         transcribe(args.folder, corpus)
     elif args.operation == "measure":

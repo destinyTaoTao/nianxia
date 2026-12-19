@@ -28,6 +28,13 @@ FIELD_CHECK = {
     "cases": [40, 5, 40, 10],
     "firstUnrelatedId": "n41",
 }
+BOUNDARIES = {
+    "file": "2026-12-20-retrieval/boundaries.json",
+    "sourceSha256": "6a93ff0f6f519594e18e64272d59cfaf4571de9b2569926c7ad40a228796d2be",
+    "notes": 44,
+    "cases": [36, 4, 36, 9],
+    "firstUnrelatedId": "n37",
+}
 GROUPS = [*MANIFEST["corpora"], RESERVED]
 
 
@@ -216,7 +223,9 @@ def report(baseline, candidate, include_field=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--include-field", action="store_true", help="also replay the second sample")
+    samples = parser.add_mutually_exclusive_group()
+    samples.add_argument("--include-field", action="store_true", help="also replay the second sample")
+    samples.add_argument("--boundaries", action="store_true", help="only replay the third sample")
     commands = parser.add_subparsers(dest="operation", required=True)
     commands.add_parser("measure").add_argument("output", type=Path)
     diff = commands.add_parser("compare")
@@ -225,9 +234,12 @@ def main():
     args = parser.parse_args()
     if args.operation == "measure":
         groups = [*GROUPS, FIELD_CHECK] if args.include_field else GROUPS
-        measure(args.output, groups)
+        measure(args.output, [BOUNDARIES] if args.boundaries else groups)
     else:
-        result = report(args.baseline, args.candidate, args.include_field)
+        if args.boundaries:
+            result = compare(BOUNDARIES, args.baseline, args.candidate)
+        else:
+            result = report(args.baseline, args.candidate, args.include_field)
         print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

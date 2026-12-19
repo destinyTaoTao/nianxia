@@ -1,5 +1,7 @@
 # 语义查找的误匹配复验
 
+[候选结果](#候选版本)包括三批文字、语音回放和第三批提问声音对照。
+
 [查看第二轮结果](#第二轮结果)，包括新增的 95 条问题、语音回放和样本揭晓后的一次修复。
 
 ## 比较方法
@@ -125,3 +127,69 @@ git worktree remove "$scratch/new"
 第二轮仍会把不同型号尾号、开场和散场、先后工序混在一起。在继续修改前固定[第三批文本](boundaries.json)，SHA-256 为 `6a93ff0f6f519594e18e64272d59cfaf4571de9b2569926c7ad40a228796d2be`。44 条合成手记，q01–q36 各标一条，c01–c04 各标两条，n01–n36 为近主题问题，n37–n45 为无关问题。与前两批同口径计分。另逐条记录新命中、丢失以及已标注问题前三中混入的未标注手记数。
 
 这组由同一开发者围绕已知难点编写，包括型号、共用配件、营业时间、工序与一般笔记。新规则冻结前只核对结构与标注，不运行这组检索。比较基线、[格式修复](https://github.com/destinyTaoTao/nianxia/commit/815e417c955b97e40e9bec7d6bd28e7c6a63d18f)和新规则三个版本，不将针对旧题修复的收益计成新样本的结果。
+
+## 候选版本
+
+[本轮候选](https://github.com/destinyTaoTao/nianxia/commit/f061d54ee11595a47a0ec9040e47126342844405) 在 [815e417](https://github.com/destinyTaoTao/nianxia/commit/815e417c955b97e40e9bec7d6bd28e7c6a63d18f) 后又核对了三个容易串用的字段。
+
+- 区分同系列设备的不同数字尾号，区分车次、车厢和检票口。保留对比、简称、共用配件和同款描述。
+- 核对开始与结束、出发与到达、准备与实际工序。带时间范围、总时长、明确偏移或单独给出时刻的记录仍可命中。
+- 区分不同收费项目和商品，核对总数与单独挑出的残次品数量。保留明确免收、分期和合计。问号不会让「五号仓到货几件」按日期核对。
+
+### 已用于查错的两批
+
+[候选文本](candidate/text.json)与[第一批语音](candidate/voice-first.json)、[第二批语音](candidate/voice-second.json)均以旧版为基准。对比格式修复后的 1,727 条文字回执和 624 条语音回执，共 15 条文字和 30 条语音组合不再误返回，没有移除标注命中。上节图书角的 n34 已修复。26 组开发回归的原始回执摘要与排名均未改变。下表中的「语音」表示手记和查询均由本地识别的文本替代。
+
+| 样本 | 单条前三 ↑ | 两个版本均在前三 ↑ | 近主题误返回 ↓ | 无关误返回 ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| 第一批文字 | 35 → 36 / 48 | 3 → 3 / 5 | 28 → 7 / 48 | 0 → 0 / 12 |
+| 第一批语音 | 33 → 33 / 48 | 3 → 3 / 5 | 28 → 14 / 48 | 0 → 0 / 12 |
+| 第二批文字 | 36 → 37 / 40 | 4 → 4 / 5 | 27 → 2 / 40 | 0 → 0 / 10 |
+| 第二批语音 | 33 → 34 / 40 | 3 → 3 / 5 | 23 → 5 / 40 | 0 → 0 / 10 |
+
+第二批文字仍会把前一批的运单号当成下一批的线索，也会把「支持单手操作」当作具体手势方案。第一批语音仍漏掉 q04，查找具体金额、编号、日期时建议逐条核对来源。保留「查找相近手记」用于主动扩大范围。
+
+### 冻结后首次测量第三批
+
+[固定样本](https://github.com/destinyTaoTao/nianxia/commit/6c1d95e)后，三个版本共用相同的文本和本地转写。以下各列从左到右依次为旧版、格式修复版和本轮候选。[文字对照](candidate/third-format-text.json)与[文字候选](candidate/third-candidate-text.json)、[语音对照](candidate/third-format-voice.json)与[语音候选](candidate/third-candidate-voice.json)均保留独立回执。只测合成数据，不能推算自然口述的成功率。
+
+| 手记 / 查询 | 单条前三 ↑ | 两个版本均在前三 ↑ | 近主题误返回 ↓ | 无关误返回 ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| 文字 / 文字 | 28 → 28 → 28 / 36 | 3 → 3 → 3 / 4 | 23 → 15 → 12 / 36 | 0 → 0 → 0 / 9 |
+| 语音 / 文字 | 25 → 25 → 25 / 36 | 3 → 3 → 3 / 4 | 24 → 17 → 16 / 36 | 0 → 0 → 0 / 9 |
+| 文字 / 换声音提问 | 12 → 12 → 12 / 36 | 2 → 2 → 2 / 4 | 14 → 13 → 13 / 36 | 0 → 0 → 0 / 9 |
+| 语音 / 换声音提问 | 12 → 12 → 12 / 36 | 2 → 2 → 2 / 4 | 13 → 12 → 12 / 36 | 0 → 0 → 0 / 9 |
+
+相对格式修复版，新增拦下的三个文字问题是 n01、n02、n03，均涉及型号。文字问题的首条命中数也为 28，已标注问题前三没有混入其他手记。仍漏 q05、q08、q09、q22、q29、q30、q31、q32，c01 缺一个版本。仍误返 n04、n10、n12、n13、n16、n17、n20、n21、n23、n25、n26、n28。例如 n12 问茶市几点闭店，返回只写了开门与到达时间的手记。主动扩大查找的结果保持 32、4、33、2，不用于默认匹配。
+
+手记使用 Tingting，问题使用 Eddy（中国大陆），语速均为 185，129 段共约 499 秒。手记规范化后完全一致 10/44，编辑距离合计 94/1,082 个参考字符。问题完全一致 5/85，编辑距离合计 297/974。例如 q01 的「露台水泵换叶轮」变为「产水更换电轮」。只替换查询就出现明显损失，语音误返回偏低还可能是识别后有效线索减少。
+
+看到以上结果后追加[同声音对照](candidate/control-format.json)与[同声音候选](candidate/control-new.json)。题目与版本保持不变，44 条手记音频和转写逐条相同。改用 Tingting 提问后，问题完全一致 57/85，编辑距离合计 49/974。手记和提问都用语音时，三个版本单条前三均为 25/36，双版本均为 3/4，近主题误返回 23 → 17 → 16 / 36，无关均为 0/9。手记为原始文字时，四项依次为 25/36、3/4、23 → 16 → 15 / 36、0/9。该对照只能说明这两种合成声音的差异，不能证明同一人提问就一定更准确。两批回放在转写过程中均未观测到 Dart HTTP 请求。
+
+### 复验第三批
+
+保留上面的四个模型环境变量。三个干净工作树分别指向 `08c7cf1`、`815e417`、`f061d54`，按顺序设置为 `old`、`format`、`candidate`。基线工作树只比旧版多首批探针和题目，应用代码未改动。先在各工作树和包含新回放脚本的仓库准备锁定依赖。语音生成在 macOS 上执行，需要已安装的 Tingting、Eddy 中文（中国大陆）语音和 ffmpeg。只在首轮准备时运行一次合成和识别。不同系统的语音版本可能改变音频，跨版本比较应保留相同的输入。
+
+```sh
+set -eu
+: "${old:?}" "${format:?}" "${candidate:?}"
+tools_dir="$PWD/docs/validation/2026-12-20-retrieval"
+trial="$(mktemp -d)"
+python3 -B "$tools_dir/spoken.py" --boundaries prepare "$trial/audio"
+python3 -B "$tools_dir/spoken.py" --boundaries transcribe "$trial/audio"
+for stage in old format candidate; do
+  case "$stage" in
+    old) checkout="$old" ;;
+    format) checkout="$format" ;;
+    candidate) checkout="$candidate" ;;
+  esac
+  (cd "$checkout" && python3 -B "$tools_dir/compare.py" --boundaries measure "$trial/$stage")
+  (cd "$checkout" && python3 -B "$tools_dir/spoken.py" --boundaries measure "$trial/audio" "$trial/$stage-voice")
+done
+for stage in format candidate; do
+  python3 -B "$tools_dir/compare.py" --boundaries compare "$trial/old" "$trial/$stage"
+  python3 -B "$tools_dir/spoken.py" --boundaries compare "$trial/audio" "$trial/old-voice" "$trial/$stage-voice"
+done
+```
+
+同声音复验另取空目录，把首条准备命令改为 `python3 -B "$tools_dir/spoken.py" --boundaries prepare --same-voice "$trial/audio"`，后续转写、回放与对比命令相同。

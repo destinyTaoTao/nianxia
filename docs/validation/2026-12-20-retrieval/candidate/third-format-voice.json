@@ -1,0 +1,306 @@
+{
+  "synthesis": {
+    "corpusSha256": "6a93ff0f6f519594e18e64272d59cfaf4571de9b2569926c7ad40a228796d2be",
+    "noteVoice": "Tingting",
+    "queryVoice": "Eddy (中文（中国大陆）)",
+    "rate": 185,
+    "samples": 129,
+    "framesAt16k": 7977332,
+    "manifestSha256": "5621f743179c62b8d8c375916e282be0ea8e3f0875c8bd2792fb412f57ad8cf8"
+  },
+  "recognition": {
+    "manifestSha256": "5621f743179c62b8d8c375916e282be0ea8e3f0875c8bd2792fb412f57ad8cf8",
+    "model": "2365baeacb507f821a0c8120fcee3d484dba7a07",
+    "modelFiles": {
+      "model.int8.onnx": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51",
+      "tokens.txt": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+    },
+    "sherpaLibrarySha256": "657b7aa686b9a162a1821c39b09232d6ec5ca9fc37a26d479f6573175450b32d",
+    "dartHttpAttempts": 0,
+    "normalized": {
+      "notes": {
+        "count": 44,
+        "exactNormalized": 10,
+        "referenceChars": 1082,
+        "characterEdits": 94
+      },
+      "queries": {
+        "count": 85,
+        "exactNormalized": 5,
+        "referenceChars": 974,
+        "characterEdits": 297
+      }
+    },
+    "resultSha256": "ba315f5ca972699cec7698e355755883e9cba24b931eecfb7ed45ffdf76cec9f"
+  },
+  "results": [
+    {
+      "file": "spoken-queries.json",
+      "sourceSha256": "ca4b71fe35744faeb6be3415154fb9587285828eb02aa83e80f0a52d4b9f7061",
+      "receiptSha256": [
+        "9c48a36adc696ca52d1027edc742e1824ea64addf742d6beec5dfb197d7c4c52",
+        "c8c921b059a0fb357cc258ee2e5d1a5cec5ae4b24b909878b99d890d2e76276a"
+      ],
+      "cases": [
+        36,
+        4,
+        36,
+        9
+      ],
+      "before": [
+        12,
+        2,
+        14,
+        0
+      ],
+      "after": [
+        12,
+        2,
+        13,
+        0
+      ],
+      "related": [
+        22,
+        3,
+        26,
+        2
+      ],
+      "firstHitOnSingleAnswer": [
+        12,
+        12
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        0,
+        0
+      ],
+      "remaining": {
+        "singleMiss": [
+          "q03",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q15",
+          "q17",
+          "q20",
+          "q21",
+          "q22",
+          "q24",
+          "q25",
+          "q26",
+          "q27",
+          "q28",
+          "q29",
+          "q31",
+          "q32",
+          "q34",
+          "q36"
+        ],
+        "versionMiss": [
+          "c01",
+          "c02"
+        ],
+        "nearFalse": [
+          "n03",
+          "n04",
+          "n09",
+          "n10",
+          "n13",
+          "n16",
+          "n19",
+          "n20",
+          "n24",
+          "n25",
+          "n28",
+          "n32",
+          "n33"
+        ],
+        "unrelatedFalse": []
+      },
+      "better": [
+        "n22"
+      ]
+    },
+    {
+      "file": "spoken-notes.json",
+      "sourceSha256": "ef0c98721695bde5c636b749788f48136c58b81c0e44f46fa84c0b71c2c78ab1",
+      "receiptSha256": [
+        "2a0fe123a1fc9a12d440aab6da6763c191545ad145409098c84dde13e2616c51",
+        "2b1421c5d3c0bc9898dfd49372888a7d45d800776dd47455fc917e90ba8785f6"
+      ],
+      "cases": [
+        36,
+        4,
+        36,
+        9
+      ],
+      "before": [
+        25,
+        3,
+        24,
+        0
+      ],
+      "after": [
+        25,
+        3,
+        17,
+        0
+      ],
+      "related": [
+        32,
+        4,
+        32,
+        3
+      ],
+      "firstHitOnSingleAnswer": [
+        25,
+        25
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        0,
+        0
+      ],
+      "remaining": {
+        "singleMiss": [
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q21",
+          "q22",
+          "q29",
+          "q30",
+          "q31",
+          "q32"
+        ],
+        "versionMiss": [
+          "c01"
+        ],
+        "nearFalse": [
+          "n01",
+          "n02",
+          "n03",
+          "n04",
+          "n10",
+          "n12",
+          "n13",
+          "n16",
+          "n17",
+          "n18",
+          "n20",
+          "n21",
+          "n23",
+          "n24",
+          "n25",
+          "n26",
+          "n28"
+        ],
+        "unrelatedFalse": []
+      },
+      "better": [
+        "n05",
+        "n09",
+        "n14",
+        "n19",
+        "n22",
+        "n32",
+        "n34"
+      ]
+    },
+    {
+      "file": "both.json",
+      "sourceSha256": "b35a1d37617b7817a002c592765cc25d2e8ca2dbfdf56d201849b4be87b6a892",
+      "receiptSha256": [
+        "f27093b0ea8d46668a3f24b3f582ca2516f6a227f058256c6f620534b50e4d2c",
+        "9f104255e0eb0fc7b44237ca5a21b154093aaf5ad4e7825f172fad3fdac7c43e"
+      ],
+      "cases": [
+        36,
+        4,
+        36,
+        9
+      ],
+      "before": [
+        12,
+        2,
+        13,
+        0
+      ],
+      "after": [
+        12,
+        2,
+        12,
+        0
+      ],
+      "related": [
+        21,
+        3,
+        25,
+        2
+      ],
+      "firstHitOnSingleAnswer": [
+        12,
+        12
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        0,
+        0
+      ],
+      "remaining": {
+        "singleMiss": [
+          "q03",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q15",
+          "q17",
+          "q20",
+          "q21",
+          "q22",
+          "q24",
+          "q25",
+          "q26",
+          "q27",
+          "q28",
+          "q29",
+          "q31",
+          "q32",
+          "q34",
+          "q36"
+        ],
+        "versionMiss": [
+          "c01",
+          "c02"
+        ],
+        "nearFalse": [
+          "n04",
+          "n09",
+          "n10",
+          "n13",
+          "n16",
+          "n19",
+          "n20",
+          "n24",
+          "n25",
+          "n28",
+          "n32",
+          "n33"
+        ],
+        "unrelatedFalse": []
+      },
+      "better": [
+        "n22"
+      ]
+    }
+  ]
+}

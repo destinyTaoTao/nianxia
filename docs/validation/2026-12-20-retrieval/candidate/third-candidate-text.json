@@ -1,0 +1,83 @@
+{
+  "file": "2026-12-20-retrieval/boundaries.json",
+  "sourceSha256": "6a93ff0f6f519594e18e64272d59cfaf4571de9b2569926c7ad40a228796d2be",
+  "receiptSha256": [
+    "e40d1287dc08dcd7257c93c433ec2bbf3fb7c39c89788256088f4fcc7dd2bafa",
+    "d3619cec3ec234ef476ad96e81c28fafeffdbc83c57e36877284281644ba7115"
+  ],
+  "cases": [
+    36,
+    4,
+    36,
+    9
+  ],
+  "before": [
+    28,
+    3,
+    23,
+    0
+  ],
+  "after": [
+    28,
+    3,
+    12,
+    0
+  ],
+  "related": [
+    32,
+    4,
+    33,
+    2
+  ],
+  "firstHitOnSingleAnswer": [
+    28,
+    28
+  ],
+  "nonGoldEntriesOnKnownQueries": [
+    0,
+    0
+  ],
+  "remaining": {
+    "singleMiss": [
+      "q05",
+      "q08",
+      "q09",
+      "q22",
+      "q29",
+      "q30",
+      "q31",
+      "q32"
+    ],
+    "versionMiss": [
+      "c01"
+    ],
+    "nearFalse": [
+      "n04",
+      "n10",
+      "n12",
+      "n13",
+      "n16",
+      "n17",
+      "n20",
+      "n21",
+      "n23",
+      "n25",
+      "n26",
+      "n28"
+    ],
+    "unrelatedFalse": []
+  },
+  "better": [
+    "n01",
+    "n02",
+    "n03",
+    "n05",
+    "n09",
+    "n14",
+    "n18",
+    "n19",
+    "n22",
+    "n24",
+    "n34"
+  ]
+}

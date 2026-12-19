@@ -28,6 +28,8 @@ void main() {
             58 + 113,
         'd30b422ec7609a6215d841a8baf3cd047da7edfdca31c2c1f59db8c267a5f40f':
             50 + 95,
+        '6a93ff0f6f519594e18e64272d59cfaf4571de9b2569926c7ad40a228796d2be':
+            44 + 85,
       };
       const expected = String.fromEnvironment('NIANXIA_SPOKEN_SET');
       expect(counts, contains(expected));
