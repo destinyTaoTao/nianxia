@@ -41,6 +41,7 @@ void main() {
 
   test('通过真实传输发送逐字 UTF-8 中文、混合符号与换行', () async {
     const body = '暂时不做同步 🔒\n先测 SQLite，再复盘。';
+    late Map<String, dynamic> json;
     var requests = 0;
     server.listen((req) async {
       requests++;
@@ -57,7 +58,7 @@ void main() {
       final payload = bytes.takeBytes();
       expect(req.contentLength, payload.length);
       expect(req.headers.contentType?.charset, 'utf-8');
-      final json = jsonDecode(utf8.decode(payload)) as Map<String, dynamic>;
+      json = jsonDecode(utf8.decode(payload)) as Map<String, dynamic>;
       expect(json['messages'].last, {'role': 'user', 'content': body});
       expect(json['stream'], isFalse);
       expect(utf8.decode(payload), isNot(contains('fixture-token')));
@@ -66,8 +67,48 @@ void main() {
     });
 
     expect((await organizer.organize(body))['title'], '同步边界');
+    expect(json['model'], 'deepseek-flash');
+    expect(json['thinking'], {'type': 'disabled'});
+    expect(json['response_format'], {'type': 'json_object'});
+    expect(json['max_tokens'], 1200);
+    expect(json['messages'], hasLength(2));
     expect(requests, 1);
   });
+
+  for (final (status, reason) in [
+    (401, '密钥无效'),
+    (402, '账户余额不足'),
+    (422, '请求参数'),
+    (429, '请求过于频繁'),
+    (503, '服务繁忙'),
+  ]) {
+    test('HTTP $status 显示可区分的原因，保留原文且不自动重发', () async {
+      var requests = 0;
+      server.listen((req) async {
+        requests++;
+        await req.drain<void>();
+        req.response.statusCode = status;
+        req.response.write('fixture-server-error');
+        await req.response.close();
+      });
+      await expectLater(
+        organizer.organize('fixture-body'),
+        throwsA(
+          isA<NotebookException>()
+              .having((e) => e.message, 'reason', contains(reason))
+              .having((e) => e.message, 'retention', contains('原文已保留'))
+              .having((e) => e.message, 'retry', contains('重复费用'))
+              .having((e) => e.message, 'redacted', isNot(contains('fixture-')))
+              .having(
+                (e) => e.message,
+                'separate',
+                isNot(contains(status == 402 ? '频繁' : '余额')),
+              ),
+        ),
+      );
+      expect(requests, 1);
+    });
+  }
 
   test('非成功状态依据 HTTP 状态分类，不尝试解码供应商错误正文', () async {
     var requests = 0;
@@ -80,7 +121,7 @@ void main() {
     });
 
     final bad = isA<NotebookException>()
-        .having((error) => error.message, 'message', contains('限流或余额不足'))
+        .having((error) => error.message, 'message', contains('请求过于频繁'))
         .having((error) => error.message, 'retry', contains('重复费用'));
     await expectLater(organizer.organize('fixture'), throwsA(bad));
     expect(requests, 1);

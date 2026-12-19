@@ -95,7 +95,8 @@ class DeepSeekOrganizer implements Organizer {
   static final endpoint = Uri.parse(
     'https://api.deepseek.com/chat/completions',
   );
-  static const model = 'deepseek-v4-flash';
+  // The provider can update the model behind this public API name.
+  static const model = 'deepseek-flash';
   @override
   Future<Map<String, dynamic>> organize(String text) async {
     if (text.trim().isEmpty || text.length > 8000) {
@@ -134,11 +135,14 @@ class DeepSeekOrganizer implements Organizer {
       if (response.status != 200) {
         final message = switch (response.status) {
           401 || 403 => '密钥无效或无权限，请检查设置。',
-          429 => '服务限流或余额不足。',
+          402 => 'DeepSeek 账户余额不足，请检查账户。',
+          400 || 422 => '服务未接受请求参数，请检查应用版本。',
+          429 => '请求过于频繁，请稍后再试。',
+          503 => '服务繁忙，请稍后再试。',
           >= 300 && < 400 => '服务发生重定向，已停止发送。',
           _ => '服务暂不可用。',
         };
-        throw NotebookException('$message 原文已保留；重试可能产生重复费用。');
+        throw NotebookException('$message原文已保留。重试可能产生重复费用。');
       }
       final j = jsonDecode(response.body) as Map<String, dynamic>;
       final choices = j['choices'] as List;

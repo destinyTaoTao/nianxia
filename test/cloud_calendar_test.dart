@@ -149,6 +149,32 @@ void main() {
     );
     expect(transport.requests, isEmpty);
   });
+  testWidgets('云端整理超时只反馈一次，迟到的成功结果不触发重发', (tester) async {
+    final resume = Completer<void>();
+    final wire = CapturingTransport(result(), wait: resume.future);
+    final endpoint = DeepSeekOrganizer(key: 'test-secret', transport: wire);
+    var finished = false;
+    final operation = endpoint.organize('暂时不做同步').whenComplete(() {
+      finished = true;
+    });
+    final timeout = expectLater(
+      operation,
+      throwsA(
+        isA<NotebookException>()
+            .having((e) => e.message, 'timeout', contains('超时'))
+            .having((e) => e.message, 'no replay', contains('重复费用')),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 29));
+    expect(finished, isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    expect(finished, isTrue);
+    await timeout;
+    resume.complete();
+    await tester.pump(const Duration(minutes: 1));
+    expect(wire.requests, hasLength(1));
+  });
+
   test('错误、重定向、空白、截断和无来源结果均失败且不自动重试', () async {
     for (final wire in [
       CapturingTransport('', status: 429),
