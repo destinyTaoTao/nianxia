@@ -61,7 +61,9 @@ class Notebook extends ChangeNotifier {
       diagnostics,
     );
     try {
-      book._themeMode = await book.repository.themeMode;
+      final appearance = await book.repository.appearance;
+      book._themeMode = appearance.mode;
+      book._themePalette = appearance.palette;
       await book._recover();
       if (!deferMaintenance) await book.runMaintenance();
       return book;
@@ -82,6 +84,13 @@ class Notebook extends ChangeNotifier {
     _backgroundNotice = value;
     changed(content: false);
   }
+
+  String? _themePalette;
+  String? get themePalette => _themePalette;
+  Future<void> saveThemePalette(String name) => _operation(() async {
+    await repository.saveThemePalette(name);
+    _themePalette = name;
+  });
 
   String? _themeMode;
   String? get themeMode => _themeMode;

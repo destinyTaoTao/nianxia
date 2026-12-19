@@ -26,6 +26,73 @@ void main() {
       await root.delete(recursive: true);
     });
   });
+  testWidgets('配色和深浅独立持久化，重启仍可跟随系统', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    ThemeData theme() => Theme.of(tester.element(find.byType(HomePage)));
+    await tester.pumpWidget(NianxiaApp(book: book));
+    await pumpStorageAndSettle(tester);
+    final initial = theme().colorScheme.primary;
+    await tester.tap(find.byTooltip('设置'));
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.text('冰川'));
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.byTooltip('返回'));
+    await pumpStorageAndSettle(tester);
+    expect(theme().colorScheme.primary, isNot(initial));
+    expect(theme().scaffoldBackgroundColor, const Color(0xfff5fafd));
+    expect(book.themeMode, isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() async {
+      await book.close();
+      book = await Notebook.open(root);
+    });
+    await tester.pumpWidget(NianxiaApp(book: book));
+    await pumpStorageAndSettle(tester);
+    expect(theme().scaffoldBackgroundColor, const Color(0xfff5fafd));
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pump();
+    expect(theme().scaffoldBackgroundColor, const Color(0xff091722));
+    await tester.tap(find.byTooltip('设置'));
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.byKey(const Key('theme-choice-light')));
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.text('星云'));
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.byTooltip('返回'));
+    await pumpStorageAndSettle(tester);
+    expect(theme().scaffoldBackgroundColor, const Color(0xfffaf8ff));
+    expect(book.themeMode, 'light');
+  });
+  testWidgets('未知配色安全回退，写入失败时原设置不变并可重试', (tester) async {
+    await tester.runAsync(() async {
+      StorageProbe(book).execute(
+        "INSERT INTO metadata (key,value) VALUES ('theme_palette','future')",
+      );
+      await book.close();
+      book = await Notebook.open(root);
+    });
+    await tester.pumpWidget(
+      NianxiaApp(book: book, initialTheme: ThemeMode.light),
+    );
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.byTooltip('设置'));
+    await pumpStorageAndSettle(tester);
+    StorageProbe(book).execute(
+      "CREATE TRIGGER reject_palette BEFORE INSERT ON metadata WHEN NEW.key='theme_palette' BEGIN SELECT RAISE(ABORT,'fault'); END",
+    );
+    await tester.tap(find.text('星云'));
+    await pumpStorageAndSettle(tester);
+    expect(find.text('主题设置未保存，请重试。'), findsOneWidget);
+    Color canvas() =>
+        Theme.of(tester.element(find.byType(SettingsPage)))
+            .scaffoldBackgroundColor;
+    expect(canvas(), Colors.white);
+    StorageProbe(book).execute('DROP TRIGGER reject_palette');
+    await tester.tap(find.text('星云'));
+    await pumpStorageAndSettle(tester);
+    expect(canvas(), const Color(0xfffaf8ff));
+  });
   testWidgets('成功保存后的首帧直接呈现目标主题，不经过整页混色', (tester) async {
     await tester.pumpWidget(
       NianxiaApp(book: book, initialTheme: ThemeMode.dark),

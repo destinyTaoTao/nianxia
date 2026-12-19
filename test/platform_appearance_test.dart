@@ -304,19 +304,37 @@ void main() {
 
     for (final brightness in Brightness.values) {
       for (final high in [false, true]) {
-        final theme = notebookTheme(brightness, highContrast: high);
-        for (final surface in [
-          theme.scaffoldBackgroundColor,
-          theme.colorScheme.surfaceContainer,
-        ]) {
+        for (final palette in NotebookPalette.values) {
+          final theme = notebookTheme(
+            brightness,
+            highContrast: high,
+            palette: palette,
+          );
+          final colors = theme.colorScheme;
           expect(
-            contrast(theme.colorScheme.onSurface, surface),
+            contrast(colors.primary, colors.onPrimary),
             greaterThanOrEqualTo(4.5),
           );
-          expect(
-            contrast(theme.colorScheme.onSurfaceVariant, surface),
-            greaterThanOrEqualTo(4.5),
-          );
+          for (final surface in [
+            theme.scaffoldBackgroundColor,
+            theme.colorScheme.surfaceContainer,
+            theme.colorScheme.surface,
+            theme.colorScheme.surfaceContainerHigh,
+          ]) {
+            expect(
+              contrast(colors.primary, surface),
+              greaterThanOrEqualTo(4.5),
+              reason: '$palette $brightness $high',
+            );
+            expect(
+              contrast(theme.colorScheme.onSurface, surface),
+              greaterThanOrEqualTo(4.5),
+            );
+            expect(
+              contrast(theme.colorScheme.onSurfaceVariant, surface),
+              greaterThanOrEqualTo(4.5),
+            );
+          }
         }
       }
     }

@@ -3,33 +3,72 @@ import 'package:flutter/services.dart';
 
 import 'platform_controls.dart';
 
+enum NotebookPalette {
+  graphite('石墨'),
+  glacier('冰川'),
+  nebula('星云');
+
+  const NotebookPalette(this.label);
+  final String label;
+
+  static NotebookPalette fromName(String? name) =>
+      values.where((v) => v.name == name).firstOrNull ?? graphite;
+
+  ({Color canvas, Color soft, Color ink, Color muted, Color accent}) colors(
+    bool dark,
+  ) => switch (this) {
+    graphite => (
+      canvas: Color(dark ? 0xff282828 : 0xffffffff),
+      soft: Color(dark ? 0xff303030 : 0xfff4f4f4),
+      ink: Color(dark ? 0xfff2f2f2 : 0xff181818),
+      muted: Color(dark ? 0xffb8b8b8 : 0xff616161),
+      accent: Color(dark ? 0xfff2f2f2 : 0xff181818),
+    ),
+    glacier => (
+      canvas: Color(dark ? 0xff091722 : 0xfff5fafd),
+      soft: Color(dark ? 0xff122735 : 0xffe3f0f6),
+      ink: Color(dark ? 0xffe2f5fc : 0xff102735),
+      muted: Color(dark ? 0xffa7c7d8 : 0xff425f70),
+      accent: Color(dark ? 0xff6ddcfa : 0xff006280),
+    ),
+    nebula => (
+      canvas: Color(dark ? 0xff181428 : 0xfffaf8ff),
+      soft: Color(dark ? 0xff28223d : 0xffefeaf9),
+      ink: Color(dark ? 0xfff2eaff : 0xff251c37),
+      muted: Color(dark ? 0xffc5b6dc : 0xff5c5174),
+      accent: Color(dark ? 0xffc7abff : 0xff6540aa),
+    ),
+  };
+}
+
 ThemeData notebookTheme(
   Brightness brightness, {
   String? fontFamily,
+  NotebookPalette palette = NotebookPalette.graphite,
   bool highContrast = false,
   bool reduceMotion = false,
 }) {
   final dark = brightness == Brightness.dark;
-  final canvas = Color(dark ? 0xff282828 : 0xffffffff);
-  final panel = Color(dark ? 0xff303030 : 0xffffffff);
-  final soft = Color(dark ? 0xff303030 : 0xfff4f4f4);
-  final raised = Color(dark ? 0xff393939 : 0xffe7e7e7);
-  final list = Color(dark ? 0xff282828 : 0xfff4f4f4);
-  final ink = Color(dark ? 0xfff2f2f2 : 0xff181818);
-  final muted = Color(
-    highContrast
-        ? (dark ? 0xffd4d4d4 : 0xff404040)
-        : (dark ? 0xffb8b8b8 : 0xff686868),
-  );
-  final line = Color(dark ? 0xff4a4a4a : 0xffe5e5e5);
-  final inverse = Color(dark ? 0xff181818 : 0xffffffff);
+  final tones = palette.colors(dark);
+  final canvas = tones.canvas;
+  final soft = tones.soft;
+  final panel = dark ? soft : Colors.white;
+  final raised = Color.lerp(soft, tones.ink, .055)!;
+  final list = dark ? canvas : soft;
+  final ink = tones.ink;
+  final muted = highContrast
+      ? Color(dark ? 0xffd4d4d4 : 0xff404040)
+      : tones.muted;
+  final line = Color.lerp(canvas, ink, highContrast ? .50 : .15)!;
+  final inverse = dark ? palette.colors(false).ink : Colors.white;
+  final accent = tones.accent;
   final scheme =
       ColorScheme.fromSeed(
         seedColor: ink,
         brightness: brightness,
         dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
       ).copyWith(
-        primary: ink,
+        primary: accent,
         onPrimary: inverse,
         secondary: muted,
         onSecondary: inverse,
@@ -71,15 +110,15 @@ ThemeData notebookTheme(
     iconTheme: IconThemeData(color: ink, size: 22),
     sliderTheme: SliderThemeData(
       trackHeight: 3,
-      activeTrackColor: ink,
+      activeTrackColor: accent,
       inactiveTrackColor: muted.withValues(alpha: .72),
-      thumbColor: ink,
+      thumbColor: accent,
       overlayColor: ink.withValues(alpha: .08),
       thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
       overlayShape: const RoundSliderOverlayShape(overlayRadius: 24),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: ink,
+      color: accent,
       linearTrackColor: line,
       circularTrackColor: line,
     ),
@@ -232,7 +271,7 @@ ThemeData notebookTheme(
       labelStyle: TextStyle(fontFamily: fontFamily, color: muted, fontSize: 14),
       border: inputBorder(Colors.transparent),
       enabledBorder: inputBorder(Colors.transparent),
-      focusedBorder: inputBorder(ink, 1.5),
+      focusedBorder: inputBorder(accent, 1.5),
       errorBorder: inputBorder(scheme.error),
       focusedErrorBorder: inputBorder(scheme.error, 1.5),
     ),
@@ -327,12 +366,20 @@ class ThemePreferenceScope extends InheritedWidget {
   const ThemePreferenceScope({
     super.key,
     required this.mode,
+    required this.palette,
+    required this.onPalette,
     required super.child,
   });
   final ThemeMode mode;
+  final NotebookPalette palette;
+  final Future<bool> Function(NotebookPalette) onPalette;
+  static ThemePreferenceScope? preferencesOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ThemePreferenceScope>();
   static ThemeMode? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<ThemePreferenceScope>()?.mode;
+      preferencesOf(context)?.mode;
   @override
   bool updateShouldNotify(ThemePreferenceScope oldWidget) =>
-      mode != oldWidget.mode;
+      mode != oldWidget.mode ||
+      palette != oldWidget.palette ||
+      onPalette != oldWidget.onPalette;
 }

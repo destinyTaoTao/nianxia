@@ -54,6 +54,9 @@ class NianxiaApp extends StatefulWidget {
 }
 
 class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
+  late NotebookPalette palette = NotebookPalette.fromName(
+    widget.book.themePalette,
+  );
   late ThemeMode mode =
       ThemeMode.values
           .where((value) => value.name == widget.book.themeMode)
@@ -69,10 +72,19 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
   late PlaybackCoordinator playback;
   final navigator = GlobalKey<NavigatorState>();
   final capsuleNavigator = GlobalKey<NavigatorState>();
+  Future<bool> changePalette(NotebookPalette value) async {
+    final book = widget.book;
+    await book.saveThemePalette(value.name);
+    if (!mounted || book != widget.book) return false;
+    setState(() => palette = value);
+    return true;
+  }
+
   Future<bool> changeTheme(ThemeMode value) async {
     try {
-      await widget.book.saveThemeMode(value.name);
-      if (!mounted) return false;
+      final book = widget.book;
+      await book.saveThemeMode(value.name);
+      if (!mounted || book != widget.book) return false;
       setState(() => mode = value);
       return true;
     } catch (_) {
@@ -102,6 +114,12 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
       _syncModelLifecycle(WidgetsBinding.instance.lifecycleState);
     }
     if (oldWidget.book != widget.book) {
+      palette = NotebookPalette.fromName(widget.book.themePalette);
+      mode =
+          ThemeMode.values
+              .where((v) => v.name == widget.book.themeMode)
+              .firstOrNull ??
+          widget.initialTheme;
       final previous = playback;
       unawaited(previous.stop().catchError((Object _) {}));
       unawaited(previous.release().catchError((Object _) {}));
@@ -225,12 +243,14 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
     theme: notebookTheme(
       Brightness.light,
       fontFamily: widget.fontFamily,
+      palette: palette,
       reduceMotion: appearance.value.reduceMotion,
       highContrast: appearance.value.increaseContrast,
     ),
     darkTheme: notebookTheme(
       Brightness.dark,
       fontFamily: widget.fontFamily,
+      palette: palette,
       reduceMotion: appearance.value.reduceMotion,
       highContrast: appearance.value.increaseContrast,
     ),
@@ -241,6 +261,8 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
     // Capsule confirmations use their own Navigator above the hidden pages.
     builder: (context, child) => ThemePreferenceScope(
       mode: mode,
+      palette: palette,
+      onPalette: changePalette,
       child: AppearanceScope(
         appearance: appearance.value,
         child: MediaQuery(

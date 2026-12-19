@@ -78,20 +78,27 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> changeTheme(ThemeMode? value) async {
     if (value == null ||
-        themeBusy ||
         value == (ThemePreferenceScope.maybeOf(context) ?? mode)) {
       return;
     }
+    await _saveAppearance(() async => widget.onTheme(value), nextMode: value);
+  }
+
+  Future<void> _saveAppearance(
+    Future<bool> Function() save, {
+    ThemeMode? nextMode,
+  }) async {
+    if (themeBusy) return;
     setState(() => themeBusy = true);
     var saved = false;
     try {
-      saved = await widget.onTheme(value);
+      saved = await save();
     } catch (_) {
       // Keep the last committed choice after persistence fails.
     }
     if (!mounted) return;
     setState(() {
-      if (saved) mode = value;
+      if (saved && nextMode != null) mode = nextMode;
       themeBusy = false;
     });
     if (!saved) notice(context, '主题设置未保存，请重试。');
@@ -486,6 +493,32 @@ class _SettingsPageState extends State<SettingsPage> {
                 children: [
                   Text('外观', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
+                  if (ThemePreferenceScope.preferencesOf(context)
+                      case final preferences?) ...[
+                    Row(
+                      children: [
+                        for (final palette in NotebookPalette.values)
+                          Expanded(
+                            child: _PaletteChoice(
+                              palette: palette,
+                              selected: preferences.palette == palette,
+                              onTap: themeBusy
+                                  ? null
+                                  : () {
+                                      if (preferences.palette != palette) {
+                                        _saveAppearance(
+                                          () => preferences.onPalette(palette),
+                                        );
+                                      }
+                                    },
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    const Divider(),
+                    const SizedBox(height: 6),
+                  ],
                   RadioGroup<ThemeMode>(
                     groupValue: ThemePreferenceScope.maybeOf(context) ?? mode,
                     onChanged: changeTheme,
@@ -501,6 +534,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             value: choice.$1,
                             title: Text(choice.$2),
                             contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            minTileHeight: 48,
                             enabled: !themeBusy,
                           ),
                       ],
@@ -713,4 +748,97 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ),
   );
+}
+
+class _PaletteChoice extends StatelessWidget {
+  const _PaletteChoice({
+    required this.palette,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final NotebookPalette palette;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final light = palette.colors(false);
+    final dark = palette.colors(true);
+    final colors = palette.colors(theme.brightness == Brightness.dark);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: selected ? colors.soft : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? colors.accent
+                  : theme.colorScheme.outlineVariant,
+              width: selected ? 1.6 : 1,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          light.accent,
+                          light.accent,
+                          dark.accent,
+                          dark.accent,
+                        ],
+                        stops: const [0, .5, .5, 1],
+                      ),
+                    ),
+                    child: selected
+                        ? Center(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colors.canvas,
+                              ),
+                              child: Icon(
+                                Icons.check_rounded,
+                                size: 20,
+                                color: colors.accent,
+                              ),
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    palette.label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: selected
+                          ? colors.accent
+                          : theme.colorScheme.onSurface,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

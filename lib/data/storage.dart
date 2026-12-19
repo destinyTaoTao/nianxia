@@ -163,7 +163,11 @@ class Storage {
     required bool transcription,
     String after = '',
   }) => _call(_Command.pendingJobs, [transcription, after]);
-  Future<String?> get themeMode => _call(_Command.theme);
+  Future<({String? mode, String? palette})> get appearance =>
+      _call(_Command.theme);
+  Future<String?> get themeMode async => (await appearance).mode;
+  Future<void> saveThemePalette(String palette) =>
+      _call(_Command.savePalette, [palette]);
   Future<void> saveThemeMode(String mode) => _call(_Command.saveTheme, [mode]);
   Future<String> get indexModelVersion => _call(_Command.indexModel);
   Future<String> get organizationModelVersion =>
@@ -307,6 +311,7 @@ enum _Command {
   pendingJobs,
   theme,
   saveTheme,
+  savePalette,
   indexModel,
   organizationModel,
   ensureIndex,
@@ -440,7 +445,10 @@ Object? _execute(
     case _Command.pendingJobs:
       return r.pendingJobs(transcription: a[0] as bool, after: a[1] as String);
     case _Command.theme:
-      return r.themeMode;
+      return (mode: r.themeMode, palette: r.themePalette);
+    case _Command.savePalette:
+      r.saveThemePalette(a[0] as String);
+      return null;
     case _Command.saveTheme:
       r.saveThemeMode(a[0] as String);
       return null;

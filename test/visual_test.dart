@@ -10,6 +10,7 @@ import 'package:nianxia/app/capture_session_controller.dart';
 import 'package:nianxia/domain/capture_session.dart';
 import 'package:nianxia/ui/app.dart';
 import 'package:nianxia/ui/recorder.dart';
+import 'package:nianxia/ui/theme.dart';
 import 'package:nianxia/ui/voice_append.dart';
 
 import 'capture_controller_test.dart' show TestMicrophone;
@@ -189,6 +190,39 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpStorageAndSettle(tester);
       await tester.runAsync(microphone.close);
+    });
+    testWidgets('${mode.name} 设置预览三套配色，保留深浅与首页内容', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: const Key('capture-root'),
+          child: NianxiaApp(
+            book: book,
+            initialTheme: mode,
+            fontFamily: fontPath.isEmpty ? null : 'ScreenshotFont',
+          ),
+        ),
+      );
+      await pumpStorageAndSettle(tester);
+      for (final palette in NotebookPalette.values) {
+        await tester.tap(find.byTooltip('设置'));
+        await pumpStorageAndSettle(tester);
+        await tester.tap(find.text(palette.label));
+        await pumpStorageAndSettle(tester);
+        final context = tester.element(find.text(palette.label));
+        final expected = palette.colors(mode == ThemeMode.dark);
+        expect(Theme.of(context).scaffoldBackgroundColor, expected.canvas);
+        expect(Theme.of(context).colorScheme.primary, expected.accent);
+        await capture(tester, 'palette-${palette.name}-${mode.name}');
+        await tester.tap(find.byTooltip('返回'));
+        await pumpStorageAndSettle(tester);
+        expect(find.text('缓存方案还需要验证'), findsOneWidget);
+        await capture(tester, 'home-${palette.name}-${mode.name}');
+        expect(tester.takeException(), isNull);
+      }
     });
     testWidgets('${mode.name} 手机首页、查找、详情与表单布局', (tester) async {
       tester.view.physicalSize = const Size(390, 844);

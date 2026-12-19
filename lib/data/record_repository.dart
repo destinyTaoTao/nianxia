@@ -362,10 +362,19 @@ class RecordRepository {
     );
   }
 
-  String? get themeMode {
-    final rows = db.select("SELECT value FROM metadata WHERE key='theme_mode'");
-    return rows.isEmpty ? null : rows.first['value'] as String;
+  String? get themeMode => _preference('theme_mode');
+  String? get themePalette => _preference('theme_palette');
+
+  String? _preference(String key) {
+    final rows = db.select('SELECT value FROM metadata WHERE key=?', [key]);
+    final value = rows.firstOrNull?['value'];
+    return value is String ? value : null;
   }
+
+  void saveThemePalette(String palette) => db.execute(
+    "INSERT OR REPLACE INTO metadata (key,value) VALUES ('theme_palette',?)",
+    [palette],
+  );
 
   void saveThemeMode(String mode) => db.execute(
     "INSERT OR REPLACE INTO metadata (key,value) VALUES ('theme_mode',?)",
