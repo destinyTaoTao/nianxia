@@ -383,6 +383,25 @@ void main() {
       await pumpStorageAndSettle(tester);
       expect(tester.takeException(), isNull);
       await capture(tester, 'settings-${mode.name}');
+      final privacy = find.text('查看隐私说明');
+      await tester.ensureVisible(privacy);
+      await tester.pump();
+      await tester.tap(privacy);
+      await pumpStorageAndSettle(tester);
+      expect(find.text('数据与隐私'), findsOneWidget);
+      expect(find.textContaining('Hugging Face'), findsOneWidget);
+      expect(find.textContaining('DeepSeek'), findsOneWidget);
+      expect(find.text('缓存方案还需要验证'), findsNothing);
+      await capture(tester, 'privacy-${mode.name}');
+      await tester.dragUntilVisible(
+        find.text('删除与备份'),
+        find.byType(ListView),
+        const Offset(0, -300),
+      );
+      await pumpStorageAndSettle(tester);
+      expect(find.textContaining('无法撤回'), findsOneWidget);
+      await tester.tap(find.byTooltip('返回'));
+      await pumpStorageAndSettle(tester);
       await tester.tap(find.byTooltip('返回'));
       await pumpStorageAndSettle(tester);
       await tester.tap(find.text('写文字'));
@@ -398,6 +417,55 @@ void main() {
       await pumpStorageAndSettle(tester);
       expect(tester.takeException(), isNull);
       await capture(tester, 'calendar-${mode.name}');
+    });
+    testWidgets('${mode.name} 录音链接先确认，快捷录音支持暂停与保留原音频', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final trigger = ValueNotifier<String?>('reviewCapture');
+      final mic = _MeterMicrophone();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: const Key('capture-root'),
+          child: NianxiaApp(
+            book: book,
+            initialTheme: mode,
+            fontFamily: fontPath.isEmpty ? null : 'ScreenshotFont',
+            shortcut: trigger,
+            captureMicrophone: mic,
+            onCapsuleReturn: () async {},
+          ),
+        ),
+      );
+      await pumpStorageAndSettle(tester);
+      expect(book.captureActive, isFalse);
+      expect(mic.requested.isCompleted, isFalse);
+      await capture(tester, 'shortcut-${mode.name}');
+      await tester.tap(find.text('开始录音'));
+      for (var i = 0; i < 100 && find.text('正在录音').evaluate().isEmpty; i++) {
+        await pumpStorageAndSettle(tester);
+      }
+      expect(mic.requested.isCompleted, isTrue);
+      mic.chunks.add(Uint8List(32000));
+      const levels = [0.0, .2, .6, .7, .88, .22, .1, 0.0, .22, .35, .12];
+      for (final value in [...levels, ...levels.reversed, ...levels]) {
+        mic.input.add(value);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await capture(tester, 'capsule-${mode.name}');
+      await tester.tap(find.byTooltip('暂停录音'));
+      await pumpStorageAndSettle(tester);
+      expect(find.text('已暂停'), findsOneWidget);
+      await tester.tap(find.text('停止并保存'));
+      for (var i = 0; i < 100 && find.text('音频已保存').evaluate().isEmpty; i++) {
+        await pumpStorageAndSettle(tester);
+      }
+      expect(find.text('音频已保存'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpStorageAndSettle(tester);
+      trigger.dispose();
     });
     testWidgets('${mode.name} 录音面板使用真实控制器状态并保留取消确认', (tester) async {
       tester.view.physicalSize = const Size(390, 844);

@@ -13,6 +13,7 @@ import '../app/backup.dart';
 import 'common.dart';
 import 'theme.dart';
 import 'recovery.dart';
+import 'privacy.dart';
 import 'backup_password.dart';
 import '../app/diagnostics.dart';
 import '../app/capture_session_controller.dart';
@@ -412,7 +413,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Text('离线模型', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           const Text(
-            '首次下载需要联网，完成后可离线使用。不会发送你的录音或文字。',
+            '首次从 Hugging Face 下载，建议使用无线网络。下载时不发送你的录音或文字。',
             style: TextStyle(fontSize: 14, height: 1.6),
           ),
           if (widget.models == null)
@@ -551,8 +552,20 @@ class _SettingsPageState extends State<SettingsPage> {
                 children: [
                   Text('保存在这里', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 12),
-                  const Text(
-                    '记录、音频、转写和查找保存在设备上，无需账号。模型下载完成后可离线记查。应用数据未声明加密；请保护设备访问权限。',
+                  const Text('录音和文字保存在这台设备上，无需账号。资料库没有单独加密，请保护好设备，换机或卸载前先备份。'),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const DataPrivacyPage(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.privacy_tip_outlined, size: 19),
+                      label: const Text('查看隐私说明'),
+                    ),
                   ),
                 ],
               ),

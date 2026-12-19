@@ -313,6 +313,7 @@ class _WaveSliderState extends State<_WaveSlider> {
     final timeStyle = Theme.of(context).textTheme.bodySmall
         ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FutureBuilder<List<double>?>(
           future: waveform,

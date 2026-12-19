@@ -9,7 +9,7 @@ import 'package:nianxia/ui/app.dart';
 import 'package:nianxia/ui/search.dart';
 import 'package:nianxia/platform/launch_actions.dart';
 
-import 'capture_controller_test.dart' show TestMicrophone;
+import 'capture_controller_test.dart' show TestMicrophone, SegmentedMic;
 import 'support/async_storage_tester.dart';
 
 class PermissionProbe extends TestMicrophone {
@@ -201,6 +201,38 @@ void main() {
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     });
+    action.dispose();
+  });
+  testWidgets('快捷录音暂停释放麦克风，继续和系统返回只保存一条完整音频', (tester) async {
+    final action = ValueNotifier<String?>('capsule');
+    final second = SegmentedMic();
+    final first = SegmentedMic(next: second);
+    await tester.pumpWidget(
+      NianxiaApp(
+        book: book,
+        shortcut: action,
+        captureMicrophone: first,
+        onCapsuleReturn: () async {},
+      ),
+    );
+    await untilVisible(tester, '停止并保存');
+    first.chunks.add(Uint8List(16000));
+    await tester.tap(find.byTooltip('暂停录音'));
+    await untilVisible(tester, '已暂停');
+    expect(first.chunks.isClosed, isTrue);
+    expect(book.captureActive, isTrue);
+    await tester.tap(find.byTooltip('继续录音'));
+    await untilVisible(tester, '正在录音');
+    second.chunks.add(Uint8List(16000));
+    await tester.binding.handlePopRoute();
+    await untilVisible(tester, '音频已保存');
+    expect(find.textContaining('转写稍后完成'), findsNothing);
+    expect(
+      (await storageRead(tester, () => book.records)).single.durationMs,
+      1000,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpStorageAndSettle(tester);
     action.dispose();
   });
   testWidgets('热启动胶囊保存后保留尚未保存的文字编辑', (tester) async {

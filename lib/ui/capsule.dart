@@ -301,12 +301,24 @@ class _CaptureCapsuleState extends State<_LegacyCaptureCapsule> {
     final done = capture.state == 'done';
     final recording = capture.state == 'recording';
     final failed = capture.state == 'failed';
+    final status = switch (capture.state) {
+      'done' => '音频已保存',
+      'recording' => '正在录音',
+      'paused' => '已暂停',
+      'pausing' => '正在暂停…',
+      'resuming' => '正在继续…',
+      'saving' => '正在保存音频',
+      'discarding' => '正在丢弃…',
+      'cancelled' => '已丢弃',
+      'failed' => '录音未保存',
+      _ => '正在准备',
+    };
     final colors = Theme.of(context).colorScheme;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
-          if (recording) {
+          if (capture.hasTake) {
             capture.finish();
           } else if (!capture.active) {
             leave();
@@ -343,36 +355,36 @@ class _CaptureCapsuleState extends State<_LegacyCaptureCapsule> {
                               child: Semantics(
                                 liveRegion: true,
                                 child: Text(
-                                  done
-                                      ? '音频已保存'
-                                      : recording
-                                      ? '正在录音'
-                                      : failed
-                                      ? '录音未保存'
-                                      : capture.state == 'saving'
-                                      ? '正在保存音频'
-                                      : '正在准备',
+                                  status,
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleMedium,
                                 ),
                               ),
                             ),
-                            if (recording)
+                            if (capture.hasTake)
                               Text(
                                 durationText(capture.elapsed),
-                                style: Theme.of(context).textTheme.bodyMedium,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                               ),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        if (recording) ...[
-                          Semantics(
-                            label: '实时麦克风音量',
-                            child: LinearProgressIndicator(
-                              value: capture.amplitude,
-                              minHeight: 3,
-                            ),
+                        if (capture.hasTake) ...[
+                          RecordingSignal(
+                            level: capture.amplitude,
+                            sequence: capture.levelSequence,
+                            paused: !recording,
+                            height: 46,
+                          ),
+                          CaptureLimitHint(
+                            elapsedMs: capture.elapsed,
+                            recording: recording,
                           ),
                           const SizedBox(height: 12),
                         ],
@@ -380,8 +392,8 @@ class _CaptureCapsuleState extends State<_LegacyCaptureCapsule> {
                           returnError ??
                               capture.error ??
                               (done
-                                  ? '已存到本机，转写稍后完成'
-                                  : recording
+                                  ? '可在念下回听原音频'
+                                  : capture.hasTake
                                   ? '最长 2 分钟 · 返回键也会停止保存'
                                   : capture.state == 'saving'
                                   ? '正在将音频保存到本机'
@@ -389,12 +401,26 @@ class _CaptureCapsuleState extends State<_LegacyCaptureCapsule> {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         const SizedBox(height: 12),
-                        if (recording)
+                        if (capture.hasTake)
                           Wrap(
                             spacing: 8,
                             runSpacing: 4,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
+                              if (capture.canPause)
+                                IconButton.filledTonal(
+                                  tooltip: capture.paused ? '继续录音' : '暂停录音',
+                                  onPressed: capture.paused
+                                      ? capture.resume
+                                      : recording
+                                      ? capture.pause
+                                      : null,
+                                  icon: Icon(
+                                    capture.paused
+                                        ? Icons.mic_rounded
+                                        : Icons.pause_rounded,
+                                  ),
+                                ),
                               FilledButton.icon(
                                 onPressed: capture.finish,
                                 icon: const Icon(Icons.stop_rounded),

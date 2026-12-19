@@ -129,9 +129,7 @@ void main() {
       matching: find.byType(PhysicalShape),
     );
     expect(tester.widget<PhysicalShape>(physical).color, Colors.white);
-    final body = find.text(
-      '记录、音频、转写和查找保存在设备上，无需账号。模型下载完成后可离线记查。应用数据未声明加密；请保护设备访问权限。',
-    );
+    final body = find.text('录音和文字保存在这台设备上，无需账号。资料库没有单独加密，请保护好设备，换机或卸载前先备份。');
     expect(
       DefaultTextStyle.of(tester.element(body)).style.color,
       const Color(0xff181818),
