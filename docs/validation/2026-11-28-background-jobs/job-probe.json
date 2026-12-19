@@ -1,0 +1,22 @@
+{
+  "before": {
+    "sampleMillis": [
+      2614,
+      2464,
+      2468
+    ],
+    "medianMillis": 2468,
+    "records": 1200,
+    "charactersPerRecord": 1024
+  },
+  "after": {
+    "sampleMillis": [
+      908,
+      866,
+      846
+    ],
+    "medianMillis": 866,
+    "records": 1200,
+    "charactersPerRecord": 1024
+  }
+}

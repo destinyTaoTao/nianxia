@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "host": {
+    "cpu": "Apple M4",
+    "os": "macOS 26.5.1",
+    "dart": "3.13.7"
+  },
+  "measurement": "One fresh test process per variant, stopwatch around first BackupService.restore only. Archive metadata regenerated per process.",
+  "fixture": "test/backup_test.dart, 140 PCM16 WAVs and 60 text records, post-restore SHA-256 for every WAV",
+  "regressionBeforeFix": {
+    "replaceZipDuringSpacePreflight": "replacement archive accepted",
+    "replaceEncryptedArchiveDuringPasswordPrompt": "replacement-only record merged"
+  },
+  "codeSha256": {
+    "before": {
+      "lib/app/backup.dart": "761c83f19bebfbecdef83719fa3283be98fca55b1e0abdac41d153b332c91fe2",
+      "lib/ui/settings.dart": "4992ef373c6442d2f182538e7d8c57460df949b6214576aa64d99c28b9110a4a"
+    },
+    "snapshot": {
+      "lib/app/backup.dart": "aa22f0032194a068a2926c0adaeeb150dca7e723bc9c70a566a57a6b5e2e8f69",
+      "lib/ui/settings.dart": "75eea501caa9b87477fd94bbbe69dc579557462f9f856c0948c9a3bde879acca",
+      "instrumentedFixture": "12471443a14a6c47dcc4cfda07b150d4b0cd25ed58dde49f1ae7d7097969be1c"
+    }
+  },
+  "runs": {
+    "before": {
+      "restoreUs": 4449203,
+      "archiveBytes": 573721599,
+      "wavFiles": 140
+    },
+    "snapshot": {
+      "restoreUs": 5253023,
+      "archiveBytes": 573721605,
+      "wavFiles": 140
+    }
+  }
+}

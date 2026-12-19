@@ -1,0 +1,665 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "1ea0cfc873c26d7c1e2ebbc50857978a2897e73f",
+  "host": {
+    "cpu": "Apple M4",
+    "runtime": "Dart VM; Flutter host test",
+    "onnx": "1.15.1"
+  },
+  "benchmarkOrder": [
+    "baseline",
+    "current",
+    "current",
+    "baseline",
+    "baseline",
+    "current"
+  ],
+  "referenceSourceSha256": "39701aa51028b2551bbb47e76f3ce09bcfb1cad0ccb428c59316ca70b15b987a",
+  "summary": {
+    "shortQuery": {
+      "baseline": {
+        "p50Us": 4809.5,
+        "p95Us": 5696,
+        "boxedDoublesInEach12CallRun": [
+          25662,
+          25662,
+          25662
+        ],
+        "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421"
+      },
+      "current": {
+        "p50Us": 4830.5,
+        "p95Us": 5276,
+        "boxedDoublesInEach12CallRun": [
+          31302,
+          31302,
+          31302
+        ],
+        "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421"
+      }
+    },
+    "repeatedQuery": {
+      "baseline": {
+        "p50Us": 4744.5,
+        "p95Us": 5968,
+        "boxedDoublesInEach12CallRun": [
+          5666,
+          25654,
+          9253
+        ],
+        "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421"
+      },
+      "current": {
+        "p50Us": 59.0,
+        "p95Us": 1406,
+        "boxedDoublesInEach12CallRun": [
+          542,
+          542,
+          542
+        ],
+        "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421"
+      }
+    },
+    "multiWindow": {
+      "baseline": {
+        "p50Us": 133155.5,
+        "p95Us": 136645,
+        "boxedDoublesInEach12CallRun": [
+          37954,
+          37954,
+          37954
+        ],
+        "vectorSha256": "179d097da618e53108d436da5c89f1eed81f0c386fef42193db2c85d8c6bf5c2"
+      },
+      "current": {
+        "p50Us": 132455.0,
+        "p95Us": 138855,
+        "boxedDoublesInEach12CallRun": [
+          37954,
+          10791,
+          37954
+        ],
+        "vectorSha256": "179d097da618e53108d436da5c89f1eed81f0c386fef42193db2c85d8c6bf5c2"
+      }
+    }
+  },
+  "rawSamples": {
+    "baseline": [
+      {
+        "callsPerScenario": 12,
+        "modelFiles": {
+          "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+          "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+        },
+        "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+        "scenarios": {
+          "shortQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              5674,
+              4831,
+              4788,
+              4735,
+              4711,
+              4883,
+              4635,
+              4624,
+              4807,
+              4629,
+              4646,
+              4622
+            ],
+            "boxedDoubles": 25662
+          },
+          "repeatedQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              5091,
+              4688,
+              4621,
+              4794,
+              4568,
+              4608,
+              4680,
+              4604,
+              4619,
+              4601,
+              5968,
+              4588
+            ],
+            "boxedDoubles": 5666
+          },
+          "multiWindow": {
+            "vectorSha256": "179d097da618e53108d436da5c89f1eed81f0c386fef42193db2c85d8c6bf5c2",
+            "elapsedUs": [
+              130406,
+              129631,
+              129730,
+              129340,
+              129519,
+              129740,
+              129564,
+              129451,
+              129340,
+              129497,
+              129044,
+              129384
+            ],
+            "boxedDoubles": 37954
+          }
+        }
+      },
+      {
+        "callsPerScenario": 12,
+        "modelFiles": {
+          "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+          "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+        },
+        "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+        "scenarios": {
+          "shortQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              5696,
+              4939,
+              4791,
+              4878,
+              4932,
+              4958,
+              4782,
+              4722,
+              4836,
+              4734,
+              4776,
+              4666
+            ],
+            "boxedDoubles": 25662
+          },
+          "repeatedQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              5024,
+              4783,
+              4930,
+              4809,
+              4719,
+              4719,
+              4681,
+              4702,
+              4729,
+              4808,
+              4712,
+              4713
+            ],
+            "boxedDoubles": 25654
+          },
+          "multiWindow": {
+            "vectorSha256": "179d097da618e53108d436da5c89f1eed81f0c386fef42193db2c85d8c6bf5c2",
+            "elapsedUs": [
+              136645,
+              133134,
+              132560,
+              132345,
+              132889,
+              169502,
+              133700,
+              133272,
+              133367,
+              133044,
+              133177,
+              132899
+            ],
+            "boxedDoubles": 37954
+          }
+        }
+      },
+      {
+        "callsPerScenario": 12,
+        "modelFiles": {
+          "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+          "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+        },
+        "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+        "scenarios": {
+          "shortQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              5952,
+              4928,
+              4915,
+              4946,
+              4873,
+              4703,
+              4857,
+              4812,
+              4859,
+              4790,
+              4944,
+              4745
+            ],
+            "boxedDoubles": 25662
+          },
+          "repeatedQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              5028,
+              4838,
+              4748,
+              4764,
+              4899,
+              4658,
+              4771,
+              4794,
+              6117,
+              4862,
+              4795,
+              4741
+            ],
+            "boxedDoubles": 9253
+          },
+          "multiWindow": {
+            "vectorSha256": "179d097da618e53108d436da5c89f1eed81f0c386fef42193db2c85d8c6bf5c2",
+            "elapsedUs": [
+              134075,
+              133548,
+              133362,
+              133594,
+              133335,
+              133381,
+              134000,
+              133730,
+              134184,
+              133844,
+              133822,
+              134132
+            ],
+            "boxedDoubles": 37954
+          }
+        }
+      }
+    ],
+    "current": [
+      {
+        "callsPerScenario": 12,
+        "modelFiles": {
+          "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+          "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+        },
+        "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+        "scenarios": {
+          "shortQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              5059,
+              4859,
+              5174,
+              5050,
+              4785,
+              4751,
+              4832,
+              4747,
+              4684,
+              4881,
+              4725,
+              4728
+            ],
+            "boxedDoubles": 31302
+          },
+          "repeatedQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              153,
+              64,
+              55,
+              54,
+              58,
+              54,
+              53,
+              59,
+              59,
+              53,
+              66,
+              85
+            ],
+            "boxedDoubles": 542
+          },
+          "multiWindow": {
+            "vectorSha256": "179d097da618e53108d436da5c89f1eed81f0c386fef42193db2c85d8c6bf5c2",
+            "elapsedUs": [
+              133284,
+              131333,
+              131185,
+              130798,
+              131329,
+              131471,
+              130777,
+              131206,
+              131048,
+              131075,
+              131200,
+              131307
+            ],
+            "boxedDoubles": 37954
+          }
+        }
+      },
+      {
+        "callsPerScenario": 12,
+        "modelFiles": {
+          "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+          "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+        },
+        "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+        "scenarios": {
+          "shortQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              5062,
+              5073,
+              5192,
+              4768,
+              4796,
+              4780,
+              4753,
+              4700,
+              4824,
+              4730,
+              4744,
+              4799
+            ],
+            "boxedDoubles": 31302
+          },
+          "repeatedQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              3152,
+              78,
+              78,
+              67,
+              79,
+              65,
+              61,
+              74,
+              52,
+              55,
+              54,
+              51
+            ],
+            "boxedDoubles": 542
+          },
+          "multiWindow": {
+            "vectorSha256": "179d097da618e53108d436da5c89f1eed81f0c386fef42193db2c85d8c6bf5c2",
+            "elapsedUs": [
+              133021,
+              132199,
+              131683,
+              131586,
+              131735,
+              132494,
+              131941,
+              132416,
+              131720,
+              134806,
+              136721,
+              155538
+            ],
+            "boxedDoubles": 10791
+          }
+        }
+      },
+      {
+        "callsPerScenario": 12,
+        "modelFiles": {
+          "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+          "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+        },
+        "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+        "scenarios": {
+          "shortQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              5322,
+              5060,
+              5276,
+              5003,
+              4925,
+              4930,
+              4853,
+              4829,
+              4819,
+              4812,
+              4914,
+              4902
+            ],
+            "boxedDoubles": 31302
+          },
+          "repeatedQuery": {
+            "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+            "elapsedUs": [
+              1406,
+              83,
+              64,
+              58,
+              64,
+              56,
+              56,
+              56,
+              61,
+              51,
+              52,
+              53
+            ],
+            "boxedDoubles": 542
+          },
+          "multiWindow": {
+            "vectorSha256": "179d097da618e53108d436da5c89f1eed81f0c386fef42193db2c85d8c6bf5c2",
+            "elapsedUs": [
+              134428,
+              134210,
+              134073,
+              133826,
+              134138,
+              138855,
+              134177,
+              137632,
+              134330,
+              134893,
+              133806,
+              134062
+            ],
+            "boxedDoubles": 37954
+          }
+        }
+      }
+    ]
+  },
+  "negativeControl": {
+    "baselineRepeatsBoxedDoubles": 9766,
+    "requiredStrictUpperBound": 6415
+  },
+  "nativeHeap": {
+    "calls": 2000,
+    "reopenEachCall": false,
+    "modelFiles": {
+      "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+      "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+    },
+    "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+    "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+    "elapsedUsWithAllocatorLogging": 10274056,
+    "totalLeakBlocks": 0,
+    "totalLeakedBytes": 0,
+    "embeddingAllocations": {
+      "input_ids": 0,
+      "attention_mask": 0,
+      "token_type_ids": 0,
+      "last_hidden_state": 0,
+      "DartOnnxRuntime": 0,
+      "modelPath": 0
+    }
+  },
+  "productParity": {
+    "pinnedBgeTestsPassed": 8,
+    "standardQueries": 56,
+    "holdoutQueries": 44,
+    "standardReceiptSha256": "2c7724d3fb45266390ddf3ea6fa843bf293277994caef53779ee555683eacaad",
+    "holdoutReceiptSha256": "c927500d21633eb8c9460bd6811348740aff2c0427898eb8afc6fca327286723",
+    "holdoutRelatedUsedModelAdapter": true,
+    "receiptsByteForByteIdentical": true
+  },
+  "sourcesSha256": {
+    "lib/platform/semantic_model.dart": "d70c55f2d48bc3c6bf186e56b9cf9c19446fb30effa5c58ea248a003a9e8bdef",
+    "docs/validation/2026-11-28-semantic-runtime/cls_allocation_probe_test.dart": "c3e2945e3078959c8b3b70ae88cc9c40f365063a2064d4734a8a24af37479ba5",
+    "docs/validation/2026-11-28-semantic-runtime/native_memory_probe_test.dart": "42ddb7b7723ef9918c06b60b4240b9c342d2d69bda884c89fbbe472f3b778c0a",
+    "docs/validation/2026-11-28-semantic-runtime/semantic_probe_test.dart": "e508c2b7312a7bc1c714c5c6b980d7f99203d71c196bf6590ec847b8c0a276cf",
+    "docs/validation/2026-11-29-notebook-retrieval/notebook_probe_test.dart": "bfe99d9adb849932feee4ee61e275f724112cb011d2dad6dd4c4d6b4da569053",
+    "integration_test/app_acceptance_test.dart": "7f3898a06bec889f197de6235045d6d4bcb40dcb30f29218882c78cda472051a",
+    "docs/validation/2026-11-28-semantic-runtime/query_reuse_page_probe_test.dart": "841cf18b5cdc9307c737c2efc0ba4d0d9a6eac3bf9cae9f822a27529e1080c7f"
+  },
+  "androidOfflineRelease": {
+    "schemaVersion": 1,
+    "platform": "android",
+    "target": "acceptance",
+    "mode": "release",
+    "apk": {
+      "sha256": "1eb31d8567a7416b92dbdd966909addfe9aba7f99764bdd3d171a28cf235f70b",
+      "bytes": 46448049
+    },
+    "formalPackagePaths": "present-paths-unchanged",
+    "offline": "default-network-disconnected-settings-restored",
+    "result": {
+      "applicationId": "app.nianxia.nianxia.test",
+      "runId": "ca10491f-de26-4b1e-8070-78c5ffb56695",
+      "case": "offline-end-to-end",
+      "passed": true,
+      "metrics": {
+        "fixturePcmBytesVerified": 128876,
+        "fixtureAsrMs": 773,
+        "relatedRealModelQueries": 1,
+        "fixtureRecordingSaved": 1,
+        "nativeAsr": 1,
+        "nativeSemanticSearch": 1,
+        "voiceKeywordOnlyMiss": 1,
+        "unrelatedSemanticNoHit": 1,
+        "nativePlaybackCompleted": 1,
+        "lateEditPreserved": 1,
+        "lateDeleteNotResurrected": 1,
+        "microphoneIsPublicFixture": 1,
+        "sampledFullProcessRssBytes": 510668800,
+        "verifiedModelBytes": 263562669,
+        "sourceDiskBytes": 320864,
+        "derivedAndTemporaryDiskBytes": 424310,
+        "dartNetworkAttempts": 0
+      }
+    }
+  },
+  "pagedSearchComparison": {
+    "measurement": "Notebook.searchPage response with either an exact key or a trailing-space cache miss",
+    "queries": [
+      "q12",
+      "c03",
+      "c04"
+    ],
+    "notes": 36,
+    "resultsIdentical": true,
+    "dartHttpAttempts": 0,
+    "samplesUs": {
+      "hit": [
+        1844,
+        1949,
+        1918,
+        3035,
+        1667,
+        6237,
+        2123,
+        2465,
+        1654,
+        1875,
+        1560,
+        1575,
+        1451,
+        1732,
+        1522,
+        1461,
+        1448,
+        1511,
+        1448,
+        1438,
+        1191,
+        1374,
+        1461,
+        1496,
+        1375,
+        1391,
+        1383,
+        1327,
+        1369,
+        1310,
+        1320,
+        1318,
+        1359,
+        1413,
+        1305,
+        1475
+      ],
+      "miss": [
+        12326,
+        11630,
+        12941,
+        14214,
+        12735,
+        28760,
+        12118,
+        12378,
+        12029,
+        11858,
+        11788,
+        11675,
+        10425,
+        10127,
+        10267,
+        10172,
+        10122,
+        10029,
+        10039,
+        9951,
+        9885,
+        9868,
+        10478,
+        9886,
+        10037,
+        10214,
+        9683,
+        9828,
+        9913,
+        9983,
+        9822,
+        9827,
+        9713,
+        9819,
+        9895,
+        9940
+      ]
+    },
+    "medianAndP95Us": {
+      "hit": {
+        "p50Us": 1461.0,
+        "p95Us": 3035
+      },
+      "miss": {
+        "p50Us": 10124.5,
+        "p95Us": 14214
+      }
+    }
+  },
+  "hostVerification": {
+    "targetedFlutterPassed": 45,
+    "pythonPassed": 84,
+    "flutterPassed": 689,
+    "flutterSkipped": 1,
+    "analyzer": "passed",
+    "retainedSearchResults": 0,
+    "sampledSearchResults": 48,
+    "fullPageProbeAnalysisAndRunPassed": true
+  }
+}

@@ -2,6 +2,8 @@
 
 本地优先的语音灵感本。Android / iOS Flutter 工程，记录与查找分开，原文始终保留。当前为开发试用版本，真机验收尚未完成。
 
+当前主机门禁运行 `bash tool/check.sh`。近期证据见 [首页与收藏深页加载](docs/validation/2026-11-28-record-timeline/README.md)、[查找结果一致性](docs/validation/2026-11-28-search-refresh/README.md)、[搜索原文与分页](docs/validation/2026-11-28-search-evidence/README.md)、[可选云整理](docs/validation/2026-11-28-cloud-transport/README.md)、[日历核对](docs/validation/2026-11-28-calendar/README.md)、[Android 隔离验收](docs/validation/2026-11-28-guarded-acceptance/README.md)、[转写与音频校验](docs/validation/2026-11-28-speech-runtime/README.md)、[语义推理](docs/validation/2026-11-28-semantic-runtime/README.md)、[模型准备](docs/validation/2026-11-28-model-store/README.md)、[后台任务](docs/validation/2026-11-28-background-jobs/README.md)、[录音保存与恢复](docs/validation/2026-11-27-capture-recovery/README.md) 和 [备份与存储](docs/validation/2026-11-27-backup-storage/README.md)。双端验收范围见 [T14 验收矩阵](docs/validation/2026-11-26-t14-automatic/acceptance-matrix.md)。
+
 ## 当前架构与 UI 验证（2026-11-14）
 
 已落地摘要分页、可恢复本地任务、有界脱敏诊断，以及批准的深浅主题、录音收起/返回、恢复资料管理、备份密码与取消流程。Android独立包通过真实锁屏采集、实际120秒上限、强杀恢复、Flutter引擎销毁重连；实验age备份通过互操作及完整恢复链路。完整清单、复现和未执行项目见 [最终验收报告](docs/validation/2026-11-13-architecture-ui/final-report.md)。

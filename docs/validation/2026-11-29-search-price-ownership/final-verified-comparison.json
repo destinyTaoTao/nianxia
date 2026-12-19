@@ -1,0 +1,118 @@
+{
+  "corpusSha256": "0bf6505537ab3cbf961cc35170fcbb2746f6abcf506209cb5d32d4403bd9fe3c",
+  "baselineReceiptSha256": "856d7f35af1841307cae2d6b75448b7c8836c911861d752a306a038a8f72784c",
+  "productReceiptSha256": "7ab709ddc7b90da191c2e1f196f4e0e57a46e781a27968d495950954a9af71b9",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "queries": 56,
+  "ordinaryAndDatedMatch": true,
+  "dartHttpAttempts": 0,
+  "metrics": {
+    "answerable": {
+      "before": 29,
+      "after": 29,
+      "total": 30,
+      "newlyEmpty": []
+    },
+    "conflict": {
+      "before": 4,
+      "after": 4,
+      "total": 4,
+      "newlyEmpty": []
+    },
+    "nearTopic": {
+      "before": 12,
+      "after": 8,
+      "total": 14,
+      "newlyEmpty": [
+        "n01",
+        "n03",
+        "n04",
+        "n05"
+      ]
+    },
+    "unrelated": {
+      "before": 0,
+      "after": 0,
+      "total": 8,
+      "newlyEmpty": []
+    }
+  },
+  "previouslySuccessfulLost": [],
+  "newUnrelatedFalseReturns": [],
+  "changedQueries": [
+    {
+      "id": "n01",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p01"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n03",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p04"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n04",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p05"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n05",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p07"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n09",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p11",
+          "k02b"
+        ],
+        "total": 2
+      },
+      "after": {
+        "top3": [
+          "k02b"
+        ],
+        "total": 1
+      }
+    }
+  ],
+  "passesSelection": true
+}

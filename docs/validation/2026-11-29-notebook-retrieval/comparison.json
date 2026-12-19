@@ -1,0 +1,802 @@
+{
+  "production": {
+    "answer": {
+      "passed": 17,
+      "total": 34
+    },
+    "conflict": {
+      "passed": 6,
+      "total": 6
+    },
+    "nearMissingFact": {
+      "passed": 7,
+      "total": 10
+    },
+    "unrelated": {
+      "passed": 6,
+      "total": 6
+    }
+  },
+  "cutoffSweep": {
+    "0.40": {
+      "answer": {
+        "passed": 33,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 0,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 0,
+        "total": 6
+      }
+    },
+    "0.41": {
+      "answer": {
+        "passed": 33,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 0,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 1,
+        "total": 6
+      }
+    },
+    "0.42": {
+      "answer": {
+        "passed": 33,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 0,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 2,
+        "total": 6
+      }
+    },
+    "0.43": {
+      "answer": {
+        "passed": 33,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 0,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 2,
+        "total": 6
+      }
+    },
+    "0.44": {
+      "answer": {
+        "passed": 33,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 0,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 2,
+        "total": 6
+      }
+    },
+    "0.45": {
+      "answer": {
+        "passed": 33,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 0,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 2,
+        "total": 6
+      }
+    },
+    "0.46": {
+      "answer": {
+        "passed": 33,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 0,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 3,
+        "total": 6
+      }
+    },
+    "0.47": {
+      "answer": {
+        "passed": 33,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 0,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 4,
+        "total": 6
+      }
+    },
+    "0.48": {
+      "answer": {
+        "passed": 31,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 1,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 5,
+        "total": 6
+      }
+    },
+    "0.49": {
+      "answer": {
+        "passed": 31,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 3,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.50": {
+      "answer": {
+        "passed": 31,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 3,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.51": {
+      "answer": {
+        "passed": 30,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 4,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.52": {
+      "answer": {
+        "passed": 29,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 5,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.53": {
+      "answer": {
+        "passed": 28,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 5,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.54": {
+      "answer": {
+        "passed": 27,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 6,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.55": {
+      "answer": {
+        "passed": 26,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 6,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.56": {
+      "answer": {
+        "passed": 24,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 6,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.57": {
+      "answer": {
+        "passed": 24,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 6,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.58": {
+      "answer": {
+        "passed": 22,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 6,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.59": {
+      "answer": {
+        "passed": 21,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 6,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.60": {
+      "answer": {
+        "passed": 17,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 6,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 7,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.61": {
+      "answer": {
+        "passed": 16,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 4,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 8,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.62": {
+      "answer": {
+        "passed": 16,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 3,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 9,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.63": {
+      "answer": {
+        "passed": 15,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 3,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 9,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.64": {
+      "answer": {
+        "passed": 14,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 3,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 9,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.65": {
+      "answer": {
+        "passed": 12,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 3,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 9,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.66": {
+      "answer": {
+        "passed": 11,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 2,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 9,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.67": {
+      "answer": {
+        "passed": 8,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 1,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 9,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.68": {
+      "answer": {
+        "passed": 5,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 0,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 10,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.69": {
+      "answer": {
+        "passed": 3,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 0,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 10,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.70": {
+      "answer": {
+        "passed": 2,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 0,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 10,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.71": {
+      "answer": {
+        "passed": 2,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 0,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 10,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.72": {
+      "answer": {
+        "passed": 2,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 0,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 10,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.73": {
+      "answer": {
+        "passed": 1,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 0,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 10,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.74": {
+      "answer": {
+        "passed": 1,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 0,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 10,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    "0.75": {
+      "answer": {
+        "passed": 1,
+        "total": 34
+      },
+      "conflict": {
+        "passed": 0,
+        "total": 6
+      },
+      "nearMissingFact": {
+        "passed": 10,
+        "total": 10
+      },
+      "unrelated": {
+        "passed": 6,
+        "total": 6
+      }
+    }
+  },
+  "withoutCutoff": {
+    "answer": {
+      "passed": 33,
+      "total": 34
+    },
+    "conflict": {
+      "passed": 6,
+      "total": 6
+    },
+    "nearMissingFact": {
+      "passed": 0,
+      "total": 10
+    },
+    "unrelated": {
+      "passed": 0,
+      "total": 6
+    }
+  },
+  "topOneFallbackUpperBound": {
+    "publicCandidatePools": [
+      {
+        "split": "dev",
+        "manifestSha256": "8ee64270a7709565195846c34e01ffbd1dc48e8feaed3d51f516972f03eac475",
+        "base": {
+          "answer": {
+            "passed": 40,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 0,
+            "total": 40
+          }
+        },
+        "alwaysReturnTopOneIfEmpty": {
+          "answer": {
+            "passed": 40,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 0,
+            "total": 40
+          }
+        }
+      },
+      {
+        "split": "test",
+        "manifestSha256": "3575ab4989ab2e5397a7a7ded93f3af5737c7ab74ff52a4d1851b486f6ae1975",
+        "base": {
+          "answer": {
+            "passed": 49,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 2,
+            "total": 40
+          }
+        },
+        "alwaysReturnTopOneIfEmpty": {
+          "answer": {
+            "passed": 49,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 0,
+            "total": 40
+          }
+        }
+      },
+      {
+        "split": "test",
+        "manifestSha256": "a52624f9b95b204cc33ddc586a06aaea3447db8b5f23c061ae3a0799aa47741f",
+        "base": {
+          "answer": {
+            "passed": 43,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 3,
+            "total": 40
+          }
+        },
+        "alwaysReturnTopOneIfEmpty": {
+          "answer": {
+            "passed": 43,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 0,
+            "total": 40
+          }
+        }
+      }
+    ],
+    "authoredNotebook": {
+      "base": {
+        "answer": {
+          "passed": 17,
+          "total": 34
+        },
+        "conflict": {
+          "passed": 6,
+          "total": 6
+        },
+        "nearMissingFact": {
+          "passed": 7,
+          "total": 10
+        },
+        "unrelated": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "alwaysReturnTopOneIfEmpty": {
+        "answer": {
+          "passed": 32,
+          "total": 34
+        },
+        "conflict": {
+          "passed": 6,
+          "total": 6
+        },
+        "nearMissingFact": {
+          "passed": 0,
+          "total": 10
+        },
+        "unrelated": {
+          "passed": 0,
+          "total": 6
+        }
+      }
+    }
+  }
+}

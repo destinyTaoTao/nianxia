@@ -1,0 +1,39 @@
+{
+  "corpusSha256": "f7f56aecb2b16685f84e8d1034813ee529db0bd64cedf7ac43378d777a582870",
+  "baselineReceiptSha256": "8cebb7b6b9034264f7b5628601b726bf786d752535dedd62020301dee0aaba96",
+  "productReceiptSha256": "8cebb7b6b9034264f7b5628601b726bf786d752535dedd62020301dee0aaba96",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "queries": 43,
+  "ordinaryAndDatedMatch": true,
+  "dartHttpAttempts": 0,
+  "metrics": {
+    "answerable": {
+      "before": 22,
+      "after": 22,
+      "total": 22,
+      "newlyEmpty": []
+    },
+    "conflict": {
+      "before": 3,
+      "after": 3,
+      "total": 3,
+      "newlyEmpty": []
+    },
+    "nearTopic": {
+      "before": 10,
+      "after": 10,
+      "total": 12,
+      "newlyEmpty": []
+    },
+    "unrelated": {
+      "before": 0,
+      "after": 0,
+      "total": 6,
+      "newlyEmpty": []
+    }
+  },
+  "previouslySuccessfulLost": [],
+  "newUnrelatedFalseReturns": [],
+  "changedQueries": [],
+  "passesSelection": false
+}

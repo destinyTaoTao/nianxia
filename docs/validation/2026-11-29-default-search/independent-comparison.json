@@ -1,0 +1,1702 @@
+{
+  "corpusSha256": "573131df54cfd16c665b4b2053b3dd3655b69a53fc8a7210beb99e45995a8d7f",
+  "phase": "offline rule comparison with real BGE vectors",
+  "thresholds": {
+    "standard": 0.6,
+    "lowerThreshold": 0.55,
+    "agreementPrompted": 0.52,
+    "agreementPlain": 0.6,
+    "strictAgreementPlain": 0.63,
+    "strictPlainMargin": 0.03
+  },
+  "metrics": {
+    "default": {
+      "answerable": {
+        "count": 31,
+        "total": 36,
+        "ids": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20",
+          "q21",
+          "q22",
+          "q24",
+          "q25",
+          "q26",
+          "q27",
+          "q28",
+          "q29",
+          "q31",
+          "q32",
+          "q33",
+          "q34",
+          "q35",
+          "q36"
+        ]
+      },
+      "conflict": {
+        "count": 7,
+        "total": 7,
+        "ids": [
+          "c01",
+          "c02",
+          "c03",
+          "c04",
+          "c05",
+          "c06",
+          "c07"
+        ]
+      },
+      "nearTopic": {
+        "count": 15,
+        "total": 16,
+        "ids": [
+          "n01",
+          "n02",
+          "n03",
+          "n04",
+          "n05",
+          "n06",
+          "n07",
+          "n08",
+          "n09",
+          "n10",
+          "n11",
+          "n12",
+          "n13",
+          "n14",
+          "n15"
+        ]
+      },
+      "unrelated": {
+        "count": 0,
+        "total": 10,
+        "ids": []
+      }
+    },
+    "lowerThreshold": {
+      "answerable": {
+        "count": 34,
+        "total": 36,
+        "ids": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20",
+          "q21",
+          "q22",
+          "q24",
+          "q25",
+          "q26",
+          "q27",
+          "q28",
+          "q29",
+          "q30",
+          "q31",
+          "q32",
+          "q33",
+          "q34",
+          "q35",
+          "q36"
+        ]
+      },
+      "conflict": {
+        "count": 7,
+        "total": 7,
+        "ids": [
+          "c01",
+          "c02",
+          "c03",
+          "c04",
+          "c05",
+          "c06",
+          "c07"
+        ]
+      },
+      "nearTopic": {
+        "count": 16,
+        "total": 16,
+        "ids": [
+          "n01",
+          "n02",
+          "n03",
+          "n04",
+          "n05",
+          "n06",
+          "n07",
+          "n08",
+          "n09",
+          "n10",
+          "n11",
+          "n12",
+          "n13",
+          "n14",
+          "n15",
+          "n16"
+        ]
+      },
+      "unrelated": {
+        "count": 0,
+        "total": 10,
+        "ids": []
+      }
+    },
+    "agreement": {
+      "answerable": {
+        "count": 35,
+        "total": 36,
+        "ids": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20",
+          "q21",
+          "q22",
+          "q23",
+          "q24",
+          "q25",
+          "q26",
+          "q27",
+          "q28",
+          "q29",
+          "q30",
+          "q31",
+          "q32",
+          "q33",
+          "q34",
+          "q35",
+          "q36"
+        ]
+      },
+      "conflict": {
+        "count": 7,
+        "total": 7,
+        "ids": [
+          "c01",
+          "c02",
+          "c03",
+          "c04",
+          "c05",
+          "c06",
+          "c07"
+        ]
+      },
+      "nearTopic": {
+        "count": 16,
+        "total": 16,
+        "ids": [
+          "n01",
+          "n02",
+          "n03",
+          "n04",
+          "n05",
+          "n06",
+          "n07",
+          "n08",
+          "n09",
+          "n10",
+          "n11",
+          "n12",
+          "n13",
+          "n14",
+          "n15",
+          "n16"
+        ]
+      },
+      "unrelated": {
+        "count": 0,
+        "total": 10,
+        "ids": []
+      }
+    },
+    "strictAgreement": {
+      "answerable": {
+        "count": 33,
+        "total": 36,
+        "ids": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20",
+          "q21",
+          "q22",
+          "q24",
+          "q25",
+          "q26",
+          "q27",
+          "q28",
+          "q29",
+          "q30",
+          "q31",
+          "q32",
+          "q33",
+          "q34",
+          "q35",
+          "q36"
+        ]
+      },
+      "conflict": {
+        "count": 7,
+        "total": 7,
+        "ids": [
+          "c01",
+          "c02",
+          "c03",
+          "c04",
+          "c05",
+          "c06",
+          "c07"
+        ]
+      },
+      "nearTopic": {
+        "count": 15,
+        "total": 16,
+        "ids": [
+          "n01",
+          "n02",
+          "n03",
+          "n04",
+          "n05",
+          "n06",
+          "n07",
+          "n08",
+          "n09",
+          "n10",
+          "n11",
+          "n12",
+          "n13",
+          "n14",
+          "n15"
+        ]
+      },
+      "unrelated": {
+        "count": 0,
+        "total": 10,
+        "ids": []
+      }
+    }
+  },
+  "queries": [
+    {
+      "id": "q01",
+      "group": "answerable",
+      "expected": [
+        "sieve"
+      ],
+      "missCause": null,
+      "default": [
+        "sieve"
+      ],
+      "lowerThreshold": [
+        "sieve"
+      ],
+      "agreement": [
+        "sieve"
+      ],
+      "strictAgreement": [
+        "sieve"
+      ]
+    },
+    {
+      "id": "q02",
+      "group": "answerable",
+      "expected": [
+        "tap"
+      ],
+      "missCause": null,
+      "default": [
+        "tap",
+        "tile",
+        "rubber"
+      ],
+      "lowerThreshold": [
+        "tap",
+        "tile",
+        "rubber"
+      ],
+      "agreement": [
+        "tap",
+        "tile",
+        "rubber"
+      ],
+      "strictAgreement": [
+        "tap",
+        "tile",
+        "rubber"
+      ]
+    },
+    {
+      "id": "q03",
+      "group": "answerable",
+      "expected": [
+        "graph"
+      ],
+      "missCause": null,
+      "default": [
+        "graph"
+      ],
+      "lowerThreshold": [
+        "graph"
+      ],
+      "agreement": [
+        "graph"
+      ],
+      "strictAgreement": [
+        "graph"
+      ]
+    },
+    {
+      "id": "q04",
+      "group": "answerable",
+      "expected": [
+        "mug"
+      ],
+      "missCause": null,
+      "default": [
+        "mug"
+      ],
+      "lowerThreshold": [
+        "mug",
+        "lid",
+        "shelf"
+      ],
+      "agreement": [
+        "mug"
+      ],
+      "strictAgreement": [
+        "mug"
+      ]
+    },
+    {
+      "id": "q05",
+      "group": "answerable",
+      "expected": [
+        "drawer"
+      ],
+      "missCause": "belowThresholdEmpty",
+      "default": [],
+      "lowerThreshold": [
+        "drawer",
+        "lantern-late",
+        "notary"
+      ],
+      "agreement": [
+        "drawer"
+      ],
+      "strictAgreement": [
+        "drawer"
+      ]
+    },
+    {
+      "id": "q06",
+      "group": "answerable",
+      "expected": [
+        "route"
+      ],
+      "missCause": null,
+      "default": [
+        "route"
+      ],
+      "lowerThreshold": [
+        "route"
+      ],
+      "agreement": [
+        "route"
+      ],
+      "strictAgreement": [
+        "route"
+      ]
+    },
+    {
+      "id": "q07",
+      "group": "answerable",
+      "expected": [
+        "ticket"
+      ],
+      "missCause": null,
+      "default": [
+        "ticket"
+      ],
+      "lowerThreshold": [
+        "ticket"
+      ],
+      "agreement": [
+        "ticket"
+      ],
+      "strictAgreement": [
+        "ticket"
+      ]
+    },
+    {
+      "id": "q08",
+      "group": "answerable",
+      "expected": [
+        "seed"
+      ],
+      "missCause": null,
+      "default": [
+        "pail",
+        "seed"
+      ],
+      "lowerThreshold": [
+        "pail",
+        "seed",
+        "tap"
+      ],
+      "agreement": [
+        "pail",
+        "seed"
+      ],
+      "strictAgreement": [
+        "pail",
+        "seed"
+      ]
+    },
+    {
+      "id": "q09",
+      "group": "answerable",
+      "expected": [
+        "canvas"
+      ],
+      "missCause": null,
+      "default": [
+        "canvas"
+      ],
+      "lowerThreshold": [
+        "canvas",
+        "pocket",
+        "notary"
+      ],
+      "agreement": [
+        "canvas"
+      ],
+      "strictAgreement": [
+        "canvas"
+      ]
+    },
+    {
+      "id": "q10",
+      "group": "answerable",
+      "expected": [
+        "bell"
+      ],
+      "missCause": null,
+      "default": [
+        "bell"
+      ],
+      "lowerThreshold": [
+        "bell",
+        "wave"
+      ],
+      "agreement": [
+        "bell"
+      ],
+      "strictAgreement": [
+        "bell"
+      ]
+    },
+    {
+      "id": "q11",
+      "group": "answerable",
+      "expected": [
+        "tile"
+      ],
+      "missCause": null,
+      "default": [
+        "tile"
+      ],
+      "lowerThreshold": [
+        "tile",
+        "tap",
+        "moisture"
+      ],
+      "agreement": [
+        "tile"
+      ],
+      "strictAgreement": [
+        "tile"
+      ]
+    },
+    {
+      "id": "q12",
+      "group": "answerable",
+      "expected": [
+        "sound"
+      ],
+      "missCause": null,
+      "default": [
+        "sound"
+      ],
+      "lowerThreshold": [
+        "sound"
+      ],
+      "agreement": [
+        "sound"
+      ],
+      "strictAgreement": [
+        "sound"
+      ]
+    },
+    {
+      "id": "q13",
+      "group": "answerable",
+      "expected": [
+        "binder"
+      ],
+      "missCause": null,
+      "default": [
+        "binder"
+      ],
+      "lowerThreshold": [
+        "binder",
+        "notary",
+        "shade"
+      ],
+      "agreement": [
+        "binder"
+      ],
+      "strictAgreement": [
+        "binder"
+      ]
+    },
+    {
+      "id": "q14",
+      "group": "answerable",
+      "expected": [
+        "dough"
+      ],
+      "missCause": "belowThresholdEmpty",
+      "default": [],
+      "lowerThreshold": [
+        "dough"
+      ],
+      "agreement": [
+        "dough"
+      ],
+      "strictAgreement": []
+    },
+    {
+      "id": "q15",
+      "group": "answerable",
+      "expected": [
+        "moisture"
+      ],
+      "missCause": "belowThresholdEmpty",
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "q16",
+      "group": "answerable",
+      "expected": [
+        "clay"
+      ],
+      "missCause": null,
+      "default": [
+        "clay"
+      ],
+      "lowerThreshold": [
+        "clay"
+      ],
+      "agreement": [
+        "clay"
+      ],
+      "strictAgreement": [
+        "clay"
+      ]
+    },
+    {
+      "id": "q17",
+      "group": "answerable",
+      "expected": [
+        "shoes"
+      ],
+      "missCause": null,
+      "default": [
+        "shoes"
+      ],
+      "lowerThreshold": [
+        "shoes"
+      ],
+      "agreement": [
+        "shoes"
+      ],
+      "strictAgreement": [
+        "shoes"
+      ]
+    },
+    {
+      "id": "q18",
+      "group": "answerable",
+      "expected": [
+        "pocket"
+      ],
+      "missCause": null,
+      "default": [
+        "pocket"
+      ],
+      "lowerThreshold": [
+        "pocket",
+        "notary",
+        "market-after"
+      ],
+      "agreement": [
+        "pocket"
+      ],
+      "strictAgreement": [
+        "pocket"
+      ]
+    },
+    {
+      "id": "q19",
+      "group": "answerable",
+      "expected": [
+        "silk"
+      ],
+      "missCause": null,
+      "default": [
+        "silk",
+        "arms"
+      ],
+      "lowerThreshold": [
+        "silk",
+        "arms"
+      ],
+      "agreement": [
+        "silk",
+        "arms"
+      ],
+      "strictAgreement": [
+        "silk",
+        "arms"
+      ]
+    },
+    {
+      "id": "q20",
+      "group": "answerable",
+      "expected": [
+        "mail"
+      ],
+      "missCause": null,
+      "default": [
+        "mail"
+      ],
+      "lowerThreshold": [
+        "mail"
+      ],
+      "agreement": [
+        "mail"
+      ],
+      "strictAgreement": [
+        "mail"
+      ]
+    },
+    {
+      "id": "q21",
+      "group": "answerable",
+      "expected": [
+        "shade"
+      ],
+      "missCause": null,
+      "default": [
+        "shade"
+      ],
+      "lowerThreshold": [
+        "shade"
+      ],
+      "agreement": [
+        "shade"
+      ],
+      "strictAgreement": [
+        "shade"
+      ]
+    },
+    {
+      "id": "q22",
+      "group": "answerable",
+      "expected": [
+        "basket"
+      ],
+      "missCause": null,
+      "default": [
+        "basket",
+        "bell",
+        "wave"
+      ],
+      "lowerThreshold": [
+        "basket",
+        "bell",
+        "wave"
+      ],
+      "agreement": [
+        "basket",
+        "bell",
+        "wave"
+      ],
+      "strictAgreement": [
+        "basket",
+        "bell",
+        "wave"
+      ]
+    },
+    {
+      "id": "q23",
+      "group": "answerable",
+      "expected": [
+        "battery"
+      ],
+      "missCause": "belowThresholdEmpty",
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [
+        "battery"
+      ],
+      "strictAgreement": []
+    },
+    {
+      "id": "q24",
+      "group": "answerable",
+      "expected": [
+        "mirror"
+      ],
+      "missCause": null,
+      "default": [
+        "mirror"
+      ],
+      "lowerThreshold": [
+        "mirror",
+        "ticket"
+      ],
+      "agreement": [
+        "mirror"
+      ],
+      "strictAgreement": [
+        "mirror"
+      ]
+    },
+    {
+      "id": "q25",
+      "group": "answerable",
+      "expected": [
+        "sprout"
+      ],
+      "missCause": null,
+      "default": [
+        "sprout"
+      ],
+      "lowerThreshold": [
+        "sprout",
+        "sieve",
+        "lid"
+      ],
+      "agreement": [
+        "sprout"
+      ],
+      "strictAgreement": [
+        "sprout"
+      ]
+    },
+    {
+      "id": "q26",
+      "group": "answerable",
+      "expected": [
+        "tide"
+      ],
+      "missCause": null,
+      "default": [
+        "tide"
+      ],
+      "lowerThreshold": [
+        "tide"
+      ],
+      "agreement": [
+        "tide"
+      ],
+      "strictAgreement": [
+        "tide"
+      ]
+    },
+    {
+      "id": "q27",
+      "group": "answerable",
+      "expected": [
+        "clock"
+      ],
+      "missCause": null,
+      "default": [
+        "clock"
+      ],
+      "lowerThreshold": [
+        "clock",
+        "bell",
+        "frame"
+      ],
+      "agreement": [
+        "clock"
+      ],
+      "strictAgreement": [
+        "clock"
+      ]
+    },
+    {
+      "id": "q28",
+      "group": "answerable",
+      "expected": [
+        "weave"
+      ],
+      "missCause": null,
+      "default": [
+        "weave"
+      ],
+      "lowerThreshold": [
+        "weave",
+        "bell",
+        "rubber"
+      ],
+      "agreement": [
+        "weave"
+      ],
+      "strictAgreement": [
+        "weave"
+      ]
+    },
+    {
+      "id": "q29",
+      "group": "answerable",
+      "expected": [
+        "notary"
+      ],
+      "missCause": null,
+      "default": [
+        "notary"
+      ],
+      "lowerThreshold": [
+        "notary"
+      ],
+      "agreement": [
+        "notary"
+      ],
+      "strictAgreement": [
+        "notary"
+      ]
+    },
+    {
+      "id": "q30",
+      "group": "answerable",
+      "expected": [
+        "cache"
+      ],
+      "missCause": "belowThresholdEmpty",
+      "default": [],
+      "lowerThreshold": [
+        "cache"
+      ],
+      "agreement": [
+        "cache"
+      ],
+      "strictAgreement": [
+        "cache"
+      ]
+    },
+    {
+      "id": "q31",
+      "group": "answerable",
+      "expected": [
+        "lid"
+      ],
+      "missCause": null,
+      "default": [
+        "lid",
+        "pail"
+      ],
+      "lowerThreshold": [
+        "lid",
+        "pail",
+        "sprout"
+      ],
+      "agreement": [
+        "lid",
+        "pail"
+      ],
+      "strictAgreement": [
+        "lid",
+        "pail"
+      ]
+    },
+    {
+      "id": "q32",
+      "group": "answerable",
+      "expected": [
+        "wave"
+      ],
+      "missCause": null,
+      "default": [
+        "wave",
+        "bell"
+      ],
+      "lowerThreshold": [
+        "wave",
+        "bell"
+      ],
+      "agreement": [
+        "wave",
+        "bell"
+      ],
+      "strictAgreement": [
+        "wave",
+        "bell"
+      ]
+    },
+    {
+      "id": "q33",
+      "group": "answerable",
+      "expected": [
+        "rubber"
+      ],
+      "missCause": null,
+      "default": [
+        "rubber"
+      ],
+      "lowerThreshold": [
+        "rubber",
+        "bell"
+      ],
+      "agreement": [
+        "rubber"
+      ],
+      "strictAgreement": [
+        "rubber"
+      ]
+    },
+    {
+      "id": "q34",
+      "group": "answerable",
+      "expected": [
+        "switch"
+      ],
+      "missCause": null,
+      "default": [
+        "switch",
+        "tap",
+        "fountain-before"
+      ],
+      "lowerThreshold": [
+        "switch",
+        "tap",
+        "fountain-before"
+      ],
+      "agreement": [
+        "switch",
+        "tap",
+        "fountain-before"
+      ],
+      "strictAgreement": [
+        "switch",
+        "tap",
+        "fountain-before"
+      ]
+    },
+    {
+      "id": "q35",
+      "group": "answerable",
+      "expected": [
+        "arms"
+      ],
+      "missCause": null,
+      "default": [
+        "arms"
+      ],
+      "lowerThreshold": [
+        "arms",
+        "notary",
+        "lantern-late"
+      ],
+      "agreement": [
+        "arms"
+      ],
+      "strictAgreement": [
+        "arms"
+      ]
+    },
+    {
+      "id": "q36",
+      "group": "answerable",
+      "expected": [
+        "frame"
+      ],
+      "missCause": null,
+      "default": [
+        "frame"
+      ],
+      "lowerThreshold": [
+        "frame",
+        "arms",
+        "canvas"
+      ],
+      "agreement": [
+        "frame"
+      ],
+      "strictAgreement": [
+        "frame"
+      ]
+    },
+    {
+      "id": "c01",
+      "group": "conflict",
+      "expected": [
+        "reading-before",
+        "reading-after"
+      ],
+      "missCause": null,
+      "default": [
+        "reading-before",
+        "reading-after"
+      ],
+      "lowerThreshold": [
+        "reading-before",
+        "reading-after",
+        "lantern-late"
+      ],
+      "agreement": [
+        "reading-before",
+        "reading-after"
+      ],
+      "strictAgreement": [
+        "reading-before",
+        "reading-after"
+      ]
+    },
+    {
+      "id": "c02",
+      "group": "conflict",
+      "expected": [
+        "fountain-before",
+        "fountain-after"
+      ],
+      "missCause": null,
+      "default": [
+        "fountain-after",
+        "fountain-before"
+      ],
+      "lowerThreshold": [
+        "fountain-after",
+        "fountain-before",
+        "switch"
+      ],
+      "agreement": [
+        "fountain-after",
+        "fountain-before"
+      ],
+      "strictAgreement": [
+        "fountain-after",
+        "fountain-before"
+      ]
+    },
+    {
+      "id": "c03",
+      "group": "conflict",
+      "expected": [
+        "booklet-early",
+        "booklet-late"
+      ],
+      "missCause": null,
+      "default": [
+        "booklet-late",
+        "booklet-early",
+        "binder"
+      ],
+      "lowerThreshold": [
+        "booklet-late",
+        "booklet-early",
+        "binder"
+      ],
+      "agreement": [
+        "booklet-late",
+        "booklet-early",
+        "binder"
+      ],
+      "strictAgreement": [
+        "booklet-late",
+        "booklet-early",
+        "binder"
+      ]
+    },
+    {
+      "id": "c04",
+      "group": "conflict",
+      "expected": [
+        "lantern-early",
+        "lantern-late"
+      ],
+      "missCause": null,
+      "default": [
+        "lantern-late",
+        "lantern-early"
+      ],
+      "lowerThreshold": [
+        "lantern-late",
+        "lantern-early",
+        "booklet-late"
+      ],
+      "agreement": [
+        "lantern-late",
+        "lantern-early"
+      ],
+      "strictAgreement": [
+        "lantern-late",
+        "lantern-early"
+      ]
+    },
+    {
+      "id": "c05",
+      "group": "conflict",
+      "expected": [
+        "market-before",
+        "market-after"
+      ],
+      "missCause": null,
+      "default": [
+        "market-after",
+        "market-before"
+      ],
+      "lowerThreshold": [
+        "market-after",
+        "market-before",
+        "lantern-late"
+      ],
+      "agreement": [
+        "market-after",
+        "market-before"
+      ],
+      "strictAgreement": [
+        "market-after",
+        "market-before"
+      ]
+    },
+    {
+      "id": "c06",
+      "group": "conflict",
+      "expected": [
+        "hike-before",
+        "hike-after"
+      ],
+      "missCause": null,
+      "default": [
+        "hike-before",
+        "hike-after",
+        "booklet-late"
+      ],
+      "lowerThreshold": [
+        "hike-before",
+        "hike-after",
+        "booklet-late"
+      ],
+      "agreement": [
+        "hike-before",
+        "hike-after",
+        "booklet-late"
+      ],
+      "strictAgreement": [
+        "hike-before",
+        "hike-after",
+        "booklet-late"
+      ]
+    },
+    {
+      "id": "c07",
+      "group": "conflict",
+      "expected": [
+        "receipt-before",
+        "receipt-after"
+      ],
+      "missCause": null,
+      "default": [
+        "receipt-after",
+        "receipt-before"
+      ],
+      "lowerThreshold": [
+        "receipt-after",
+        "receipt-before"
+      ],
+      "agreement": [
+        "receipt-after",
+        "receipt-before"
+      ],
+      "strictAgreement": [
+        "receipt-after",
+        "receipt-before"
+      ]
+    },
+    {
+      "id": "n01",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "sieve"
+      ],
+      "lowerThreshold": [
+        "sieve",
+        "sprout"
+      ],
+      "agreement": [
+        "sieve"
+      ],
+      "strictAgreement": [
+        "sieve"
+      ]
+    },
+    {
+      "id": "n02",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "reading-after",
+        "reading-before"
+      ],
+      "lowerThreshold": [
+        "reading-after",
+        "reading-before",
+        "market-after"
+      ],
+      "agreement": [
+        "reading-after",
+        "reading-before"
+      ],
+      "strictAgreement": [
+        "reading-after",
+        "reading-before"
+      ]
+    },
+    {
+      "id": "n03",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "tile"
+      ],
+      "lowerThreshold": [
+        "tile"
+      ],
+      "agreement": [
+        "tile"
+      ],
+      "strictAgreement": [
+        "tile"
+      ]
+    },
+    {
+      "id": "n04",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "sound"
+      ],
+      "lowerThreshold": [
+        "sound"
+      ],
+      "agreement": [
+        "sound"
+      ],
+      "strictAgreement": [
+        "sound"
+      ]
+    },
+    {
+      "id": "n05",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "market-before",
+        "market-after"
+      ],
+      "lowerThreshold": [
+        "market-before",
+        "market-after"
+      ],
+      "agreement": [
+        "market-before",
+        "market-after"
+      ],
+      "strictAgreement": [
+        "market-before",
+        "market-after"
+      ]
+    },
+    {
+      "id": "n06",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "fountain-before"
+      ],
+      "lowerThreshold": [
+        "fountain-before",
+        "fountain-after"
+      ],
+      "agreement": [
+        "fountain-before"
+      ],
+      "strictAgreement": [
+        "fountain-before"
+      ]
+    },
+    {
+      "id": "n07",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "booklet-late",
+        "booklet-early"
+      ],
+      "lowerThreshold": [
+        "booklet-late",
+        "booklet-early"
+      ],
+      "agreement": [
+        "booklet-late",
+        "booklet-early"
+      ],
+      "strictAgreement": [
+        "booklet-late",
+        "booklet-early"
+      ]
+    },
+    {
+      "id": "n08",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "tide"
+      ],
+      "lowerThreshold": [
+        "tide"
+      ],
+      "agreement": [
+        "tide"
+      ],
+      "strictAgreement": [
+        "tide"
+      ]
+    },
+    {
+      "id": "n09",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "graph"
+      ],
+      "lowerThreshold": [
+        "graph"
+      ],
+      "agreement": [
+        "graph"
+      ],
+      "strictAgreement": [
+        "graph"
+      ]
+    },
+    {
+      "id": "n10",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "lantern-late",
+        "lantern-early"
+      ],
+      "lowerThreshold": [
+        "lantern-late",
+        "lantern-early",
+        "reading-after"
+      ],
+      "agreement": [
+        "lantern-late",
+        "lantern-early"
+      ],
+      "strictAgreement": [
+        "lantern-late",
+        "lantern-early"
+      ]
+    },
+    {
+      "id": "n11",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "mail"
+      ],
+      "lowerThreshold": [
+        "mail",
+        "lantern-late"
+      ],
+      "agreement": [
+        "mail"
+      ],
+      "strictAgreement": [
+        "mail"
+      ]
+    },
+    {
+      "id": "n12",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "notary"
+      ],
+      "lowerThreshold": [
+        "notary"
+      ],
+      "agreement": [
+        "notary"
+      ],
+      "strictAgreement": [
+        "notary"
+      ]
+    },
+    {
+      "id": "n13",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "clay"
+      ],
+      "lowerThreshold": [
+        "clay"
+      ],
+      "agreement": [
+        "clay"
+      ],
+      "strictAgreement": [
+        "clay"
+      ]
+    },
+    {
+      "id": "n14",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "hike-before",
+        "hike-after"
+      ],
+      "lowerThreshold": [
+        "hike-before",
+        "hike-after"
+      ],
+      "agreement": [
+        "hike-before",
+        "hike-after"
+      ],
+      "strictAgreement": [
+        "hike-before",
+        "hike-after"
+      ]
+    },
+    {
+      "id": "n15",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [
+        "shoes"
+      ],
+      "lowerThreshold": [
+        "shoes"
+      ],
+      "agreement": [
+        "shoes"
+      ],
+      "strictAgreement": [
+        "shoes"
+      ]
+    },
+    {
+      "id": "n16",
+      "group": "nearTopic",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [
+        "switch"
+      ],
+      "agreement": [
+        "switch"
+      ],
+      "strictAgreement": []
+    },
+    {
+      "id": "n17",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "n18",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "n19",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "n20",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "n21",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "n22",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "n23",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "n24",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "n25",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    },
+    {
+      "id": "n26",
+      "group": "unrelated",
+      "expected": [],
+      "missCause": null,
+      "default": [],
+      "lowerThreshold": [],
+      "agreement": [],
+      "strictAgreement": []
+    }
+  ],
+  "receiptSha256": "d0d1484d9b013d706bcb37f9456e1837e47954274e7a0f95fa2b3e66f81750df",
+  "evaluatorSha256": "e0d9820966f86c7c60c95b79a144685aeec1468b8d9d261ff0913f64d31ade96"
+}

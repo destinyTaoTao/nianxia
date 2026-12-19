@@ -1,0 +1,153 @@
+{
+  "corpusSha256": "573131df54cfd16c665b4b2053b3dd3655b69a53fc8a7210beb99e45995a8d7f",
+  "baselineReceiptSha256": "173d8a7e9627cbf436a1388576221674e84b0ee6b0ae3cbd33f8c28bccf0b8bb",
+  "productReceiptSha256": "0750589eeae82a0ee5b5bfa926e068936ed8336f989abbd465535d0eb4c6b117",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "queries": 69,
+  "ordinaryAndDatedMatch": true,
+  "dartHttpAttempts": 0,
+  "metrics": {
+    "answerable": {
+      "before": 33,
+      "after": 33,
+      "total": 36,
+      "newlyEmpty": []
+    },
+    "conflict": {
+      "before": 7,
+      "after": 7,
+      "total": 7,
+      "newlyEmpty": []
+    },
+    "nearTopic": {
+      "before": 15,
+      "after": 9,
+      "total": 16,
+      "newlyEmpty": [
+        "n07",
+        "n08",
+        "n10",
+        "n13",
+        "n14",
+        "n15"
+      ]
+    },
+    "unrelated": {
+      "before": 0,
+      "after": 0,
+      "total": 10,
+      "newlyEmpty": []
+    }
+  },
+  "previouslySuccessfulLost": [],
+  "newUnrelatedFalseReturns": [],
+  "changedQueries": [
+    {
+      "id": "c06",
+      "group": "conflict",
+      "before": {
+        "top3": [
+          "hike-before",
+          "hike-after",
+          "booklet-late"
+        ],
+        "total": 8
+      },
+      "after": {
+        "top3": [
+          "hike-before",
+          "hike-after"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "id": "n07",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "booklet-late",
+          "booklet-early"
+        ],
+        "total": 2
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n08",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "tide"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n10",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "lantern-late",
+          "lantern-early"
+        ],
+        "total": 2
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n13",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "clay"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n14",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "hike-before",
+          "hike-after"
+        ],
+        "total": 2
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n15",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "shoes"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    }
+  ],
+  "passesSelection": true
+}

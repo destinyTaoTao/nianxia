@@ -1,0 +1,132 @@
+{
+  "corpusSha256": "79c6f2a88f177923a2dc93b4b06ab7c22a76d095bb188e5e5d18069fa45cbcc5",
+  "baselineReceiptSha256": "c276a0b2f7d483b398f07b4824787ee878579bde06fcd070a7dda5cf84652be7",
+  "productReceiptSha256": "f16d6fae110877a5b012b0d3f3d3a1a83cfa17896efcedf63c000065fbad95eb",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "queries": 43,
+  "ordinaryAndDatedMatch": true,
+  "dartHttpAttempts": 0,
+  "metrics": {
+    "answerable": {
+      "before": 21,
+      "after": 21,
+      "total": 22,
+      "newlyEmpty": []
+    },
+    "conflict": {
+      "before": 3,
+      "after": 3,
+      "total": 3,
+      "newlyEmpty": []
+    },
+    "nearTopic": {
+      "before": 11,
+      "after": 5,
+      "total": 12,
+      "newlyEmpty": [
+        "n01",
+        "n02",
+        "n03",
+        "n04",
+        "n05",
+        "n06"
+      ]
+    },
+    "unrelated": {
+      "before": 0,
+      "after": 0,
+      "total": 6,
+      "newlyEmpty": []
+    }
+  },
+  "previouslySuccessfulLost": [],
+  "newUnrelatedFalseReturns": [],
+  "changedQueries": [
+    {
+      "id": "n01",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p01",
+          "p14"
+        ],
+        "total": 2
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n02",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p02"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n03",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p03"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n04",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p04"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n05",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p05"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n06",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p06"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    }
+  ],
+  "passesSelection": true
+}

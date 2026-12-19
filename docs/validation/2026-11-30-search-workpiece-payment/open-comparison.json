@@ -1,0 +1,271 @@
+{
+  "blind": {
+    "baselineReceiptSha256": "b874eef2744392eb5573e62dc8fa3a6b5014478b779a8a98ce545be270054089",
+    "candidateReceiptSha256": "b874eef2744392eb5573e62dc8fa3a6b5014478b779a8a98ce545be270054089",
+    "corpusSha256": "a8473bf21a374325da0423d4f6090861ac392951b4df8767aab51626bed3167e",
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "queries": 44,
+    "ordinaryAndDatedMatch": true,
+    "dartHttpAttempts": 0,
+    "metrics": {
+      "answerableTop3": {
+        "before": 20,
+        "after": 20,
+        "total": 20,
+        "afterCounted": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q15",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20"
+        ]
+      },
+      "aliasTop3": {
+        "before": 16,
+        "after": 16,
+        "total": 16,
+        "afterCounted": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q15",
+          "q16"
+        ]
+      },
+      "otherAnswerableTop3": {
+        "before": 4,
+        "after": 4,
+        "total": 4,
+        "afterCounted": [
+          "q17",
+          "q18",
+          "q19",
+          "q20"
+        ]
+      },
+      "differentWorkpieceFalseReturn": {
+        "before": 14,
+        "after": 14,
+        "total": 15,
+        "afterCounted": [
+          "n01",
+          "n02",
+          "n03",
+          "n04",
+          "n05",
+          "n06",
+          "n07",
+          "n08",
+          "n10",
+          "n11",
+          "n12",
+          "n13",
+          "n14",
+          "n15"
+        ]
+      },
+      "unallocatedOrWrongModelFalseReturn": {
+        "before": 2,
+        "after": 2,
+        "total": 2,
+        "afterCounted": [
+          "n16",
+          "n17"
+        ]
+      },
+      "unrelatedFalseReturn": {
+        "before": 1,
+        "after": 1,
+        "total": 6,
+        "afterCounted": [
+          "n23"
+        ]
+      },
+      "priceVersionsTop3": {
+        "before": 1,
+        "after": 1,
+        "total": 1,
+        "afterCounted": [
+          "c01"
+        ]
+      }
+    },
+    "previouslySuccessfulLost": [],
+    "changedQueries": []
+  },
+  "recheckAfterReveal": {
+    "baselineReceiptSha256": "b874eef2744392eb5573e62dc8fa3a6b5014478b779a8a98ce545be270054089",
+    "candidateReceiptSha256": "39df56183ad131791876b4288a731116c1303bff8c63cb591bad3d6d19edc18d",
+    "corpusSha256": "a8473bf21a374325da0423d4f6090861ac392951b4df8767aab51626bed3167e",
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "queries": 44,
+    "ordinaryAndDatedMatch": true,
+    "dartHttpAttempts": 0,
+    "metrics": {
+      "answerableTop3": {
+        "before": 20,
+        "after": 20,
+        "total": 20,
+        "afterCounted": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q15",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20"
+        ]
+      },
+      "aliasTop3": {
+        "before": 16,
+        "after": 16,
+        "total": 16,
+        "afterCounted": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q15",
+          "q16"
+        ]
+      },
+      "otherAnswerableTop3": {
+        "before": 4,
+        "after": 4,
+        "total": 4,
+        "afterCounted": [
+          "q17",
+          "q18",
+          "q19",
+          "q20"
+        ]
+      },
+      "differentWorkpieceFalseReturn": {
+        "before": 14,
+        "after": 14,
+        "total": 15,
+        "afterCounted": [
+          "n01",
+          "n02",
+          "n03",
+          "n04",
+          "n05",
+          "n06",
+          "n07",
+          "n08",
+          "n10",
+          "n11",
+          "n12",
+          "n13",
+          "n14",
+          "n15"
+        ]
+      },
+      "unallocatedOrWrongModelFalseReturn": {
+        "before": 2,
+        "after": 1,
+        "total": 2,
+        "afterCounted": [
+          "n16"
+        ]
+      },
+      "unrelatedFalseReturn": {
+        "before": 1,
+        "after": 1,
+        "total": 6,
+        "afterCounted": [
+          "n23"
+        ]
+      },
+      "priceVersionsTop3": {
+        "before": 1,
+        "after": 1,
+        "total": 1,
+        "afterCounted": [
+          "c01"
+        ]
+      }
+    },
+    "previouslySuccessfulLost": [],
+    "changedQueries": [
+      {
+        "id": "q20",
+        "before": {
+          "top3": [
+            "p19",
+            "p20"
+          ],
+          "total": 2
+        },
+        "after": {
+          "top3": [
+            "p20"
+          ],
+          "total": 1
+        }
+      },
+      {
+        "id": "n17",
+        "before": {
+          "top3": [
+            "p20"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      }
+    ]
+  }
+}

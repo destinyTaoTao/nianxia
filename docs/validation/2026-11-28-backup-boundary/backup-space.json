@@ -1,0 +1,50 @@
+{
+  "platform": "macos",
+  "sqlite": "3.51.0",
+  "scenarios": [
+    {
+      "sourceRows": 10000,
+      "uniqueAudio": 1,
+      "readable": false,
+      "samples": 5,
+      "estimatedBytes": 392398528,
+      "beforeMedianUs": 99612,
+      "afterMedianUs": 1139,
+      "snapshotSha256": "f8d8aefa2afab0ad3ca168cc78bf1184fddd776bcf14a9ed79e2ced08819b019",
+      "sampleAudioSha256": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc"
+    },
+    {
+      "sourceRows": 10000,
+      "uniqueAudio": 1,
+      "readable": true,
+      "samples": 5,
+      "estimatedBytes": 71990572,
+      "beforeMedianUs": 666,
+      "afterMedianUs": 763,
+      "snapshotSha256": "f8d8aefa2afab0ad3ca168cc78bf1184fddd776bcf14a9ed79e2ced08819b019",
+      "sampleAudioSha256": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc"
+    },
+    {
+      "sourceRows": 1000,
+      "uniqueAudio": 1000,
+      "readable": false,
+      "samples": 5,
+      "estimatedBytes": 69923808,
+      "beforeMedianUs": 8052,
+      "afterMedianUs": 8723,
+      "snapshotSha256": "e2a3517b8a0b3b29721118ac6bc45e8c0385d1124cd68c4898b9a330a519c3f9",
+      "sampleAudioSha256": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc"
+    },
+    {
+      "sourceRows": 1000,
+      "uniqueAudio": 1000,
+      "readable": true,
+      "samples": 5,
+      "estimatedBytes": 69923808,
+      "beforeMedianUs": 7788,
+      "afterMedianUs": 7735,
+      "snapshotSha256": "e2a3517b8a0b3b29721118ac6bc45e8c0385d1124cd68c4898b9a330a519c3f9",
+      "sampleAudioSha256": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc"
+    }
+  ]
+}

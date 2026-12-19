@@ -1,0 +1,21 @@
+{
+  "priorFreezeSha256": "155fc491fc105c1e51eadaee43f915edac7429d3a5e2660ada41eaba0464e059",
+  "policySha256": "8c74ad62f658ef21e230cf18a0e9cf609d774ed003fc836efbb02d4b5a30d83e",
+  "change": [
+    "priced lists with a strongly matching target postponed or unpriced",
+    "a uniquely requested weekday pending while timed clauses explicitly use other days"
+  ],
+  "development": {
+    "prior_release_holdout": [
+      "n02",
+      "n19",
+      "n22"
+    ],
+    "first_blind_then_development": [
+      "n02",
+      "n16",
+      "n17"
+    ]
+  },
+  "criterion": "On a fresh, closed holdout reduce same-topic nonempty queries, preserve each original Top-3 single and two-source hit, add zero unrelated false returns."
+}

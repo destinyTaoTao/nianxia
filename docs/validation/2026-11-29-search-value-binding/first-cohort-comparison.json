@@ -1,0 +1,86 @@
+{
+  "corpusSha256": "80eb1baa50bc3be1ece880c239180bca5945ec75347051f1791559baf2d5675c",
+  "baselineReceiptSha256": "104e1aea1aa3badfb7566f4f6c138595747dbdb71c6be55d8187b28cfaf6986c",
+  "productReceiptSha256": "26983b3ff49c14c75e54e1a0917b693aea9e95d6d72e1ee2b31a7c5a47a8e519",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "queries": 92,
+  "ordinaryAndDatedMatch": true,
+  "dartHttpAttempts": 0,
+  "metrics": {
+    "answerable": {
+      "before": 39,
+      "after": 39,
+      "total": 44,
+      "newlyEmpty": []
+    },
+    "conflict": {
+      "before": 4,
+      "after": 4,
+      "total": 5,
+      "newlyEmpty": []
+    },
+    "nearTopic": {
+      "before": 35,
+      "after": 32,
+      "total": 35,
+      "newlyEmpty": [
+        "n02",
+        "n16",
+        "n17"
+      ]
+    },
+    "unrelated": {
+      "before": 0,
+      "after": 0,
+      "total": 8,
+      "newlyEmpty": []
+    }
+  },
+  "previouslySuccessfulLost": [],
+  "newUnrelatedFalseReturns": [],
+  "changedQueries": [
+    {
+      "id": "n02",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "r02"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n16",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "r17"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n17",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "r18"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    }
+  ],
+  "passesSelection": true
+}

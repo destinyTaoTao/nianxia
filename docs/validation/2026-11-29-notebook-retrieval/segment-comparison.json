@@ -1,0 +1,265 @@
+{
+  "identity": {
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "modelFiles": {
+      "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+      "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+    },
+    "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+    "platform": "macos"
+  },
+  "protocol": {
+    "compare.py": "e49e7d054b01dac113aaccfdb1c9b614aee82de0fcee22d23b0ab3debe4b2d77",
+    "compare_segments.py": "3429391a9055075bd826bf8f667f603b3b2bc05a20fb3c08d32c9b90d792ecfe",
+    "segment_probe_test.dart": "f5fd7938929d754f747df165f535f8d5505eb0bd7846dc3a978ffa12871d7058"
+  },
+  "reports": {
+    "dev": {
+      "corpusSha256": "8ee64270a7709565195846c34e01ffbd1dc48e8feaed3d51f516972f03eac475",
+      "cost": {
+        "dartHttpAttempts": 0,
+        "documents": 998,
+        "rawFloat32Bytes": 8566784,
+        "scoresSha256": "03780ecc3bdf5bc2f9b1e40cba7ab5b88ef2634fd9d36a143166004bfc92d7d6",
+        "segmentInferenceP50Us": 7272,
+        "segmentInferenceP95Us": 17062,
+        "segmentInferenceTotalUs": 33743176,
+        "segmentVectors": 4183,
+        "uniqueSegmentInferences": 4086
+      },
+      "frozenFallback": {
+        "answer": {
+          "passed": 41,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 0,
+          "total": 40
+        }
+      },
+      "frozenNewHits": [
+        "6628609#0"
+      ],
+      "frozenNewUnsupported": [],
+      "production": {
+        "answer": {
+          "passed": 40,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 0,
+          "total": 40
+        }
+      },
+      "segmentMaxCutoff060": {
+        "answer": {
+          "passed": 43,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 0,
+          "total": 40
+        }
+      },
+      "segmentMaxUnthresholded": {
+        "answer": {
+          "passed": 43,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 0,
+          "total": 40
+        }
+      },
+      "wholeUnthresholded": {
+        "answer": {
+          "passed": 42,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 0,
+          "total": 40
+        }
+      }
+    },
+    "notebook": {
+      "corpusSha256": "781973225919ac0dbbf026a3024b172205a830f600eca44fcee5ffb2b2256f60",
+      "cost": {
+        "dartHttpAttempts": 0,
+        "documents": 46,
+        "rawFloat32Bytes": 94208,
+        "scoresSha256": "4af8ec4a51a3c037d5ace93e67e0983a49941bdf479305a0f0382b4d1640b574",
+        "segmentInferenceP50Us": 4367,
+        "segmentInferenceP95Us": 6107,
+        "segmentInferenceTotalUs": 204274,
+        "segmentVectors": 46,
+        "uniqueSegmentInferences": 46
+      },
+      "frozenFallback": {
+        "answer": {
+          "passed": 17,
+          "total": 34
+        },
+        "conflict": {
+          "passed": 6,
+          "total": 6
+        },
+        "nearMissingFact": {
+          "passed": 7,
+          "total": 10
+        },
+        "unrelated": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "frozenNewHits": [],
+      "frozenNewUnsupported": [],
+      "production": {
+        "answer": {
+          "passed": 17,
+          "total": 34
+        },
+        "conflict": {
+          "passed": 6,
+          "total": 6
+        },
+        "nearMissingFact": {
+          "passed": 7,
+          "total": 10
+        },
+        "unrelated": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "segmentMaxCutoff060": {
+        "answer": {
+          "passed": 17,
+          "total": 34
+        },
+        "conflict": {
+          "passed": 6,
+          "total": 6
+        },
+        "nearMissingFact": {
+          "passed": 7,
+          "total": 10
+        },
+        "unrelated": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "segmentMaxUnthresholded": {
+        "answer": {
+          "passed": 33,
+          "total": 34
+        },
+        "conflict": {
+          "passed": 6,
+          "total": 6
+        },
+        "nearMissingFact": {
+          "passed": 0,
+          "total": 10
+        },
+        "unrelated": {
+          "passed": 0,
+          "total": 6
+        }
+      },
+      "wholeUnthresholded": {
+        "answer": {
+          "passed": 33,
+          "total": 34
+        },
+        "conflict": {
+          "passed": 6,
+          "total": 6
+        },
+        "nearMissingFact": {
+          "passed": 0,
+          "total": 10
+        },
+        "unrelated": {
+          "passed": 0,
+          "total": 6
+        }
+      }
+    },
+    "test": {
+      "corpusSha256": "3575ab4989ab2e5397a7a7ded93f3af5737c7ab74ff52a4d1851b486f6ae1975",
+      "cost": {
+        "dartHttpAttempts": 0,
+        "documents": 997,
+        "rawFloat32Bytes": 8069120,
+        "scoresSha256": "47e454273589432fd2ec84cbd97262187a7e2d8f211703362df4fccfaa25777c",
+        "segmentInferenceP50Us": 7649,
+        "segmentInferenceP95Us": 18415,
+        "segmentInferenceTotalUs": 33926001,
+        "segmentVectors": 3940,
+        "uniqueSegmentInferences": 3870
+      },
+      "frozenFallback": {
+        "answer": {
+          "passed": 49,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 2,
+          "total": 40
+        }
+      },
+      "frozenNewHits": [],
+      "frozenNewUnsupported": [],
+      "production": {
+        "answer": {
+          "passed": 49,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 2,
+          "total": 40
+        }
+      },
+      "segmentMaxCutoff060": {
+        "answer": {
+          "passed": 44,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 0,
+          "total": 40
+        }
+      },
+      "segmentMaxUnthresholded": {
+        "answer": {
+          "passed": 44,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 0,
+          "total": 40
+        }
+      },
+      "wholeUnthresholded": {
+        "answer": {
+          "passed": 50,
+          "total": 60
+        },
+        "noAnswer": {
+          "passed": 0,
+          "total": 40
+        }
+      }
+    }
+  },
+  "rule": {
+    "cutoff": 0.62,
+    "limit": 6,
+    "weight": 0.5
+  },
+  "schemaVersion": 1,
+  "selectionSha256": "f8f2f2de69173d394e61a9d1bae6e2dcf5104db6791ad988e115a594f95fe3a2"
+}

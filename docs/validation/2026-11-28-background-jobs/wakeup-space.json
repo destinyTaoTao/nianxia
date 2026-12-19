@@ -1,0 +1,192 @@
+{
+  "hostGate": {
+    "command": "bash tool/check.sh",
+    "focusedPassed": 35,
+    "pythonPassed": 76,
+    "flutterPassed": 653,
+    "flutterSkipped": 1,
+    "analysisPassed": true,
+    "heapRetained": 0,
+    "heapSampleSize": 48
+  },
+  "scope": "Write-time SQLITE_FULL in the job sidecar on an open notebook. In-memory acknowledgements are retried by the same process.",
+  "redTests": [
+    "periodic notifications delayed a pending wakeup until after the deadline",
+    "an empty queue had no wakeup after capacity was restored",
+    "an unacknowledged running lease had no recovery deadline"
+  ],
+  "android": {
+    "schemaVersion": 1,
+    "platform": "android",
+    "target": "acceptance",
+    "mode": "release",
+    "apk": {
+      "sha256": "525509fece9693ffb9d177b9aad9f4a3f2485aab156ca870b72e27ed20aa6e0b",
+      "bytes": 45530545
+    },
+    "formalPackagePaths": "present-paths-unchanged",
+    "offline": "not-requested",
+    "result": {
+      "applicationId": "app.nianxia.nianxia.test",
+      "runId": "ebb56c27-6921-459e-807c-dbc0befea5e5",
+      "case": "local-jobs",
+      "passed": true,
+      "metrics": {
+        "sourceRows": 3,
+        "committedTranscriptReplayed": 0,
+        "staleLeaseRejected": 1,
+        "inFlightActionReleased": 1,
+        "sourceSchema": 2,
+        "captureStateWakeup": 1,
+        "transientReadinessRecovered": 1,
+        "continuousNotificationWakeup": 1,
+        "queueSpaceRecovered": 1,
+        "ownerLeaseProtected": 1
+      }
+    }
+  },
+  "healthyJobBenchmark": {
+    "host": "Apple M4 host, Dart 3.13.7, SQLite real writes and synthetic source",
+    "scope": "discover, claim, write fixed vector, acknowledge, and finish all 1200 jobs; no model inference",
+    "aot": {
+      "mode": "Dart AOT",
+      "unit": "us",
+      "order": [
+        "before-1",
+        "after-1",
+        "after-2",
+        "before-2"
+      ],
+      "results": {
+        "before": {
+          "median": 837671.0,
+          "min": 833829,
+          "max": 844779,
+          "raw": [
+            {
+              "records": 1200,
+              "charactersPerRecord": 1024,
+              "sampleMicros": [
+                844779,
+                835245,
+                838268,
+                833829
+              ]
+            },
+            {
+              "records": 1200,
+              "charactersPerRecord": 1024,
+              "sampleMicros": [
+                837074,
+                834126,
+                841727,
+                840728
+              ]
+            }
+          ]
+        },
+        "after": {
+          "median": 841906.0,
+          "min": 836787,
+          "max": 864187,
+          "raw": [
+            {
+              "records": 1200,
+              "charactersPerRecord": 1024,
+              "sampleMicros": [
+                864187,
+                842230,
+                836787,
+                837389
+              ]
+            },
+            {
+              "records": 1200,
+              "charactersPerRecord": 1024,
+              "sampleMicros": [
+                838517,
+                842893,
+                841582,
+                842322
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "jit": {
+      "mode": "Flutter test JIT",
+      "unit": "ms",
+      "order": [
+        "before-1",
+        "after-1",
+        "after-2",
+        "before-2"
+      ],
+      "results": {
+        "before": {
+          "median": 855.5,
+          "min": 841,
+          "max": 987,
+          "raw": [
+            {
+              "sampleMillis": [
+                987,
+                852,
+                841
+              ],
+              "medianMillis": 852,
+              "records": 1200,
+              "charactersPerRecord": 1024
+            },
+            {
+              "sampleMillis": [
+                926,
+                859,
+                849
+              ],
+              "medianMillis": 859,
+              "records": 1200,
+              "charactersPerRecord": 1024
+            }
+          ]
+        },
+        "after": {
+          "median": 915.5,
+          "min": 856,
+          "max": 1023,
+          "raw": [
+            {
+              "sampleMillis": [
+                949,
+                874,
+                1023
+              ],
+              "medianMillis": 949,
+              "records": 1200,
+              "charactersPerRecord": 1024
+            },
+            {
+              "sampleMillis": [
+                950,
+                882,
+                856
+              ],
+              "medianMillis": 882,
+              "records": 1200,
+              "charactersPerRecord": 1024
+            }
+          ]
+        }
+      }
+    }
+  },
+  "sourceSha256": {
+    "schedulerBefore": "9802dd8519b49446975c1f4792b51feb5d64b9182b492238fd742a0fc3d7383d",
+    "jobStoreBefore": "7a286e62e77c9b3a5e8e5db64a61ec1ba8e06db92617d707c95f5145eea79bda",
+    "scheduler": "c90e321f80fd9dadb72e8fb1a36b54e1cbca3f4943c64d9471d6c00db9efced5",
+    "jobStore": "8748186e20d4427cafa221a14c834b8e0bd9982142325faf9e7d0e8c4a5cd9a9",
+    "deviceRegression": "762a857b69c4249d695bcb6395df3b20396761cae186e4ecc6e3a130c947a710",
+    "aotProbe": "0c84d1fcb15cc9731675280f43c8abfb0854770ca6378897cda689c281452ad4"
+  }
+}

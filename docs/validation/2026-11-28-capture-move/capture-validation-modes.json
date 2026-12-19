@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 1,
+  "gitBase": "1ea0cfc873c26d7c1e2ebbc50857978a2897e73f",
+  "target": {
+    "platform": "android",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "device": "isolated-emulator",
+    "flutter": "3.47.9"
+  },
+  "preChange": {
+    "sourceSha256": {
+      "integration_test/hold_recording_test.dart": "441f68da37afe50b4f765b6c7cf7afb82c6c5fd91b03cc5248f13ad9f9cafc39",
+      "integration_test/voice_append_test.dart": "d9cb5f923d9d2349892e5a522a8196e738500297897804ea88515a42c6206e15"
+    },
+    "releaseFailures": [
+      "hold-recording",
+      "voice-append"
+    ],
+    "exception": "MissingPluginException",
+    "method": "convertFlutterSurfaceToImage",
+    "channel": "plugins.flutter.io/integration_test"
+  },
+  "verifiedSourceSha256": {
+    "integration_test/hold_recording_test.dart": "d7e4e0f4bb302fba30ee1334c187c93a26157c3a388229d5f75db625557dd0ff",
+    "integration_test/voice_append_test.dart": "0305522a720fc4115dfda61a904f5e1e5cd87cc5559c117fb99da334196243db",
+    "integration_test/support/validation_screenshots.dart": "75dbb017638bd3993efbd139cc974e3d9570db47415550fa6ba6f9818f40d3d2"
+  },
+  "pngAudit": {
+    "files": 60,
+    "width": 1080,
+    "height": 2400,
+    "validated": [
+      "signature",
+      "chunk-crc",
+      "image-chunks",
+      "count-per-run"
+    ],
+    "visuallyReviewedReleaseScreenshots": {
+      "hold-recording": [
+        "retry-saved-light.png"
+      ],
+      "voice-append": [
+        "origin-native-light.png",
+        "playing-native-light.png"
+      ]
+    }
+  },
+  "hostGate": {
+    "command": "bash tool/check.sh",
+    "passed": true,
+    "pythonPassed": 76,
+    "flutterPassed": 636,
+    "flutterSkipped": 1,
+    "staticAnalysisPassed": true,
+    "retentionCheckPassed": true,
+    "retainedSearchResults": 0,
+    "retentionSampleSize": 48
+  },
+  "runs": {
+    "hold-recording-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "729b2ee56247116a2bfa6ef6f5c4aaddada766dbb9420ef530a22c519aae42f0",
+          "bytes": 51990889
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "03dd6dae-df27-4c55-a89b-395766fb64f4",
+          "case": "hold-recording",
+          "passed": true,
+          "metrics": {
+            "sourceRows": 4,
+            "normalSaves": 2,
+            "explicitCancels": 2,
+            "saveFailureAndRetry": 1,
+            "lightAndDarkScreens": 1,
+            "deviceMicrophone": 1,
+            "screenshots": 10,
+            "flutterSurfaceScreenshots": 10
+          }
+        }
+      },
+      "screenshotSha256": {
+        "cancel-candidate-dark.png": "6116674438b2f667727f58d4edf30d152cc62cddec9a561b3a34f30becf12aff",
+        "cancel-candidate-light.png": "882e0b7356d5d5e3e54dcf6fe0458abfa33811a74a23a094a87ede4e97b09048",
+        "home-dark.png": "da7f733f69b1196c8811615a145ddb697e329190b9be102797c10976adff2252",
+        "home-light.png": "2f5491d2dec9f37046decde4d10a2a3363691aa232b77f500a976e1ebc9f51ab",
+        "recording-dark.png": "04c8d1b656ac6796b0d666316c884fea5a95503ac2ed2515998683c86601aa31",
+        "recording-light.png": "662759f82c7dbc6aa85d8137f735f465c88d36a125c15814f7fd30ff719610bc",
+        "retry-saved-light.png": "18320c76fb5794d8ef52eb787439065fa7f546ee0b93f2b18de758e716325d47",
+        "save-failed-light.png": "9ac450eed8b989dcdf7c01100c5217fa6efef0421665c24c13b8e8f5f24682de",
+        "saved-dark.png": "874b494818fc28145a6bbdf8453bc805f5052003020e84333049bdeb078ecbad",
+        "saved-light.png": "f3664f2c9a587cdb9410f00e86526bd473c675d6dc8b4bd10a210285b2e6271d"
+      }
+    },
+    "hold-recording-profile": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "profile",
+        "apk": {
+          "sha256": "e18e4f7e9fd7347b5cc4165766ac36964a88f933271ebe6ba0844ffe975d7606",
+          "bytes": 71746948
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "74937100-aa66-440e-9dad-2769c757f6e4",
+          "case": "hold-recording",
+          "passed": true,
+          "metrics": {
+            "sourceRows": 4,
+            "normalSaves": 2,
+            "explicitCancels": 2,
+            "saveFailureAndRetry": 1,
+            "lightAndDarkScreens": 1,
+            "deviceMicrophone": 1,
+            "screenshots": 10,
+            "flutterSurfaceScreenshots": 0
+          }
+        }
+      },
+      "screenshotSha256": {
+        "cancel-candidate-dark.png": "e2ec04886a7b02c70b62e368b80b03133fcca43bfa0059ff3f8417bf7c450c54",
+        "cancel-candidate-light.png": "25ffe0fb62f817f5a5d9498780e2ca048bd1788b0f53b43e210343f32ab23137",
+        "home-dark.png": "90110e17809325b2c1974e232ca690423d9154fbe91942b60a4a18dfecc59819",
+        "home-light.png": "1ae6fda0607cc4bfa80e1dddbd9551883b260e281808c267bb5e6dd566c2a31a",
+        "recording-dark.png": "34013ceba83eff4ec13eaffc4c6f11820338ce4666a79c91c13f3daeb688cd35",
+        "recording-light.png": "c04e8003c8b9f18a93f3b3ebcb98c4552ae09a9f83ac68fac2133140e7b70599",
+        "retry-saved-light.png": "b4e83350f55f63356e0e728df2de8eb3d0e7cb373ee78adaa7603026f5ca6793",
+        "save-failed-light.png": "817c8d7d4d11c3d19854f310f2cfa1b603a87e0dfec4a69da952cf0b26c748f5",
+        "saved-dark.png": "f5b068b723dce8a007c89de1f7bbe57fd9b878bcea7604749451124e92985852",
+        "saved-light.png": "d651b72faa957d355266a854db8296a493d436884b1cd2c2abfc1b70982feee3"
+      }
+    },
+    "voice-append-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "3332a966ed0ef0723acaa4bd5de77a9e31ebb7eeac1410ab17c1e0bde94c6c49",
+          "bytes": 52056473
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "a315fe09-1af0-4343-b5d1-4a44d5505d38",
+          "case": "voice-append",
+          "passed": true,
+          "metrics": {
+            "themes": 2,
+            "capturePaths": 2,
+            "actualSavedAudio": 4,
+            "screenshots": 20,
+            "flutterSurfaceScreenshots": 20,
+            "actualOrdinaryMicrophone": 1,
+            "actualNativeMicrophone": 1,
+            "actualPlayback": 1,
+            "appendsBeforeEachSave": 45,
+            "savedIdentityLocated": 1,
+            "originNavigation": 1,
+            "originalBodyUnchanged": 1,
+            "transcriptionControlled": 1
+          }
+        }
+      },
+      "screenshotSha256": {
+        "focused-native-dark.png": "f57f2383a02324076d10123f826705b974e07fb0f8ce336b588180131f5f57f4",
+        "focused-native-light.png": "a8f3076bf5d543afeba04b90616bbea613ee2481a4a715d4c233ce7ca3d7f666",
+        "focused-ordinary-dark.png": "31e89cfa86005c4a5f57bfe2cfe78138e005e26f329795d6eb6d81a705311949",
+        "focused-ordinary-light.png": "e76e3f5fa507ba033cea92f7f9abd1b71c5f3b143fad9188caad8d014479449d",
+        "origin-native-dark.png": "4494316dc766017c3378781d55dfb0d07de1712d7c5e37ff494835e0c92ee7c1",
+        "origin-native-light.png": "1631a9a277d8c9b6058170ab685323ab0ba5fc6ed093123141fa93c262b8a709",
+        "origin-ordinary-dark.png": "38072477d97e179c310d38c82d1d2b9e1d835ec72a3a82efadf63734fea699fe",
+        "origin-ordinary-light.png": "3054c0912b887929ffa52dd3d7356112f3ccf8b344ed3f2e9639fd1b4087af02",
+        "playing-native-dark.png": "23ac70154c900cb712679f418396aa2bf7e722bc262d6432f2b55c2b1cedffb4",
+        "playing-native-light.png": "72e073d571fb889a090d8831c203ba48deb881fa1050a4ee0ee3e033e2d0bbdc",
+        "playing-ordinary-dark.png": "fae135be10ba58bca565f8f0022b7f0477ef08d31628f9a73633638f464d7933",
+        "playing-ordinary-light.png": "9b91525fd25a8d70aba97045f4b488098d72ccf949bdce3d702cb060cad0cf1e",
+        "ready-native-dark.png": "9e9b7164870287e0b59f5b908fad1f7f3745198563db21dc386a2d9927aba2bd",
+        "ready-native-light.png": "c8c78915aacefc6cfe9f2cdf114d5e568d4ee56126c6d3317e30f0906f061467",
+        "ready-ordinary-dark.png": "ad559d3c9ff92616d86bf13a09d03a0a81c6fd203160c27873594c9f46930b31",
+        "ready-ordinary-light.png": "48b95f113a4cde4386b4b59a578b3b07f86954d225b478b830e7ece2c85895b7",
+        "recording-native-dark.png": "028d73ffd796f3c90f9ff4c4314186bf6b139516710acb8e5818c9eee2893dde",
+        "recording-native-light.png": "51ab82f09d6b89b1a14c91c0454a5267f21b030394d14a7fe65cd86461ea0761",
+        "recording-ordinary-dark.png": "a546ee975cbb0b158c1d611ed3dd4fe782337bddb8fd7b2f5bff9f396bd166a1",
+        "recording-ordinary-light.png": "46dd8ef4253b3f72e3273782b9dbdd2bfa7578938a8aaae378e20314f984a320"
+      }
+    },
+    "voice-append-profile": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "profile",
+        "apk": {
+          "sha256": "2a0a5347b9059fa32ac8e0e18ac9926c6efbd1a5625a604f38cc8eddf156321e",
+          "bytes": 71878020
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "6ee6cecf-07b6-4ec6-bdc6-b99a598cc45c",
+          "case": "voice-append",
+          "passed": true,
+          "metrics": {
+            "themes": 2,
+            "capturePaths": 2,
+            "actualSavedAudio": 4,
+            "screenshots": 20,
+            "flutterSurfaceScreenshots": 0,
+            "actualOrdinaryMicrophone": 1,
+            "actualNativeMicrophone": 1,
+            "actualPlayback": 1,
+            "appendsBeforeEachSave": 45,
+            "savedIdentityLocated": 1,
+            "originNavigation": 1,
+            "originalBodyUnchanged": 1,
+            "transcriptionControlled": 1
+          }
+        }
+      },
+      "screenshotSha256": {
+        "focused-native-dark.png": "cf129c66f834734007f995776c25f0d42738c0eaa32ad0bef00fb3bcf4ed00b0",
+        "focused-native-light.png": "3c565abcd09f21a82576d9bab42cb7c941eb5c25001f3422f3fe28515c1af40f",
+        "focused-ordinary-dark.png": "34a06a00d9fdb996be32955ce101ef76de936e9417a5f66dbad1636607b6291b",
+        "focused-ordinary-light.png": "80b608e83b410a4d140187659c0c66d695e13bb65129ac715fe9f7f2d340161f",
+        "origin-native-dark.png": "20c5ab00c6217e923baf14b2093f7eb5ea5a7a2acff74ae3b2532ad0d5f87ca0",
+        "origin-native-light.png": "758522a9c5628cb56a1f67cb392e74b1dd30b9780b741ab4d3440883eb0fa0b2",
+        "origin-ordinary-dark.png": "3a6edc7d6eaa8a6845ca52e1c6608898b94b070f70b7c2ba7e1185445b60fe1f",
+        "origin-ordinary-light.png": "e707f1f8d8a666b42a60946b2e3a34eea92aae895bfed2ab6ece31b5b9a997d2",
+        "playing-native-dark.png": "7f9650d07d76613a6eefccd279c5988539a65e20996fd9543dc5f653389b2f4b",
+        "playing-native-light.png": "ff5b856e24bf75235133e5f72b4a003ccd84af5d9a13ecd3986a2ac92754a012",
+        "playing-ordinary-dark.png": "ae3564b2d137957141b4ca617637101a685e5dadaa2989b3bb107873bf2c75cb",
+        "playing-ordinary-light.png": "f5deb1aeb9263912f12304c0cc08b70c2fe1d98aec90ccf0024a481ae661204a",
+        "ready-native-dark.png": "586bb110f286de98e707be1e1eb1692b3ea0bd3f6ad453495a9552e79dc01604",
+        "ready-native-light.png": "6707701b38be9aaf39522071f963e7eb4140ef356267e6986067d7dd1831fc75",
+        "ready-ordinary-dark.png": "3a99a61308a46ce841c51a8f053e1b46f5af01cd7b8d4617338059507061cfea",
+        "ready-ordinary-light.png": "93dcdedf6d61d85b8b529caa1f79b27d23fe02112ac9a3d753c3a47148f388ff",
+        "recording-native-dark.png": "6f2ac729e5368f4cd924ee77430d05f4e148bcee8d8975c87ebfe6cc59cc7da0",
+        "recording-native-light.png": "7c1d639f551e1c399be8e11388e6e3b82c0001d78bd06a056097c02635723f8a",
+        "recording-ordinary-dark.png": "041219b78adc54b14df1288da2f6d96b6f90bb1b7f71429d76d9141de03fc934",
+        "recording-ordinary-light.png": "c3f46986ea07dc98495fbdf1be317f673b12ab0de14ab7260c0c338646404d3d"
+      }
+    }
+  }
+}

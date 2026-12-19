@@ -1,0 +1,19 @@
+{
+  "before": {
+    "airplaneEnabled": false,
+    "wifiEnabled": false,
+    "defaultRoutePresent": true
+  },
+  "immediateAfterFirstRun": {
+    "airplaneEnabled": false,
+    "wifiEnabled": false,
+    "defaultRoutePresent": false
+  },
+  "afterFinalRuns": {
+    "airplaneEnabled": false,
+    "wifiEnabled": false,
+    "defaultRoutePresent": true
+  },
+  "guardObservedDefaultDisconnect": true,
+  "verifiedRunId": "da310121-f0db-4b18-ab33-48d8914a4a12"
+}

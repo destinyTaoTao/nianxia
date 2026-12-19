@@ -1,0 +1,37 @@
+{
+  "platform": "macos",
+  "sqlite": "3.51.0",
+  "syntheticRecords": 100000,
+  "scenarios": [
+    {
+      "requestedWindowRows": 400,
+      "fullRefreshPageRequests": 10,
+      "fullRefreshReadRows": 400,
+      "localUpdateRequests": 1,
+      "localUpdateReadRows": 1,
+      "fullRefreshMedianUs": 2452,
+      "localUpdateMedianUs": 53,
+      "samples": 7
+    },
+    {
+      "requestedWindowRows": 10000,
+      "fullRefreshPageRequests": 250,
+      "fullRefreshReadRows": 10000,
+      "localUpdateRequests": 1,
+      "localUpdateReadRows": 1,
+      "fullRefreshMedianUs": 47959,
+      "localUpdateMedianUs": 44,
+      "samples": 7
+    },
+    {
+      "requestedWindowRows": 100000,
+      "fullRefreshPageRequests": 2500,
+      "fullRefreshReadRows": 100000,
+      "localUpdateRequests": 1,
+      "localUpdateReadRows": 1,
+      "fullRefreshMedianUs": 467051,
+      "localUpdateMedianUs": 41,
+      "samples": 7
+    }
+  ]
+}

@@ -1,0 +1,307 @@
+{
+  "firstBlind": {
+    "baselineReceiptSha256": "f3f7774dbdd5b3c1f19365b4adfdc11175cd4616aca265a65ef7ebbb5f7516e7",
+    "candidateReceiptSha256": "f3f7774dbdd5b3c1f19365b4adfdc11175cd4616aca265a65ef7ebbb5f7516e7",
+    "corpusSha256": "aef287bf7ca9aa061dda2358ba0db41d32335d800d69498fdcbedb0ccb15e4bd",
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "queries": 49,
+    "ordinaryAndDatedMatch": true,
+    "dartHttpAttempts": 0,
+    "metrics": {
+      "answerableTop3": {
+        "before": 19,
+        "after": 19,
+        "total": 21,
+        "afterCounted": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q15",
+          "q16",
+          "q18",
+          "q19",
+          "q20"
+        ]
+      },
+      "differentWorkpieceFalseReturn": {
+        "before": 8,
+        "after": 8,
+        "total": 15,
+        "afterCounted": [
+          "n01",
+          "n02",
+          "n03",
+          "n05",
+          "n06",
+          "n10",
+          "n13",
+          "n14"
+        ]
+      },
+      "unrelatedFalseReturn": {
+        "before": 1,
+        "after": 1,
+        "total": 6,
+        "afterCounted": [
+          "n17"
+        ]
+      },
+      "otherWorkTop3": {
+        "before": 2,
+        "after": 2,
+        "total": 2,
+        "afterCounted": [
+          "n22",
+          "n25"
+        ]
+      },
+      "otherWorkFalseReturn": {
+        "before": 1,
+        "after": 1,
+        "total": 2,
+        "afterCounted": [
+          "n24"
+        ]
+      },
+      "priceHistoryTop3": {
+        "before": 2,
+        "after": 2,
+        "total": 2,
+        "afterCounted": [
+          "c01",
+          "c02"
+        ]
+      },
+      "priceHistoryFalseReturn": {
+        "before": 1,
+        "after": 1,
+        "total": 1,
+        "afterCounted": [
+          "c03"
+        ]
+      }
+    },
+    "previouslySuccessfulLost": [],
+    "changedQueries": []
+  },
+  "recheckAfterReveal": {
+    "baselineReceiptSha256": "f3f7774dbdd5b3c1f19365b4adfdc11175cd4616aca265a65ef7ebbb5f7516e7",
+    "candidateReceiptSha256": "07f73422b536655b3e5eadc9bc27a8e82f223d3bbc246b8d6a9e31b7110dc123",
+    "corpusSha256": "aef287bf7ca9aa061dda2358ba0db41d32335d800d69498fdcbedb0ccb15e4bd",
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "queries": 49,
+    "ordinaryAndDatedMatch": true,
+    "dartHttpAttempts": 0,
+    "metrics": {
+      "answerableTop3": {
+        "before": 19,
+        "after": 21,
+        "total": 21,
+        "afterCounted": [
+          "q01",
+          "q02",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q10",
+          "q11",
+          "q12",
+          "q13",
+          "q14",
+          "q15",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20",
+          "q21"
+        ]
+      },
+      "differentWorkpieceFalseReturn": {
+        "before": 8,
+        "after": 1,
+        "total": 15,
+        "afterCounted": [
+          "n01"
+        ]
+      },
+      "unrelatedFalseReturn": {
+        "before": 1,
+        "after": 1,
+        "total": 6,
+        "afterCounted": [
+          "n17"
+        ]
+      },
+      "otherWorkTop3": {
+        "before": 2,
+        "after": 2,
+        "total": 2,
+        "afterCounted": [
+          "n22",
+          "n25"
+        ]
+      },
+      "otherWorkFalseReturn": {
+        "before": 1,
+        "after": 1,
+        "total": 2,
+        "afterCounted": [
+          "n24"
+        ]
+      },
+      "priceHistoryTop3": {
+        "before": 2,
+        "after": 2,
+        "total": 2,
+        "afterCounted": [
+          "c01",
+          "c02"
+        ]
+      },
+      "priceHistoryFalseReturn": {
+        "before": 1,
+        "after": 1,
+        "total": 1,
+        "afterCounted": [
+          "c03"
+        ]
+      }
+    },
+    "previouslySuccessfulLost": [],
+    "changedQueries": [
+      {
+        "id": "q17",
+        "before": {
+          "top3": [],
+          "total": 0
+        },
+        "after": {
+          "top3": [
+            "p17"
+          ],
+          "total": 1
+        }
+      },
+      {
+        "id": "q21",
+        "before": {
+          "top3": [],
+          "total": 0
+        },
+        "after": {
+          "top3": [
+            "p11"
+          ],
+          "total": 1
+        }
+      },
+      {
+        "id": "n02",
+        "before": {
+          "top3": [
+            "p02"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      },
+      {
+        "id": "n03",
+        "before": {
+          "top3": [
+            "p03"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      },
+      {
+        "id": "n05",
+        "before": {
+          "top3": [
+            "p05"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      },
+      {
+        "id": "n06",
+        "before": {
+          "top3": [
+            "p06"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      },
+      {
+        "id": "n10",
+        "before": {
+          "top3": [
+            "p10"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      },
+      {
+        "id": "n13",
+        "before": {
+          "top3": [
+            "p13"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      },
+      {
+        "id": "n14",
+        "before": {
+          "top3": [
+            "p14"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      }
+    ]
+  }
+}

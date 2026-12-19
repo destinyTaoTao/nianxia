@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "host": {
+    "cpu": "Apple M4",
+    "os": "macOS 26.5.1",
+    "dart": "3.13.7",
+    "mode": "Dart AOT"
+  },
+  "measurement": "One run per build, 100000 synthetic full-keyword hits, 40 per page",
+  "beforePagingSourceSha256": "7a61ed0e93b397eed494c1217251bc2f3437fa5cf59ec6ed927c6a3dc49a193b",
+  "finalSourceSha256": {
+    "lib/data/search_paging_store.dart": "e725c2baaa0d83635028216f239938bfbc141a90b752d25ac33df904ecf639a2",
+    "test/search_paging_store_test.dart": "ca49f6f9bcaf449d020887b47a78164c308316c2b684696a101b8b5e41907e94",
+    "integration_test/search_paging_test.dart": "b61774b8967855e19c4064989261877a8d280da488976ab81d94e7ca57784050",
+    "tool/benchmark_search_paging.dart": "f736a999db4b7fdfb5dba4616b9b71287a20481101fc94242fb44e390847cd1b"
+  },
+  "faultInjection": {
+    "originalFourReproduced": true,
+    "repairRaceReproduced": true,
+    "copiedMarkerAndReplacedForeignLockReproduced": true,
+    "successiveRepairsRaceReproduced": true,
+    "boundaryTestsPassed": true
+  },
+  "before": {
+    "executionDate": "2026-11-28T20:01:45.191343Z",
+    "platform": "macos",
+    "records": 100000,
+    "setupMs": 660,
+    "indexPreparationMs": 21920,
+    "firstPageMs": 632,
+    "remainingPagesMs": 1196,
+    "totalTraversalMs": 1828,
+    "pages": 2500,
+    "returned": 100000,
+    "maxPagePayloadBytes": 27868,
+    "sampledProcessPeakRss": 72286208,
+    "scratchBytes": 7897145,
+    "sourceSha256Before": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+    "sourceSha256After": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+    "passed": true,
+    "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+  },
+  "after": {
+    "executionDate": "2026-11-28T20:13:19.824559Z",
+    "platform": "macos",
+    "records": 100000,
+    "setupMs": 638,
+    "indexPreparationMs": 22569,
+    "firstPageMs": 616,
+    "remainingPagesMs": 1225,
+    "totalTraversalMs": 1841,
+    "pages": 2500,
+    "returned": 100000,
+    "maxPagePayloadBytes": 27868,
+    "sampledProcessPeakRss": 68714496,
+    "scratchBytes": 7897296,
+    "sourceSha256Before": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+    "sourceSha256After": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+    "passed": true,
+    "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+  }
+}

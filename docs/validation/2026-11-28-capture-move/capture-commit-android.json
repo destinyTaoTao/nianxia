@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "platform": "android",
+  "target": "acceptance",
+  "mode": "profile",
+  "apk": {
+    "sha256": "2680aa6bc9f8e54118cd6f8380e9b2d36412958a548819798e62e94dd7d1c837",
+    "bytes": 71878020
+  },
+  "formalPackagePaths": "present-paths-unchanged",
+  "offline": "not-requested",
+  "result": {
+    "applicationId": "app.nianxia.nianxia.test",
+    "runId": "7a5b653f-362b-4341-8c14-ce18e95ec144",
+    "case": "voice-append",
+    "passed": true,
+    "metrics": {
+      "themes": 2,
+      "capturePaths": 2,
+      "actualSavedAudio": 4,
+      "screenshots": 20,
+      "actualOrdinaryMicrophone": 1,
+      "actualNativeMicrophone": 1,
+      "actualPlayback": 1,
+      "appendsBeforeEachSave": 45,
+      "savedIdentityLocated": 1,
+      "originNavigation": 1,
+      "originalBodyUnchanged": 1,
+      "transcriptionControlled": 1
+    }
+  }
+}

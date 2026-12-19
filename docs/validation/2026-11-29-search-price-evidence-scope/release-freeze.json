@@ -1,0 +1,19 @@
+{
+  "corpusSha256": "8f578112c6ce92c7b4e82623ca59c15cd8f0f62000b5c2649db1d1fc680e3286",
+  "policySha256": {
+    "lib/domain/search_price_attribute.dart": "3108a6357eaba6f20ee4da03e5658806cc573dd3acbd329023004c50b4e20812",
+    "lib/domain/search_price_ownership.dart": "b5923d986a5467df714793de19a6bdf263bffdcdbc996f344fef2d421e4cd65e",
+    "lib/domain/search_price_subject.dart": "d3891a6d1630f6069cf6b10558d81f3debcd3e34f27ad0366886931e88eaabdb",
+    "lib/data/search_paging_store.dart": "8fa1ce3d63655a09394a8db8907bf5925f11a032476c398557db4d921c62c70a"
+  },
+  "cohorts": {
+    "aliasesAndParaphrases": "q01–q14",
+    "otherAnswerable": "q15–q24",
+    "conflict": "c01–c03",
+    "specOrMaterial": "n01–n04",
+    "operation": "n05–n08",
+    "otherTopical": "n09–n12",
+    "unrelated": "n13–n18"
+  },
+  "beforeLookingAtHoldoutResults": "Tightened cited scope after a code-only review. Historical, hypothetical and multiple-charge passages keep their candidates."
+}

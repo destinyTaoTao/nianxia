@@ -1,0 +1,10 @@
+{
+  "previousFreezeSha256": "474b01c1033e14cbf1fbe4671213385ea3b7ac65dcd48480ff08d7fe5391a382",
+  "policySha256": "a833e4ce980ab0e95e738e71b25a99401efbad3a53724edf3fcc0d4de563df0e",
+  "lastReviewCorrections": [
+    "preserve shorter item names as possible references",
+    "detect a second price request"
+  ],
+  "strata": "First 18 no-answer cases have explicit numeric attribution; assess other same-topic and unrelated cases separately and report the complete cohort.",
+  "criterion": "Reduce false returns in the explicit stratum and preserve every previously successful single-answer and conflict Top-3 query, with no added unrelated false returns."
+}

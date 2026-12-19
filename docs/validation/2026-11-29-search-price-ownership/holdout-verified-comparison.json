@@ -1,0 +1,214 @@
+{
+  "corpusSha256": "0a78250f20e56923d946d952a07f076b4bcd1315b2e5d3fd2a1163da8641133c",
+  "baselineReceiptSha256": "62b8e5d0e1b14a9aa0be6c2547ed27859eee46c9c87d5ce9ba3746c79f6903db",
+  "productReceiptSha256": "52f6b7a718aef164cd2c0ddc8a75506fda0c6732d27788d6e0c357cc1d4f9da9",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "queries": 60,
+  "ordinaryAndDatedMatch": true,
+  "dartHttpAttempts": 0,
+  "metrics": {
+    "answerable": {
+      "before": 30,
+      "after": 30,
+      "total": 30,
+      "newlyEmpty": []
+    },
+    "conflict": {
+      "before": 4,
+      "after": 4,
+      "total": 4,
+      "newlyEmpty": []
+    },
+    "nearTopic": {
+      "before": 18,
+      "after": 10,
+      "total": 18,
+      "newlyEmpty": [
+        "n01",
+        "n02",
+        "n05",
+        "n08",
+        "n10",
+        "n12",
+        "n13",
+        "n18"
+      ]
+    },
+    "unrelated": {
+      "before": 0,
+      "after": 0,
+      "total": 8,
+      "newlyEmpty": []
+    }
+  },
+  "previouslySuccessfulLost": [],
+  "newUnrelatedFalseReturns": [],
+  "changedQueries": [
+    {
+      "id": "n01",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p01"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n02",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p03"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n04",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p06",
+          "p01",
+          "p13"
+        ],
+        "total": 3
+      },
+      "after": {
+        "top3": [
+          "p01",
+          "p13"
+        ],
+        "total": 2
+      }
+    },
+    {
+      "id": "n05",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p08"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n06",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p09",
+          "p07"
+        ],
+        "total": 2
+      },
+      "after": {
+        "top3": [
+          "p07"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "id": "n08",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p16"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n10",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p19"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n12",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p25"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n13",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p12"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n16",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p17",
+          "p01"
+        ],
+        "total": 2
+      },
+      "after": {
+        "top3": [
+          "p01"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "id": "n18",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "b02"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    }
+  ],
+  "passesSelection": true
+}

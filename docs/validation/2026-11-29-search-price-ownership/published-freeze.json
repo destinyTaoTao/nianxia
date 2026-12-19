@@ -1,0 +1,18 @@
+{
+  "corpusSha256": "79c6f2a88f177923a2dc93b4b06ab7c22a76d095bb188e5e5d18069fa45cbcc5",
+  "policySha256": {
+    "lib/domain/search_price_ownership.dart": "c0cad8522f0c48861b60f3daf0679a78f5a8fd091d2c9ed92b297bfc9b1f5d1a",
+    "lib/data/search_paging_store.dart": "8fa1ce3d63655a09394a8db8907bf5925f11a032476c398557db4d921c62c70a",
+    "lib/domain/search_value_claim.dart": "2d6b4b61bccc2e8b3f2a75eea37778eb2cb845a501231dca4e189585cd9d4963",
+    "lib/domain/search_value_binding.dart": "1ad024131582701ff900a30a208a133ca03b48a848477c34a495bcdf153a6751"
+  },
+  "candidateRules": "Price belongs to its clause or a reference. No unsupported-price marker required.",
+  "cohorts": {
+    "single": "q01–q22",
+    "conflict": "c01–c03",
+    "otherItemPriceWithoutTargetName": "n01–n06",
+    "otherItemPriceWithTargetDescription": "n07–n12",
+    "unrelated": "n13–n18"
+  },
+  "recallGuard": "Totals, shared unit prices and table fields can support prices for a preceding named item."
+}

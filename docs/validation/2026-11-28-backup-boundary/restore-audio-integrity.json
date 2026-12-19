@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "host": {
+    "cpu": "Apple M4",
+    "os": "macOS 26.5.1",
+    "dart": "3.13.7"
+  },
+  "measurement": "One fresh test process per variant, stopwatch around first BackupService.restore only",
+  "fixture": "test/backup_test.dart, 140 PCM16 WAVs and 60 text records, post-restore SHA-256 for every WAV",
+  "codeSha256": {
+    "before": {
+      "lib/data/restore_store.dart": "541beea1df745e333c51cad2e582ea4b2a1d51149b63b419cd5173429175bf3c",
+      "lib/data/backup_codec.dart": "ff35900885e1486c44f04dde65ffa0b9d266d406fe80d6c6570efd8891edc52b"
+    },
+    "final": {
+      "lib/data/restore_store.dart": "113865183d6e0652383939cd7780e7717a7b538209d3d955431d3cdb88e560b0",
+      "lib/data/backup_codec.dart": "c771a428001dcc7fc800c0696e222ae9c83dfd759827b1380043a2693ccaa32b"
+    }
+  },
+  "runs": {
+    "before": {
+      "restoreUs": 4581689,
+      "archiveBytes": 573721605,
+      "wavFiles": 140
+    },
+    "verifyBothCopies": {
+      "restoreUs": 7543439,
+      "archiveBytes": 573721605,
+      "wavFiles": 140
+    },
+    "finalVaultOnly": {
+      "restoreUs": 4997073,
+      "archiveBytes": 573721605,
+      "wavFiles": 140
+    }
+  }
+}

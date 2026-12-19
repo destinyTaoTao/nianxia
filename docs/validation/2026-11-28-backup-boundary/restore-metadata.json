@@ -1,0 +1,324 @@
+{
+  "method": {
+    "host": "Apple M4 macOS arm64, Dart 3.13.7 AOT",
+    "fixture": "synthetic v2 plain ZIP with text-only rows, half are children",
+    "scope": "decodeBackup from ZIP open through staging database publication; excludes selected-file snapshot, decryption and original-data merge",
+    "order": [
+      "before-1",
+      "after-1",
+      "after-2",
+      "before-2",
+      "after-3",
+      "before-3",
+      "before-4",
+      "after-4"
+    ],
+    "benchmarkSha256": "3f905eeb40a793bebb4d6c081e4b0e06225b3869a5fc1c0e6147a40b30b8bb9d",
+    "baselineCodecSha256": "c771a428001dcc7fc800c0696e222ae9c83dfd759827b1380043a2693ccaa32b",
+    "finalCodecSha256": "38b0b19a5a28d3bda6de68fb9a7f273eaa9591d502b66ba5738f2cccf8fe1e05",
+    "peakRss": "host whole-process high-water mark, read before full-stage and archive digest verification"
+  },
+  "finalAB": {
+    "20000": {
+      "fixture": {
+        "records": 20000,
+        "bytes": 36508129,
+        "sha256": "964cd63b03ab75ab4cb9eb7a85c63b6edd634af962fe1d9274e01e1f9357d517"
+      },
+      "sourceSha256": {
+        "records.sqlite": "eb7253e90b5708a1ad1dc523ffcf9528bb1af8a443c09596ef4e4815dfc33024",
+        "snapshot.sqlite": "d467a8ad8563d4d15e6005a6c9000f306c9df4ed076b90dfc6103c02c0908a22"
+      },
+      "raw": [
+        {
+          "variant": "before",
+          "repetition": 1,
+          "records": 20000,
+          "decodeUs": 1237403,
+          "peakRssBytes": 41844736,
+          "stageSha256": "6f379aaad49fbcf428d01d64f5f9e433b52fdfa06ab4cc444c3b524b6ddb1bf4",
+          "archiveSha256": "964cd63b03ab75ab4cb9eb7a85c63b6edd634af962fe1d9274e01e1f9357d517",
+          "children": 10000
+        },
+        {
+          "variant": "after",
+          "repetition": 1,
+          "records": 20000,
+          "decodeUs": 701121,
+          "peakRssBytes": 41140224,
+          "stageSha256": "6f379aaad49fbcf428d01d64f5f9e433b52fdfa06ab4cc444c3b524b6ddb1bf4",
+          "archiveSha256": "964cd63b03ab75ab4cb9eb7a85c63b6edd634af962fe1d9274e01e1f9357d517",
+          "children": 10000
+        },
+        {
+          "variant": "after",
+          "repetition": 2,
+          "records": 20000,
+          "decodeUs": 677820,
+          "peakRssBytes": 41254912,
+          "stageSha256": "6f379aaad49fbcf428d01d64f5f9e433b52fdfa06ab4cc444c3b524b6ddb1bf4",
+          "archiveSha256": "964cd63b03ab75ab4cb9eb7a85c63b6edd634af962fe1d9274e01e1f9357d517",
+          "children": 10000
+        },
+        {
+          "variant": "before",
+          "repetition": 2,
+          "records": 20000,
+          "decodeUs": 1178082,
+          "peakRssBytes": 42401792,
+          "stageSha256": "6f379aaad49fbcf428d01d64f5f9e433b52fdfa06ab4cc444c3b524b6ddb1bf4",
+          "archiveSha256": "964cd63b03ab75ab4cb9eb7a85c63b6edd634af962fe1d9274e01e1f9357d517",
+          "children": 10000
+        },
+        {
+          "variant": "after",
+          "repetition": 3,
+          "records": 20000,
+          "decodeUs": 677842,
+          "peakRssBytes": 41828352,
+          "stageSha256": "6f379aaad49fbcf428d01d64f5f9e433b52fdfa06ab4cc444c3b524b6ddb1bf4",
+          "archiveSha256": "964cd63b03ab75ab4cb9eb7a85c63b6edd634af962fe1d9274e01e1f9357d517",
+          "children": 10000
+        },
+        {
+          "variant": "before",
+          "repetition": 3,
+          "records": 20000,
+          "decodeUs": 1174676,
+          "peakRssBytes": 41795584,
+          "stageSha256": "6f379aaad49fbcf428d01d64f5f9e433b52fdfa06ab4cc444c3b524b6ddb1bf4",
+          "archiveSha256": "964cd63b03ab75ab4cb9eb7a85c63b6edd634af962fe1d9274e01e1f9357d517",
+          "children": 10000
+        },
+        {
+          "variant": "before",
+          "repetition": 4,
+          "records": 20000,
+          "decodeUs": 1176019,
+          "peakRssBytes": 41697280,
+          "stageSha256": "6f379aaad49fbcf428d01d64f5f9e433b52fdfa06ab4cc444c3b524b6ddb1bf4",
+          "archiveSha256": "964cd63b03ab75ab4cb9eb7a85c63b6edd634af962fe1d9274e01e1f9357d517",
+          "children": 10000
+        },
+        {
+          "variant": "after",
+          "repetition": 4,
+          "records": 20000,
+          "decodeUs": 682282,
+          "peakRssBytes": 41172992,
+          "stageSha256": "6f379aaad49fbcf428d01d64f5f9e433b52fdfa06ab4cc444c3b524b6ddb1bf4",
+          "archiveSha256": "964cd63b03ab75ab4cb9eb7a85c63b6edd634af962fe1d9274e01e1f9357d517",
+          "children": 10000
+        }
+      ],
+      "summary": {
+        "before": {
+          "decodeUsMedian": 1177050.5,
+          "peakRssBytesMedian": 41820160.0
+        },
+        "after": {
+          "decodeUsMedian": 680062.0,
+          "peakRssBytesMedian": 41213952.0
+        }
+      }
+    },
+    "100000": {
+      "fixture": {
+        "records": 100000,
+        "bytes": 182626629,
+        "sha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442"
+      },
+      "sourceSha256": {
+        "records.sqlite": "ff5797bbabc0626b0fb48056484d7d43e35d9c06f30636872f980eccac3e769b",
+        "snapshot.sqlite": "d5c7858930fe672b5932ee32c9c44a8ebec8ffc1b4fb67be8a129f393090f3ce"
+      },
+      "raw": [
+        {
+          "variant": "before",
+          "repetition": 1,
+          "records": 100000,
+          "decodeUs": 5891936,
+          "peakRssBytes": 42582016,
+          "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+          "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+          "children": 50000
+        },
+        {
+          "variant": "after",
+          "repetition": 1,
+          "records": 100000,
+          "decodeUs": 3390060,
+          "peakRssBytes": 41795584,
+          "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+          "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+          "children": 50000
+        },
+        {
+          "variant": "after",
+          "repetition": 2,
+          "records": 100000,
+          "decodeUs": 3384324,
+          "peakRssBytes": 41074688,
+          "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+          "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+          "children": 50000
+        },
+        {
+          "variant": "before",
+          "repetition": 2,
+          "records": 100000,
+          "decodeUs": 6000006,
+          "peakRssBytes": 42860544,
+          "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+          "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+          "children": 50000
+        },
+        {
+          "variant": "after",
+          "repetition": 3,
+          "records": 100000,
+          "decodeUs": 3381678,
+          "peakRssBytes": 41730048,
+          "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+          "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+          "children": 50000
+        },
+        {
+          "variant": "before",
+          "repetition": 3,
+          "records": 100000,
+          "decodeUs": 5965626,
+          "peakRssBytes": 42450944,
+          "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+          "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+          "children": 50000
+        },
+        {
+          "variant": "before",
+          "repetition": 4,
+          "records": 100000,
+          "decodeUs": 6053268,
+          "peakRssBytes": 44122112,
+          "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+          "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+          "children": 50000
+        },
+        {
+          "variant": "after",
+          "repetition": 4,
+          "records": 100000,
+          "decodeUs": 3428720,
+          "peakRssBytes": 42057728,
+          "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+          "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+          "children": 50000
+        }
+      ],
+      "summary": {
+        "before": {
+          "decodeUsMedian": 5982816.0,
+          "peakRssBytesMedian": 42721280.0
+        },
+        "after": {
+          "decodeUsMedian": 3387192.0,
+          "peakRssBytesMedian": 41762816.0
+        }
+      }
+    }
+  },
+  "prototypes100k": {
+    "oneTransactionMemoryJournal": [
+      {
+        "records": 100000,
+        "decodeUs": 3345625,
+        "peakRssBytes": 121831424,
+        "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+        "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+        "children": 50000
+      },
+      {
+        "records": 100000,
+        "decodeUs": 3343760,
+        "peakRssBytes": 122011648,
+        "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+        "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+        "children": 50000
+      },
+      {
+        "records": 100000,
+        "decodeUs": 3409589,
+        "peakRssBytes": 122617856,
+        "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+        "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+        "children": 50000
+      },
+      {
+        "records": 100000,
+        "decodeUs": 3367751,
+        "peakRssBytes": 121962496,
+        "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+        "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+        "children": 50000
+      }
+    ],
+    "oneTransactionFileJournal": {
+      "records": 100000,
+      "decodeUs": 3954245,
+      "peakRssBytes": 123043840,
+      "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+      "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+      "children": 50000
+    },
+    "batchedBeforeAtomicPublication": {
+      "records": 100000,
+      "decodeUs": 3676164,
+      "peakRssBytes": 42090496,
+      "stageSha256": "c3bfd303aa36bc7e6a2c4f366053c7dfe858c3dde027d9527cf418c917834ebd",
+      "archiveSha256": "4b004193f207cec1f5b42a9cbf1b703787c7267fe2bfc00fb2ed346e7a956442",
+      "children": 50000
+    }
+  },
+  "regressions": {
+    "invalidParentOrAudioLengthBeforeExtract": {
+      "red": 4,
+      "green": 4
+    },
+    "wavCrcAfterStagedBatchesLeavesNoVisibleDatabase": true,
+    "existingOutputSymlinkTargetUnchanged": true
+  },
+  "android": {
+    "schemaVersion": 1,
+    "platform": "android",
+    "target": "backup",
+    "mode": "release",
+    "apk": {
+      "sha256": "977d1deaff492399a43e00a67e85ab19c1cf47162dd7b1bd14c10344121d9537",
+      "bytes": 47349252
+    },
+    "formalPackagePaths": "present-paths-unchanged",
+    "offline": "not-requested",
+    "result": {
+      "applicationId": "app.nianxia.nianxia.test",
+      "runId": "b8ce5375-38e7-4adb-95c9-87110ce67c84",
+      "case": "backup-matrix",
+      "passed": true,
+      "metrics": {
+        "danglingLinkCleanup": 1,
+        "passwordCallback": 1,
+        "backupChainMs": 2090,
+        "restoredRecords": 3,
+        "audioBytes": 32044
+      }
+    }
+  },
+  "hostGate": {
+    "command": "bash tool/check.sh",
+    "focusedPassed": 65,
+    "pythonPassed": 76,
+    "flutterPassed": 648,
+    "flutterSkipped": 1,
+    "analysisPassed": true,
+    "heapRetained": 0,
+    "heapSampleSize": 48
+  }
+}

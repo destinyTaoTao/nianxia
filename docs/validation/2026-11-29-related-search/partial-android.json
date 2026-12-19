@@ -1,0 +1,88 @@
+{
+  "release": {
+    "schemaVersion": 1,
+    "platform": "android",
+    "target": "acceptance",
+    "mode": "release",
+    "apk": {
+      "sha256": "b126b43257d65fe9004f7f9382545b3326859bdae723118b9b8c595c46d79fb7",
+      "bytes": 52056473
+    },
+    "formalPackagePaths": "present-paths-unchanged",
+    "offline": "not-requested",
+    "result": {
+      "applicationId": "app.nianxia.nianxia.test",
+      "runId": "1b5548bb-7313-4591-ad08-0f7ce0e3ff3a",
+      "case": "explicit-search",
+      "passed": true,
+      "metrics": {
+        "sourceRows": 5,
+        "themes": 2,
+        "screenshots": 26,
+        "flutterSurfaceScreenshots": 26,
+        "explicitSubmission": 1,
+        "dateShortcuts": 1,
+        "oldResultsDuringLoading": 1,
+        "failureAndRetry": 1,
+        "detailReturn": 1,
+        "queryCreatedNoRecords": 1,
+        "relatedSearchOptIn": 1,
+        "relatedSearchFromResults": 1
+      }
+    }
+  },
+  "profile": {
+    "schemaVersion": 1,
+    "platform": "android",
+    "target": "acceptance",
+    "mode": "profile",
+    "apk": {
+      "sha256": "0474de7e3d5d6de31767d3af561c7d27f04f3e81696da78a6ab75e97e162f437",
+      "bytes": 71943556
+    },
+    "formalPackagePaths": "present-paths-unchanged",
+    "offline": "not-requested",
+    "result": {
+      "applicationId": "app.nianxia.nianxia.test",
+      "runId": "2ed9c7c9-005f-47ea-9e19-34a72c4a5262",
+      "case": "explicit-search",
+      "passed": true,
+      "metrics": {
+        "sourceRows": 5,
+        "themes": 2,
+        "screenshots": 26,
+        "flutterSurfaceScreenshots": 0,
+        "explicitSubmission": 1,
+        "dateShortcuts": 1,
+        "oldResultsDuringLoading": 1,
+        "failureAndRetry": 1,
+        "detailReturn": 1,
+        "queryCreatedNoRecords": 1,
+        "relatedSearchOptIn": 1,
+        "relatedSearchFromResults": 1
+      }
+    },
+    "selectedScreenshots": {
+      "partial-light.png": {
+        "width": 1080,
+        "height": 2400,
+        "sha256": "170316eb8b8bc23e8bc51084e5daf2fa6271502655114afc7b66fd23c87bce3b"
+      },
+      "broadened-partial-light.png": {
+        "width": 1080,
+        "height": 2400,
+        "sha256": "a0f726db175303e4d70f386105c1aa2c7235bc1d2ae901e942df11a01ec06af1"
+      },
+      "partial-dark.png": {
+        "width": 1080,
+        "height": 2400,
+        "sha256": "fc716d0fbdd5bd68b4917c962fcc4b1e87d0223ecde09464caa8b3929069645c"
+      },
+      "broadened-partial-dark.png": {
+        "width": 1080,
+        "height": 2400,
+        "sha256": "2098ba53df938b45e000a055d569bb7db7f5396f84b5a63fab2cbd6fbf7be7d1"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "continuous-home": {
+    "runId": "68655b4a-6e2f-450e-b856-c00a609e9cc3",
+    "installedApkSha256": "d8d4aed9287e350064cfa7224ae8590681c17134960f11ab2b81b94644f12ef1"
+  },
+  "search-paging": {
+    "runId": "c642d2a7-92b7-4cfa-adb6-11a1aca7dafb",
+    "installedApkSha256": "dd33f8afec11b6bafb370dcc9a001ebc2605759d415ca3e8d7d1b3ecd75139e8"
+  },
+  "backup-matrix": {
+    "runId": "75814ee4-c5a3-48fb-8d69-3e2fa2eca7df",
+    "installedApkSha256": "0ffb0a6132e5458227314871c851e73dfd9f9bbf1b7e1e51777e3edc590d4f3e"
+  },
+  "keyboardScreenshotSha256": "06ec86ee65798de7e8883be5c8b8f4626a8b9dd51d455c38a93b7161bd335a3d"
+}

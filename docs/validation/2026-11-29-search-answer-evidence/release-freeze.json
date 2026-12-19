@@ -1,0 +1,9 @@
+{
+  "previousFreezeSha256": "ebf77659eed8a26aad4aa2722c7a59fc80846adaa7ee22802ba667a325346399",
+  "productionPolicySha256": "a99953fa302820ae16531cea79b65a0d3e1c2c7d61c6a7d1232f35368a691b1d",
+  "changesFromSecondCohort": [
+    "accept unitless amounts next to an explicit payment phrase",
+    "accept adjusted amounts immediately after an explicit amount label"
+  ],
+  "criterion": "In the third, unopened holdout reduce near-topic nonempty queries, preserve every baseline single-source hit and both-source conflict in top three, and add zero nonempty unrelated queries."
+}

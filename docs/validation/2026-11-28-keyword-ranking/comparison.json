@@ -1,0 +1,245 @@
+{
+  "runs": {
+    "baseline": {
+      "installedApkSha256": "b905ad34147ebf938fd92c979c248bbcf2bf505fd2d8aaaba331b6bcd584555f",
+      "receipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "b905ad34147ebf938fd92c979c248bbcf2bf505fd2d8aaaba331b6bcd584555f",
+          "bytes": 45661617
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "6bf7b600-6fb7-4ad0-9b67-1c5a10d7b7fa",
+          "case": "performance",
+          "passed": true,
+          "metrics": {
+            "indexBuildMs": 22872,
+            "keywordFirstPageP95Us": 376763,
+            "modelQueryFirstPageMs": 76,
+            "modelQuerySemanticHit": 1,
+            "sampledProcessRssBytes": 255942656,
+            "sourceRows": 10000,
+            "samples": 20,
+            "sampledFullProcessRssBytes": 255942656,
+            "verifiedModelBytes": 263562669,
+            "sourceDiskBytes": 169154584,
+            "derivedAndTemporaryDiskBytes": 87628920,
+            "dartNetworkAttempts": 0
+          }
+        }
+      }
+    },
+    "sourceProjection": {
+      "installedApkSha256": "4ee9a3e0a447c5579c48aecb821244042aba5025cc1e794b75fb70781e5b5ff7",
+      "receipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "4ee9a3e0a447c5579c48aecb821244042aba5025cc1e794b75fb70781e5b5ff7",
+          "bytes": 45661617
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "10163cbb-00c7-4956-bcdb-166526d36989",
+          "case": "performance",
+          "passed": true,
+          "metrics": {
+            "indexBuildMs": 23916,
+            "keywordFirstPageP95Us": 362449,
+            "modelQueryFirstPageMs": 63,
+            "modelQuerySemanticHit": 1,
+            "sampledProcessRssBytes": 262926336,
+            "sourceRows": 10000,
+            "samples": 20,
+            "sampledFullProcessRssBytes": 262926336,
+            "verifiedModelBytes": 263562669,
+            "sourceDiskBytes": 169154584,
+            "derivedAndTemporaryDiskBytes": 87628920,
+            "dartNetworkAttempts": 0
+          }
+        }
+      }
+    },
+    "foldExperimentDiscarded": {
+      "installedApkSha256": "614a744f98bc4b8bade226b6b3faa37c0ea1af389658d62751ef86e22c41709d",
+      "receipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "614a744f98bc4b8bade226b6b3faa37c0ea1af389658d62751ef86e22c41709d",
+          "bytes": 45661617
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "b4bd87b2-c8af-4360-a8a9-98b8b5b5c1c8",
+          "case": "performance",
+          "passed": true,
+          "metrics": {
+            "indexBuildMs": 24386,
+            "keywordFirstPageP95Us": 448510,
+            "modelQueryFirstPageMs": 76,
+            "modelQuerySemanticHit": 1,
+            "sampledProcessRssBytes": 263589888,
+            "sourceRows": 10000,
+            "samples": 20,
+            "sampledFullProcessRssBytes": 263589888,
+            "verifiedModelBytes": 263562669,
+            "sourceDiskBytes": 169154584,
+            "derivedAndTemporaryDiskBytes": 87628920,
+            "dartNetworkAttempts": 0
+          }
+        }
+      }
+    },
+    "final": {
+      "installedApkSha256": "7ea60418b2ab5c3f2f8de383bf5736433d9cbc768a150a1502cf4f4dd278b3fd",
+      "receipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "7ea60418b2ab5c3f2f8de383bf5736433d9cbc768a150a1502cf4f4dd278b3fd",
+          "bytes": 45661617
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "b30b77e4-91fc-477d-b7cd-68cfc115ba83",
+          "case": "performance",
+          "passed": true,
+          "metrics": {
+            "indexBuildMs": 24357,
+            "keywordFirstPageP95Us": 273859,
+            "modelQueryFirstPageMs": 52,
+            "modelQuerySemanticHit": 1,
+            "sampledProcessRssBytes": 263737344,
+            "sourceRows": 10000,
+            "samples": 20,
+            "sampledFullProcessRssBytes": 263737344,
+            "verifiedModelBytes": 263562669,
+            "sourceDiskBytes": 169154584,
+            "derivedAndTemporaryDiskBytes": 87637112,
+            "dartNetworkAttempts": 0
+          }
+        }
+      }
+    },
+    "finalRepeat": {
+      "installedApkSha256": "041ad92a6bbcdb61cc3fd4ab973f806225d4dd8b135ce8174c834b08235fe3dc",
+      "receipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "041ad92a6bbcdb61cc3fd4ab973f806225d4dd8b135ce8174c834b08235fe3dc",
+          "bytes": 45661617
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "e97da708-7b98-48ed-b371-1ed2e18cee39",
+          "case": "performance",
+          "passed": true,
+          "metrics": {
+            "indexBuildMs": 24606,
+            "keywordFirstPageP95Us": 263380,
+            "modelQueryFirstPageMs": 64,
+            "modelQuerySemanticHit": 1,
+            "sampledProcessRssBytes": 262602752,
+            "sourceRows": 10000,
+            "samples": 20,
+            "sampledFullProcessRssBytes": 262602752,
+            "verifiedModelBytes": 263562669,
+            "sourceDiskBytes": 169154584,
+            "derivedAndTemporaryDiskBytes": 87628920,
+            "dartNetworkAttempts": 0
+          }
+        }
+      }
+    },
+    "paging": {
+      "installedApkSha256": "d096db3fa9878a65b92df068cf5f7f62f0c7d8098dc57ec62d2ec9102d2f3318",
+      "receipt": "paging-release.json"
+    },
+    "offline": {
+      "installedApkSha256": "884de7b08d9ee5e0ca9ae3b68b19300ef45e10a519874d330aa9e215d2ccd06f",
+      "receipt": "offline-release.json"
+    }
+  },
+  "hostFoldProbe": {
+    "before": {
+      "iterations": 10000,
+      "samplesUs": [
+        90275,
+        91083,
+        91097,
+        91174,
+        91180,
+        91185,
+        91518,
+        91535,
+        91573,
+        91903,
+        92183,
+        92220,
+        92267,
+        92617,
+        92816,
+        92821,
+        92850,
+        93167,
+        93256,
+        94655
+      ],
+      "p95Us": 93256,
+      "matches": 250000
+    },
+    "discardedCandidate": {
+      "iterations": 10000,
+      "samplesUs": [
+        153169,
+        153310,
+        153404,
+        153838,
+        154004,
+        154017,
+        154143,
+        154174,
+        154378,
+        154385,
+        154822,
+        154843,
+        154866,
+        154970,
+        155128,
+        155139,
+        155247,
+        155971,
+        156448,
+        156878
+      ],
+      "p95Us": 156448,
+      "matches": 250000
+    }
+  },
+  "airplaneModeRestored": true,
+  "defaultNetworkRestored": true
+}

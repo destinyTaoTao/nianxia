@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "host": {
+    "cpu": "Apple M4",
+    "os": "macOS 26.5.1",
+    "dart": "3.13.7",
+    "mode": "AOT"
+  },
+  "sourceSha256": {
+    "lib/data/record_search_store.dart": "6513c9995d351811581ff2defc858b9fbbb836292843e29ad90cf0ab8a4adcfb",
+    "lib/data/search_index.dart": "b3676b85f7f97c62cb2d8ae7b9e463ed9856aca6f2dfd3a5fadde5f62d04c4e1",
+    "lib/data/search_paging_store.dart": "7a61ed0e93b397eed494c1217251bc2f3437fa5cf59ec6ed927c6a3dc49a193b",
+    "test/search_projection_test.dart": "b56ca7b9b3de1126bc7c1a141a89d07cad1839627288061bde2c166729f7b597",
+    "test/search_index_recovery_test.dart": "cfad68ef4783bb9d8bc0ed8de3e6b569936b898ce37665b9efd4d38b036cff16",
+    "integration_test/search_paging_test.dart": "64581ce8fbe66c840b63615aea2df46354b2fb4e5a67da3735bb918396568cb9",
+    "docs/validation/2026-11-28-search-evidence/benchmark_semantic_excerpt.dart": "ae61ee73a6667fa1585cd5216cbb8158042b7029bc61ad3364a2f94b13801c79"
+  },
+  "benchmark": {
+    "rows": 40,
+    "samples": 20,
+    "checksum": 558500,
+    "cases": {
+      "shortNoClue": {
+        "bodyUtf16Units": 14,
+        "beforeMedianMs": 0.023,
+        "afterMedianMs": 0.023,
+        "beforeP95Ms": 0.026,
+        "afterP95Ms": 0.033
+      },
+      "20kClueNearEnd": {
+        "bodyUtf16Units": 23412,
+        "beforeMedianMs": 12.624,
+        "afterMedianMs": 17.952,
+        "beforeP95Ms": 12.765,
+        "afterP95Ms": 18.515
+      },
+      "100kNoClue48Probes": {
+        "bodyUtf16Units": 99997,
+        "beforeMedianMs": 58.246,
+        "afterMedianMs": 84.456,
+        "beforeP95Ms": 58.798,
+        "afterP95Ms": 85.548
+      }
+    }
+  },
+  "discardedRepeatedSearchWorstP95Ms": 601.091,
+  "realBgeRegressionSha256": "333f454162ac327134aed7f84ec687a250a893fcfbbe79ce37f75f4584e99074",
+  "realBgeLongExcerpt": {
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+    "query": "备份恢复期间空间不足要怎样处理",
+    "longFixtureBody": "备份导入测试覆盖了设备空间、资料校验与用户取消。复测时我先记录当前容量，确认旧的文字和音频都仍能打开。随后选择一份完整备份并记录恢复所需时间。设置页面会先提示选择文件，解析完成后准备复制。恢复流程中需要保留现有笔记，发生错误时显示可解释提示。为便于之后核对，我还单独保存了源文件的校验值与应用版本。第二次检查从同一个源文件重试，留意验证前后的资料数量以及暂存目录。\n恢复期间空间不足，先保留原有记录并清理暂存，释放空间后可重新选择原备份。",
+    "expectedLiteralClue": "恢复期间空间不足，先保留原有记录并清理暂存，释放空间后可重新选择原备份。",
+    "fullReport": {
+      "id": "q90",
+      "expected": [
+        "long_restore"
+      ],
+      "unfiltered": {
+        "top3": [
+          "long_restore",
+          "cache"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "long_restore",
+          "cache"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "long_restore",
+          "cosine": 0.7299718723775873
+        },
+        {
+          "id": "cache",
+          "cosine": 0.6380570593936223
+        },
+        {
+          "id": "redis",
+          "cosine": 0.5872815031725546
+        }
+      ],
+      "expectedCosines": {
+        "long_restore": 0.7299718723775873
+      }
+    },
+    "dartHttpAttemptsInProbe": 0
+  }
+}

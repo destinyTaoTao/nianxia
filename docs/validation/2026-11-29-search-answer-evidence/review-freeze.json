@@ -1,0 +1,11 @@
+{
+  "priorFreezeSha256": "839007d34fc9eb00a1327c7ef4a3538b137281daea8797df27e9d122afc88300",
+  "productionPolicySha256": "fc2fdc3e81a5d638e9649fe7739d714546be8fd764b765937b96ffcaf8079088",
+  "fixesFromBlindCodeReview": [
+    "avoid duplicate whitespace backtracking",
+    "do not treat listed points as clock time",
+    "retain short telephone numbers near call cues",
+    "retain colloquial prices"
+  ],
+  "criterion": "On the additional blinded set and the first independent set preserve every previously successful single-source and two-source Top-3 result, add no unrelated nonempty query, and reduce the near-topic nonempty count."
+}

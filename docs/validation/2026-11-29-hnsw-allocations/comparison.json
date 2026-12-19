@@ -1,0 +1,771 @@
+{
+  "schemaVersion": 1,
+  "host": {
+    "hardware": "Apple M4",
+    "osVersion": "26.5.1",
+    "dart": "3.13.7",
+    "harness": "isolated",
+    "mode": "AOT",
+    "platform": "macos",
+    "records": 100000,
+    "dimensions": 512,
+    "sqlite": "3.51.0"
+  },
+  "baselineGitHead": "1ea0cfc873c26d7c1e2ebbc50857978a2897e73f",
+  "codeSha256": {
+    "before": {
+      "lib/data/hnsw.dart": "a9dcbdfd1bbbdde63e2093a0d7b94917f659c7218999eaf7a9d82a736b18e51f",
+      "lib/data/compact_graph_store.dart": "7cf33f81f11849658435fcc112656e23b138fd37f79b331aff086ab52056bb91",
+      "lib/data/search_index.dart": "39873043caeace7d0b0f5cfb85f3f69439a9a55cbe9bc9c12cbc6f9e0f8c488f",
+      "docs/validation/2026-11-29-date-range-search/date_probe.dart": "153df342484b0f678d02d6db7e86c0bdc0438b424faf75cae6d61a0270ded2a4"
+    },
+    "after": {
+      "lib/data/compact_graph_store.dart": "e7b457ba983d6a7f608b840f894d895363e05e5aa60505ebac66f0ab119034e9",
+      "lib/data/hnsw.dart": "a9dcbdfd1bbbdde63e2093a0d7b94917f659c7218999eaf7a9d82a736b18e51f",
+      "lib/data/search_index.dart": "39873043caeace7d0b0f5cfb85f3f69439a9a55cbe9bc9c12cbc6f9e0f8c488f",
+      "docs/validation/2026-11-29-date-range-search/date_probe.dart": "153df342484b0f678d02d6db7e86c0bdc0438b424faf75cae6d61a0270ded2a4"
+    }
+  },
+  "runs": [
+    {
+      "run": "before-a",
+      "workload": "ann",
+      "rssSampledMax": 26509312,
+      "phaseMemory": {
+        "beforeOpen": {
+          "rssBytes": 16138240,
+          "peakRssBytes": 16138240
+        },
+        "indexReady": {
+          "rssBytes": 26509312,
+          "peakRssBytes": 26525696
+        },
+        "beforeQueries": {
+          "rssBytes": 26509312,
+          "peakRssBytes": 26525696
+        },
+        "afterQueries": {
+          "rssBytes": 72220672,
+          "peakRssBytes": 102121472
+        },
+        "afterClose": {
+          "rssBytes": 67616768,
+          "peakRssBytes": 102121472
+        }
+      },
+      "sourceSha256Before": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "sourceSha256After": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "scenarios": {
+        "unfilteredControl": {
+          "count": 20,
+          "p50Us": 50157,
+          "p95Us": 52405,
+          "maxUs": 53888,
+          "samplesUs": [
+            46344,
+            51448,
+            52265,
+            51101,
+            48974,
+            52082,
+            52405,
+            50024,
+            47784,
+            51317,
+            50875,
+            50157,
+            48046,
+            53888,
+            48549,
+            49603,
+            51646,
+            50836,
+            49316,
+            49908
+          ]
+        }
+      }
+    },
+    {
+      "run": "after-a",
+      "workload": "ann",
+      "rssSampledMax": 26509312,
+      "phaseMemory": {
+        "beforeOpen": {
+          "rssBytes": 16105472,
+          "peakRssBytes": 16105472
+        },
+        "indexReady": {
+          "rssBytes": 26509312,
+          "peakRssBytes": 26525696
+        },
+        "beforeQueries": {
+          "rssBytes": 26509312,
+          "peakRssBytes": 26525696
+        },
+        "afterQueries": {
+          "rssBytes": 82411520,
+          "peakRssBytes": 82903040
+        },
+        "afterClose": {
+          "rssBytes": 77807616,
+          "peakRssBytes": 82903040
+        }
+      },
+      "sourceSha256Before": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "sourceSha256After": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "scenarios": {
+        "unfilteredControl": {
+          "count": 20,
+          "p50Us": 42454,
+          "p95Us": 45733,
+          "maxUs": 48624,
+          "samplesUs": [
+            41772,
+            42677,
+            48624,
+            45092,
+            44377,
+            44017,
+            45733,
+            41098,
+            41911,
+            43126,
+            42302,
+            41730,
+            41834,
+            43997,
+            41501,
+            41423,
+            43258,
+            43817,
+            40068,
+            42454
+          ]
+        }
+      }
+    },
+    {
+      "run": "after-b",
+      "workload": "ann",
+      "rssSampledMax": 26918912,
+      "phaseMemory": {
+        "beforeOpen": {
+          "rssBytes": 16089088,
+          "peakRssBytes": 16089088
+        },
+        "indexReady": {
+          "rssBytes": 26918912,
+          "peakRssBytes": 26951680
+        },
+        "beforeQueries": {
+          "rssBytes": 26918912,
+          "peakRssBytes": 26951680
+        },
+        "afterQueries": {
+          "rssBytes": 82526208,
+          "peakRssBytes": 83034112
+        },
+        "afterClose": {
+          "rssBytes": 77922304,
+          "peakRssBytes": 83034112
+        }
+      },
+      "sourceSha256Before": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "sourceSha256After": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "scenarios": {
+        "unfilteredControl": {
+          "count": 20,
+          "p50Us": 42700,
+          "p95Us": 47513,
+          "maxUs": 49783,
+          "samplesUs": [
+            41455,
+            42226,
+            47513,
+            41172,
+            42411,
+            44241,
+            45403,
+            40326,
+            41824,
+            42700,
+            42190,
+            43233,
+            44319,
+            49783,
+            42743,
+            42378,
+            43856,
+            44508,
+            40525,
+            43128
+          ]
+        }
+      }
+    },
+    {
+      "run": "before-b",
+      "workload": "ann",
+      "rssSampledMax": 27000832,
+      "phaseMemory": {
+        "beforeOpen": {
+          "rssBytes": 16138240,
+          "peakRssBytes": 16138240
+        },
+        "indexReady": {
+          "rssBytes": 27000832,
+          "peakRssBytes": 27033600
+        },
+        "beforeQueries": {
+          "rssBytes": 27000832,
+          "peakRssBytes": 27033600
+        },
+        "afterQueries": {
+          "rssBytes": 71696384,
+          "peakRssBytes": 102400000
+        },
+        "afterClose": {
+          "rssBytes": 67092480,
+          "peakRssBytes": 102400000
+        }
+      },
+      "sourceSha256Before": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "sourceSha256After": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "scenarios": {
+        "unfilteredControl": {
+          "count": 20,
+          "p50Us": 50822,
+          "p95Us": 53351,
+          "maxUs": 54473,
+          "samplesUs": [
+            45441,
+            50284,
+            53269,
+            50594,
+            49609,
+            53120,
+            53351,
+            52750,
+            49074,
+            53003,
+            50962,
+            50994,
+            49094,
+            54473,
+            49759,
+            50822,
+            52620,
+            51403,
+            50088,
+            50803
+          ]
+        }
+      }
+    },
+    {
+      "run": "before-mixed",
+      "workload": "mixed",
+      "rssSampledMax": 94470144,
+      "phaseMemory": {
+        "beforeOpen": {
+          "rssBytes": 16089088,
+          "peakRssBytes": 16089088
+        },
+        "indexReady": {
+          "rssBytes": 26918912,
+          "peakRssBytes": 26918912
+        },
+        "beforeQueries": {
+          "rssBytes": 26918912,
+          "peakRssBytes": 26918912
+        },
+        "afterQueries": {
+          "rssBytes": 77135872,
+          "peakRssBytes": 96370688
+        },
+        "afterClose": {
+          "rssBytes": 72204288,
+          "peakRssBytes": 96370688
+        }
+      },
+      "sourceSha256Before": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "sourceSha256After": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "scenarios": {
+        "rangeNeedle": {
+          "count": 20,
+          "p50Us": 367969,
+          "p95Us": 370335,
+          "maxUs": 375639,
+          "samplesUs": [
+            366187,
+            370090,
+            368158,
+            366710,
+            365953,
+            369520,
+            375639,
+            367506,
+            367939,
+            369121,
+            367518,
+            368349,
+            368329,
+            370335,
+            365746,
+            367993,
+            369717,
+            367969,
+            366840,
+            367444
+          ]
+        },
+        "rangeDense": {
+          "count": 20,
+          "p50Us": 395068,
+          "p95Us": 397150,
+          "maxUs": 422513,
+          "samplesUs": [
+            395049,
+            395665,
+            396775,
+            395104,
+            395259,
+            393530,
+            395924,
+            393845,
+            422513,
+            394274,
+            393488,
+            395819,
+            395286,
+            396015,
+            397150,
+            394523,
+            393070,
+            395068,
+            394349,
+            395033
+          ]
+        },
+        "allDatesDense": {
+          "count": 20,
+          "p50Us": 988396,
+          "p95Us": 997928,
+          "maxUs": 1006242,
+          "samplesUs": [
+            981716,
+            987356,
+            988296,
+            984033,
+            988441,
+            987796,
+            993736,
+            986501,
+            988622,
+            987999,
+            1006242,
+            988396,
+            997928,
+            988633,
+            984769,
+            988504,
+            988435,
+            988530,
+            988376,
+            990175
+          ]
+        },
+        "unfilteredControl": {
+          "count": 20,
+          "p50Us": 52515,
+          "p95Us": 53848,
+          "maxUs": 55938,
+          "samplesUs": [
+            45601,
+            46259,
+            52434,
+            52797,
+            50642,
+            55938,
+            53371,
+            47664,
+            53046,
+            53844,
+            53030,
+            49772,
+            53848,
+            53108,
+            48829,
+            52090,
+            52515,
+            52939,
+            50363,
+            53369
+          ]
+        }
+      }
+    },
+    {
+      "run": "after-mixed",
+      "workload": "mixed",
+      "rssSampledMax": 94240768,
+      "phaseMemory": {
+        "beforeOpen": {
+          "rssBytes": 16072704,
+          "peakRssBytes": 16072704
+        },
+        "indexReady": {
+          "rssBytes": 26525696,
+          "peakRssBytes": 26558464
+        },
+        "beforeQueries": {
+          "rssBytes": 26525696,
+          "peakRssBytes": 26558464
+        },
+        "afterQueries": {
+          "rssBytes": 67600384,
+          "peakRssBytes": 94437376
+        },
+        "afterClose": {
+          "rssBytes": 62668800,
+          "peakRssBytes": 94437376
+        }
+      },
+      "sourceSha256Before": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "sourceSha256After": "06516564436ac9b9b22307083148ce8bca1506e48d54aabdffbf4c3cd2224a47",
+      "scenarios": {
+        "rangeNeedle": {
+          "count": 20,
+          "p50Us": 369004,
+          "p95Us": 371473,
+          "maxUs": 376354,
+          "samplesUs": [
+            366159,
+            370382,
+            367526,
+            367904,
+            368259,
+            369349,
+            368943,
+            367823,
+            368701,
+            370058,
+            370290,
+            367876,
+            369004,
+            376354,
+            369046,
+            367857,
+            369377,
+            369149,
+            369138,
+            371473
+          ]
+        },
+        "rangeDense": {
+          "count": 20,
+          "p50Us": 395807,
+          "p95Us": 415276,
+          "maxUs": 425478,
+          "samplesUs": [
+            396276,
+            425478,
+            394987,
+            393990,
+            394798,
+            396944,
+            395834,
+            395160,
+            395543,
+            396682,
+            399644,
+            397799,
+            415276,
+            397761,
+            396944,
+            394347,
+            395807,
+            395325,
+            395656,
+            395163
+          ]
+        },
+        "allDatesDense": {
+          "count": 20,
+          "p50Us": 992063,
+          "p95Us": 1010122,
+          "maxUs": 1023578,
+          "samplesUs": [
+            991725,
+            992063,
+            992990,
+            989723,
+            992218,
+            990841,
+            995036,
+            989666,
+            990694,
+            992431,
+            989360,
+            996273,
+            990837,
+            1010122,
+            990263,
+            1023578,
+            993932,
+            993243,
+            993110,
+            990714
+          ]
+        },
+        "unfilteredControl": {
+          "count": 20,
+          "p50Us": 44187,
+          "p95Us": 46976,
+          "maxUs": 47434,
+          "samplesUs": [
+            39574,
+            40972,
+            45300,
+            44675,
+            43903,
+            44052,
+            47434,
+            40932,
+            44282,
+            46720,
+            44187,
+            42361,
+            45393,
+            46976,
+            41069,
+            44719,
+            44559,
+            45169,
+            43331,
+            44117
+          ]
+        }
+      }
+    }
+  ],
+  "correctnessPerScenario": {
+    "unfilteredControl": {
+      "knownTotal": 128,
+      "top10Ids": [
+        "00000000-0000-4000-8000-000000084916",
+        "00000000-0000-4000-8000-000000074613",
+        "00000000-0000-4000-8000-000000040206",
+        "00000000-0000-4000-8000-000000080160",
+        "00000000-0000-4000-8000-000000056773",
+        "00000000-0000-4000-8000-000000045216",
+        "00000000-0000-4000-8000-000000038197",
+        "00000000-0000-4000-8000-000000099343",
+        "00000000-0000-4000-8000-000000095612",
+        "00000000-0000-4000-8000-000000071122"
+      ],
+      "recallHitsAt10": 10,
+      "goldAt10": 10,
+      "approximate": true,
+      "sourceRecordsRead": 128,
+      "annDistanceEvaluations": 4096
+    },
+    "rangeNeedle": {
+      "knownTotal": 300,
+      "top10Ids": [
+        "00000000-0000-4000-8000-000000008128",
+        "00000000-0000-4000-8000-000000020701",
+        "00000000-0000-4000-8000-000000016510",
+        "00000000-0000-4000-8000-000000003937",
+        "00000000-0000-4000-8000-000000002540",
+        "00000000-0000-4000-8000-000000027686",
+        "00000000-0000-4000-8000-000000036068",
+        "00000000-0000-4000-8000-000000012319",
+        "00000000-0000-4000-8000-000000034671",
+        "00000000-0000-4000-8000-000000030480"
+      ],
+      "recallHitsAt10": 10,
+      "goldAt10": 10,
+      "approximate": false,
+      "sourceRecordsRead": 38000,
+      "annDistanceEvaluations": 0
+    },
+    "rangeDense": {
+      "knownTotal": 1024,
+      "top10Ids": [
+        "00000000-0000-4000-8000-000000018614",
+        "00000000-0000-4000-8000-000000001596",
+        "00000000-0000-4000-8000-000000025514",
+        "00000000-0000-4000-8000-000000028248",
+        "00000000-0000-4000-8000-000000007236",
+        "00000000-0000-4000-8000-000000026863",
+        "00000000-0000-4000-8000-000000032382",
+        "00000000-0000-4000-8000-000000014333",
+        "00000000-0000-4000-8000-000000001219",
+        "00000000-0000-4000-8000-000000026526"
+      ],
+      "recallHitsAt10": 10,
+      "goldAt10": 10,
+      "approximate": false,
+      "sourceRecordsRead": 38000,
+      "annDistanceEvaluations": 0
+    },
+    "allDatesDense": {
+      "knownTotal": 1024,
+      "top10Ids": [
+        "00000000-0000-4000-8000-000000018614",
+        "00000000-0000-4000-8000-000000001596",
+        "00000000-0000-4000-8000-000000025514",
+        "00000000-0000-4000-8000-000000028248",
+        "00000000-0000-4000-8000-000000007236",
+        "00000000-0000-4000-8000-000000026863",
+        "00000000-0000-4000-8000-000000032382",
+        "00000000-0000-4000-8000-000000014333",
+        "00000000-0000-4000-8000-000000001219",
+        "00000000-0000-4000-8000-000000026526"
+      ],
+      "recallHitsAt10": 10,
+      "goldAt10": 10,
+      "approximate": false,
+      "sourceRecordsRead": 100000,
+      "annDistanceEvaluations": 0
+    }
+  },
+  "rankFingerprints": {
+    "baselineAndOptimizedOutputSha256": "63befd5dfecc5299a99992fba0bf9749505f6b12e3b9b6037b4ba640c476e69d",
+    "queries": [
+      {
+        "query": 0,
+        "distanceEvaluations": 4096,
+        "matches": 128,
+        "orderedKeysAndScoreBitsSha256": "23b6bcb025c27aadc902c246988b888120bfe937581fbc1c2521f3c6e8eb757f"
+      },
+      {
+        "query": 1,
+        "distanceEvaluations": 3814,
+        "matches": 128,
+        "orderedKeysAndScoreBitsSha256": "6587a8571faa2d4289e75c5e0afc641b49fcd18adac5447e26bfe6fee5d5dd9c"
+      },
+      {
+        "query": 2,
+        "distanceEvaluations": 4096,
+        "matches": 128,
+        "orderedKeysAndScoreBitsSha256": "fdf8f82778b534a67875b06beac332248435e445df2f043db9807ada9748e8da"
+      },
+      {
+        "query": 3,
+        "distanceEvaluations": 3814,
+        "matches": 128,
+        "orderedKeysAndScoreBitsSha256": "e655b7822663a24962a9142424b66ba4d7b7586a42931c9e92534c3559467cdc"
+      },
+      {
+        "query": 4,
+        "distanceEvaluations": 4096,
+        "matches": 128,
+        "orderedKeysAndScoreBitsSha256": "3c175a783bd73fe182d2b1cbf6f237288223ce1f7e538210a109648f7ba86073"
+      },
+      {
+        "query": 5,
+        "distanceEvaluations": 4031,
+        "matches": 128,
+        "orderedKeysAndScoreBitsSha256": "4511f51411f0c9341fc653b75186829d7507d16a86078be47bc28b3d7a6b645d"
+      },
+      {
+        "query": 6,
+        "distanceEvaluations": 3933,
+        "matches": 128,
+        "orderedKeysAndScoreBitsSha256": "37b594c33b6af0713ca353025352dafb2b634ecae4dfe843fbd2482339be72e9"
+      },
+      {
+        "query": 7,
+        "distanceEvaluations": 3821,
+        "matches": 128,
+        "orderedKeysAndScoreBitsSha256": "60b34c0871db2b2f48fed10364ff5aa9c974e77616227b7d78ba3a75c479bafa"
+      }
+    ]
+  },
+  "diagnosticAllocationSamples": {
+    "mode": "external VM service; garbage collection and reset before each JIT graph search",
+    "unit": "allocated bytes per selected Dart allocation class",
+    "before": [
+      {
+        "_Uint8List": 8958096,
+        "_List": 8824976,
+        "_OneByteString": 7086272
+      },
+      {
+        "_Uint8List": 10541376,
+        "_List": 8801184,
+        "_OneByteString": 7349552
+      },
+      {
+        "_Uint8List": 11962768,
+        "_List": 10182752,
+        "_OneByteString": 8409792
+      },
+      {
+        "_Uint8List": 5528608,
+        "_List": 4086800,
+        "_OneByteString": 3521824
+      },
+      {
+        "_Uint8List": 6757296,
+        "_List": 5205664,
+        "_OneByteString": 4482336
+      }
+    ],
+    "deferredAdjacencyExperiment": [
+      {
+        "_Uint8List": 9071968,
+        "_List": 3625008,
+        "_OneByteString": 2086976
+      },
+      {
+        "_Uint8List": 13472208,
+        "_List": 4767680,
+        "_OneByteString": 2766688
+      },
+      {
+        "_Uint8List": 12010384,
+        "_List": 4356400,
+        "_OneByteString": 2481568
+      },
+      {
+        "_Uint8List": 5367200,
+        "_List": 2645040,
+        "_OneByteString": 1481536
+      },
+      {
+        "_Uint8List": 13478992,
+        "_List": 4783440,
+        "_OneByteString": 2720672
+      }
+    ]
+  },
+  "initialAbbaBeforeConstructorStyleFix": {
+    "optimizedStoreSha256": "ab4831a383d627c08abd9a58c55677b7c54495a466d8608c89c78796c8f29165",
+    "runs": [
+      {
+        "run": "before-a",
+        "peakRssBytes": 102858752,
+        "firstPageP95Us": 56651
+      },
+      {
+        "run": "after-a",
+        "peakRssBytes": 82903040,
+        "firstPageP95Us": 45250
+      },
+      {
+        "run": "after-b",
+        "peakRssBytes": 64454656,
+        "firstPageP95Us": 45145
+      },
+      {
+        "run": "before-b",
+        "peakRssBytes": 102219776,
+        "firstPageP95Us": 57258
+      }
+    ]
+  }
+}

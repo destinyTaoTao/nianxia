@@ -1,0 +1,103 @@
+{
+  "scope": "Android isolated Release application process force-stop on an emulator using synthetic PCM16. No microphone or formal package data.",
+  "device": {
+    "api": 36,
+    "architecture": "arm64-v8a",
+    "emulator": true
+  },
+  "hostGate": {
+    "command": "bash tool/check.sh",
+    "runnerFocusedPassed": 45,
+    "pythonPassed": 81,
+    "flutterPassed": 664,
+    "flutterSkipped": 1,
+    "analysisPassed": true,
+    "heapRetained": 0,
+    "heapSampleSize": 48
+  },
+  "normalReleaseManifest": {
+    "applicationId": "app.nianxia.nianxia",
+    "bytes": 51859745,
+    "apkSha256": "4eb2546ff4f69dd0988727c4c3265a909002cd788085d699e6f0f61f483aee1b",
+    "validationProviderDeclared": false
+  },
+  "android": {
+    "ordinary-kill-open-writer": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "capture",
+      "mode": "release",
+      "apk": {
+        "sha256": "7717d8cf06204151f63eb0605f5f6f7ea74182a699cd2c740514251546f2f12e",
+        "bytes": 45465009
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "d480c0ac-7204-4326-a1ad-1c997d683c14",
+        "case": "ordinary-kill-open-writer",
+        "passed": true,
+        "metrics": {
+          "processRestarted": 1,
+          "recoveryPid": 27967,
+          "verifiedOpens": 2,
+          "firstRecoveryCount": 1,
+          "sourceRows": 2,
+          "pcmBytes": 32000,
+          "droppedIncompleteSamples": 1
+        }
+      },
+      "processRestart": {
+        "checkpoint": "ordinary-open-writer",
+        "initialPid": 27860,
+        "restartedPid": 27967
+      }
+    },
+    "ordinary-kill-after-commit": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "capture",
+      "mode": "release",
+      "apk": {
+        "sha256": "b7ce9acf2012ec0a1039a49a6abcb407c02cb4b31d0e628d75bc3d145a74a2a0",
+        "bytes": 45465009
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "0e42fa3f-5e33-4194-83d5-52679921c747",
+        "case": "ordinary-kill-after-commit",
+        "passed": true,
+        "metrics": {
+          "processRestarted": 1,
+          "recoveryPid": 28156,
+          "verifiedOpens": 2,
+          "firstRecoveryCount": 0,
+          "sourceRows": 2,
+          "pcmBytes": 32000,
+          "droppedIncompleteSamples": 0
+        }
+      },
+      "processRestart": {
+        "checkpoint": "ordinary-source-committed",
+        "initialPid": 28067,
+        "restartedPid": 28156
+      }
+    }
+  },
+  "checkpointExposedFields": [
+    "applicationId",
+    "runId",
+    "case",
+    "phase",
+    "pid"
+  ],
+  "sourceSha256": {
+    "runner": "8becad752e6eb628b9d3560003a37f0d81aec0a75e2e59a88109e65fdc45ab81",
+    "provider": "2c3779bd095b9a759aa954e671914d837f2adbd4fb755a36509167a96fe41e14",
+    "appRegression": "08356aabf0aa188128190ede6384f9fdb99b82bc0474e3104dff2d6e9d9c8419",
+    "checkpoint": "c9fe21c6e45cc69f1970a7571a1c8a283dbca9be5193e5a509750de1016aa9ab"
+  }
+}

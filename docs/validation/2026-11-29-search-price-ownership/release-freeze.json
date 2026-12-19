@@ -1,0 +1,17 @@
+{
+  "corpusSha256": "1d512fabf50b33f299c462a11c378ab63443beedadd02bd0ecd4198fea8c5732",
+  "policySha256": {
+    "lib/domain/search_price_ownership.dart": "c21815bb06905655dcb1d120a600d20febe239f2d50bd4bd4028de05df26f0ec",
+    "lib/data/search_paging_store.dart": "8fa1ce3d63655a09394a8db8907bf5925f11a032476c398557db4d921c62c70a",
+    "lib/domain/search_value_claim.dart": "2d6b4b61bccc2e8b3f2a75eea37778eb2cb845a501231dca4e189585cd9d4963",
+    "lib/domain/search_value_binding.dart": "1ad024131582701ff900a30a208a133ca03b48a848477c34a495bcdf153a6751"
+  },
+  "candidateRules": "Price belongs to its clause or a reference. No unsupported-price marker required.",
+  "cohorts": {
+    "single": "q01–q28",
+    "conflict": "c01–c04",
+    "otherItemPriceWithoutTargetName": "n01–n09",
+    "otherItemPriceWithTargetDescription": "n10–n18",
+    "unrelated": "n19–n26"
+  }
+}

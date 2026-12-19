@@ -1,0 +1,38 @@
+{
+  "threshold": 0.5,
+  "scores": "Unprompted BGE, focused query against price sentence with an eligible preceding sentence. Only existing Top-3 candidates were scored.",
+  "productChanged": false,
+  "outcomes": {
+    "refined-scores": {
+      "original": {
+        "queries": 43,
+        "negativeResultsMadeEmpty": [],
+        "goldRowsRemoved": []
+      },
+      "current": {
+        "queries": 45,
+        "negativeResultsMadeEmpty": [
+          "n01",
+          "n02",
+          "n09",
+          "n11"
+        ],
+        "goldRowsRemoved": []
+      },
+      "prior": {
+        "queries": 45,
+        "negativeResultsMadeEmpty": [
+          "n02"
+        ],
+        "goldRowsRemoved": []
+      }
+    },
+    "blind-scores": {
+      "blind": {
+        "queries": 47,
+        "negativeResultsMadeEmpty": [],
+        "goldRowsRemoved": []
+      }
+    }
+  }
+}

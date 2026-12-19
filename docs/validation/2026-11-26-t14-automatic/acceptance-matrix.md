@@ -10,15 +10,59 @@
 | --- | --- | --- |
 | AC1 | 48/48故事已映射实现、测试和缺口；当前主机门禁通过。 | 两端真实操作及平台验收仍未完成。 |
 | AC2 | 已核验当前HEAD和模型清单摘要；本次只构建，不操作设备。 | Magic8/iPhone17系统、硬件、签名安装条件；完整Xcode。 |
-| AC3 | 复用11/25同源码隔离Android组合：实际ASR2/BGE1、网络尝试0；本次主机恢复回归。 | 两端真实麦克风、飞行模式闭环、中断/回收、导出恢复。 |
+| AC3 | Android 隔离 Release 与 Profile 的离线闭环均断开默认网络，分别完成 2 次本地 ASR、1 次 BGE，应用网络尝试为 0，并复核默认网络设置恢复。 [复验回执](../2026-11-28-guarded-acceptance/README.md#android-release-界面与离线闭环) | 两端真实麦克风、飞行模式闭环、中断/回收、导出恢复。 |
 | AC4 | 主机transport和日历bridge规则测试通过；没有付费调用或系统日历写入。 | 真实日历保存/取消/提醒；测试Key和预算另行授权后验证单条云整理。 |
-| AC5 | 已有算法/规模基线；合成向量Recall不能当自然中文Top-3质量。 | 至少50条自然口述、30条有答案标注查询及无答案集；双端P95、内存、温升/耗电。 |
-| AC6 | 复用浅深、320宽/双倍字体、键盘、语义回归证据；当前源码一致。 | TalkBack/VoiceOver人工操作、iOS外观、图标小尺寸/遮罩/单色、主题真机手感。 |
+| AC5 | 已有算法/规模基线和[真人普通话朗读转写基线](../2026-11-28-mandarin-asr/README.md)。[独立中文公开检索基线](../2026-11-29-chinese-retrieval/README.md)的 BGE Top-3 为 22/36，24 个全不相关候选池中 21 个仍有结果。[混合排序留出集](../2026-11-29-chinese-ranking/README.md)从 49/60 提升至 51/60。[交叉编码器独立留出集](../2026-11-29-chinese-cross-encoder/README.md)从 43/60 提升至 52/60，前六精排的主机 P95 为 2.92 秒，拒绝规则使有答案命中降至 28/60。三轮公开候选池的实测均未达到 90%。[十万条 HNSW 主机对照及 Android 原生回归](../2026-11-29-hnsw-allocations/README.md)已归档。[手记质量基线](../2026-11-29-notebook-retrieval/README.md)覆盖全库找回、近主题无答案及冲突原文，当前 Top-3 为 17/34。[按句向量重排](../2026-11-29-notebook-retrieval/README.md#按句向量)在公开留出集和手记夹具均未补回答案，逐句取最高分使公开留出集无门槛 Top-3 从 50/60 降至 44/60。[主动查找相近手记](../2026-11-29-related-search/README.md)在同一夹具补回 14 个答案，同时多返回 4 个近主题缺事实结果。 | 至少50条自然口述、念匣场景的有答案与无答案独立样本、查找质量改进及双端P95、内存、温升/耗电。 |
+| AC6 | 主机覆盖浅深主题、320 宽、双倍字体及语义。Android 隔离 Release 验证首页、详情编辑及原生录音界面的真实系统键盘避让。 [界面回执](../2026-11-28-guarded-acceptance/README.md#android-release-界面与离线闭环) | TalkBack/VoiceOver人工操作、iOS外观、图标小尺寸/遮罩/单色、主题真机手感。 |
 | AC7 | 普通/隔离ARM64 Release构建、各19项包体检查及身份负向对照通过。 | 双端实际安装、iOS产物/签名、两周试用；Debug签名不作正式分发通过。 |
 
 ## 48条用户故事
 
-test/及tool/tests路径属于本次完整主机门禁。integration_test路径与Android结果为11/25归档，本次未重跑、未操作两台现有模拟器。受控外部adapter不代替真实平台证明。
+初版的 Android 回执归档于 11/25。后续复验见下方补充记录。受控 adapter 覆盖相应测试输入和故障场景，设备路径以每份回执为准。
+
+11/29 补充在隔离 Android API 36 ARM64 模拟器以 Release 和 Profile 重跑按住录音及语音追加，覆盖正常保存、取消、失败重试、两条麦克风路径、回放和所属记录导航。第 2、5、8、10、14 条可引用此次运行。 [Android 录音补充验收](../2026-11-28-capture-move/README.md#android-release-录音验收)
+
+同日在隔离 Android Release 复验首页、原生录音界面、详情编辑、文字追加、整组删除、显式查找、语音查找、结果原文与离线闭环。 [Android 界面与离线闭环补充验收](../2026-11-28-guarded-acceptance/README.md#android-release-界面与离线闭环)
+
+第 9 条补充隔离 Android Release 普通录音进程终止验收。写入未封口 WAV 和 SQLite 已提交两个窗口均核对新旧 PID、原音完整样本及两次打开后的唯一记录。 [进程终止与恢复回执](../2026-11-28-ordinary-capture-crash/README.md#android-隔离-release-应用进程终止)
+
+第 7、20 条补充本地任务调度。主机真实 SQLite 对照覆盖语音与语义检查各自挂起、恢复接续、同模型版本租约归还和空闲队列唤醒。隔离 Android Release 在语音就绪检查仍挂起时提交了向量。 [后台任务补充验收](../2026-11-28-background-jobs/README.md#模型就绪检查独立推进)
+
+第 20 条补充隔离 Android Release 查找取消验收。模型就绪检查挂起时收到取消结果，放行后确认未读取模型路径，后续关键词查找成功。 [查找取消回执](../2026-11-28-semantic-runtime/README.md#取消等待中的查询)
+
+第 20 条与 AC5 补充 BGE 原生内存复验。主机运行 2,000 次查询和 24 次逐条重开会话，关闭后未检出泄漏。隔离 Android Release 复跑真实模型离线闭环。 [原生内存前后对照与隔离回执](../2026-11-28-semantic-runtime/README.md#bge-原生堆内存)
+
+第 20 条与 AC5 补充 BGE 首个 token 的输出读取优化。跨窗口嵌入的主机中位耗时由 148.28 降至 134.37 毫秒，五组向量逐位一致，56 条手记查找回执逐字节一致。 [BGE 输出读取对照](../2026-11-28-semantic-runtime/README.md#bge-只读取首个-token-的输出)
+
+第 20 条与 AC5 补充 44 条独立合成手记查询。标准 Top-3 命中 16/24，两条前后版本查询在标准结果各找到一份原文，主动扩大后均找回两份。问句提炼没有同时改善找回和误返回。真实手记独立标注和自然口述仍待验收。 [留出集与问句对照](../2026-11-29-notebook-retrieval/README.md#问句提炼与手记留出集) · [已有结果时的主动扩大](../2026-11-29-related-search/README.md#从已有结果主动扩大)
+
+第 20 条与 AC5 补充连续查找的短时向量复用。重复问句的主机 worker 调用中位数由 4.74 降至 0.06 毫秒，56 条标准及 44 条留出手记实跑回执逐字节一致。 [向量复用与校验](../2026-11-28-semantic-runtime/README.md#连续查找复用同一个查询向量)
+
+第 20 条与 AC5 补充按行号回读日期候选。十万条整库日期首屏的两组主机 P95 分别从约 645、676 毫秒降至 587、593 毫秒。原库穷举校验 3,372 个入榜项，并覆盖错配和重复行号的回退。 [日期候选回读对照](../2026-11-29-date-search-latency/README.md#通过行号回读日期候选)
+
+第 20 条与 AC5 补充新的默认空结果确认。54 条合成手记、69 条独立查询的产品结果中，单记录 Top-3 从 31/36 提升至 33/36，近主题无答案误返回维持 15/16，无关误返回维持 0/10，7 组冲突均保留两条原文。真实手记独立标注和双端真机仍待验收。 [逐条对照与复验](../2026-11-29-default-search/README.md)
+
+第 20 条与 AC5 补充原文值形态核验。旧诊断集近主题误返回从 15/16 降至 9/16。最终冻结后的 71 条闭卷合成查询中，近主题误返回从 20/22 降至 16/22，有答案 Top-3 维持 36/36，逐条核对无丢失；无关查询维持 0/8。真实手记和自然口述仍待验收。 [近主题误返回复验](../2026-11-29-search-answer-evidence/README.md)
+
+第 20 条与 AC5 补充数字归属核验。旧诊断集近主题误返回从 16/22 降至 13/22，Top-3 保持 36/36。66 条合成查询的混合集从 24/24 降至 20/24，Top-3 保持 28/30。48 条合成查询的额外金额专组误返回维持 12/12，完成召回复验后 Top-3 为 25/25。隔离 Android Release 验证只写粥价的手记可以回答粥价，问油条则无默认结果。 [数字归属验收](../2026-11-29-search-value-binding/README.md)
+
+第 20 条与 AC5 补充商品价格归属核验。上一轮金额组误返回从 12/12 降至 4/12，Top-3 维持 25/25。新增金额验收组复验为 11/12，Top-3 维持 21/22，其中 6 条原文未提目标商品名的误返回维持 6/6。隔离 Android Release 用只有粥价、没有油条价格的原文通过断网验收。 [逐条诊断与产品对照](../2026-11-29-search-price-ownership/README.md)
+
+第 20 条与 AC5 补充目标未出现时的价格归属。原六条误返回从 6/6 降到 0/6，同库 Top-3 保持 21/22。新独立金额样本首测 10/12 降到 9/12，计价单位修正后复验至 6/12。第二组盲测仍为 10/12，Top-3 保持 22/24，别名与服务意译保持 11/13。 [六条诊断及两组验收](../2026-11-29-search-absent-price-subject/README.md)
+
+第 20 条与 AC5 补充词表外价格核验。上一轮十条误返回降到六条，同库 Top-3 保持 22/24。最终独立 43 条查询中，同主题误返回从 10/12 降至 9/12，Top-3 保持 22/22。明确材质组减少一条，工序组维持 3/4。 [十条诊断与独立复验](../2026-11-29-search-price-evidence-scope/README.md)
+
+第 20 条与 AC5 补充工序金额核验。上述工序组误返回从 3/4 降至 0/4，原库 Top-3 保持 22/22。最终盲测的同主题误返回维持 10/12，Top-3 保持 22/22，同工序异说正例 12/12。Android 隔离 Release 断网验证工序归属与别名召回。 [三条诊断与独立复验](../2026-11-29-search-operation-payment/README.md)
+
+第 20 条与 AC5 补充同工序不同物件的金额核验。上述同主题误返回降至 5/12，Top-3 保持 22/22。物件标识专项盲测误返回从 11/14 降至 9/14，Top-3 保持 11/14，第三组通用盲测的误返回维持 14/15。Android 隔离 Release 断网验证付款后的票据型号归属。 [十条诊断与分组盲测](../2026-11-30-search-workpiece-payment/README.md)
+
+第 40、41 条补充备份恢复进程终止验收。主机和隔离 Android Release 验证了原音准备后、SQLite 事务内和提交后三处中断的重启结果、原音摘要与重复恢复。 [三个检查点回执](../2026-11-28-backup-boundary/README.md#备份恢复进程终止)
+
+资料库维护补充原音分批清理和引用保护回归。320 条清理意图在主机复测中新增 15 个 WAL 帧，清理或隔离前提交的原音引用均获保留。 [分批清理对照](../2026-11-28-backup-boundary/README.md#分批清理原音)
+
+第 40、41 条补充恢复收尾的文件归属校验。主机回归覆盖越界暂存、跨任务意图、已占用目标和现存引用。恢复收尾对 320 条意图的 WAL 帧中位数由逐条确认的 675.5 降至 40。 [恢复收尾对照](../2026-11-28-backup-boundary/README.md#恢复收尾的文件归属与分批确认)
+
+第 40、41 条补充大小写不敏感卷上的真实 WAV 清理对照。十万条音频引用下，320 份 WAV 的主机清理中位时间由 54.67 降至 17.32 毫秒，保留的原音逐个核对摘要。 [大小写别名回归](../2026-11-28-backup-boundary/README.md#大小写别名清理的索引范围查找)
 
 | # | 用户故事 | 实现 | 自动测试/归档证据 | 仍需验收 |
 | --- | --- | --- | --- | --- |
@@ -42,7 +86,7 @@ test/及tool/tests路径属于本次完整主机门禁。integration_test路径�
 | 18 | 作为查找者，我希望用语音说出查询，以便随时找回想法。 | [lib/ui/voice_query.dart](../../../lib/ui/voice_query.dart)<br>[lib/platform/capture_controller.dart](../../../lib/platform/capture_controller.dart) | [test/voice_query_test.dart](../../../test/voice_query_test.dart)<br>隔离Android：[docs/validation/2026-11-25-quality-review/android/voice-query.json](../2026-11-25-quality-review/android/voice-query.json) | 两端真实麦克风语音线索 |
 | 19 | 作为查找者，我希望修改识别后的查询文字，以便纠正口误或转写错误。 | [lib/ui/search.dart](../../../lib/ui/search.dart)<br>[lib/ui/voice_query.dart](../../../lib/ui/voice_query.dart) | [test/voice_query_test.dart](../../../test/voice_query_test.dart)<br>[test/explicit_search_test.dart](../../../test/explicit_search_test.dart)<br>隔离Android：[docs/validation/2026-11-25-quality-review/android/voice-query.json](../2026-11-25-quality-review/android/voice-query.json) | 中文输入法校对与焦点体验 |
 | 20 | 作为查找者，我希望不同表达也能找到语义相关内容，以便不必记住原话。 | [lib/app/record_search.dart](../../../lib/app/record_search.dart)<br>[lib/platform/local_models.dart](../../../lib/platform/local_models.dart) | [test/recording_search_test.dart](../../../test/recording_search_test.dart)<br>[test/indexed_search_test.dart](../../../test/indexed_search_test.dart)<br>隔离Android：[docs/validation/2026-11-25-quality-review/android/continuous-workflow.json](../2026-11-25-quality-review/android/continuous-workflow.json) | 至少30条人工标注有答案查询Top-3≥90%，独立验收集 |
-| 21 | 作为查找者，我希望显式选择和清除日期条件，以便控制搜索范围。 | [lib/ui/search.dart](../../../lib/ui/search.dart)<br>[lib/domain/search_page.dart](../../../lib/domain/search_page.dart) | [test/explicit_search_test.dart](../../../test/explicit_search_test.dart)<br>隔离Android：[docs/validation/2026-11-25-quality-review/android/explicit-search.json](../2026-11-25-quality-review/android/explicit-search.json) | 两端时区/日期选择器实际交互 |
+| 21 | 作为查找者，我希望显式选择和清除日期条件，以便控制搜索范围。 | [lib/ui/search.dart](../../../lib/ui/search.dart)<br>[lib/domain/search_page.dart](../../../lib/domain/search_page.dart) | [test/explicit_search_test.dart](../../../test/explicit_search_test.dart)<br>[大范围日期漏召回修复及对照](../2026-11-29-date-range-search/README.md)<br>隔离Android：[docs/validation/2026-11-25-quality-review/android/explicit-search.json](../2026-11-25-quality-review/android/explicit-search.json) | 两端时区/日期选择器实际交互 |
 | 22 | 作为查找者，我希望结果展示日期、命中正文和音频入口，以便核对来源。 | [lib/ui/search.dart](../../../lib/ui/search.dart)<br>[lib/ui/result_playback.dart](../../../lib/ui/result_playback.dart) | [test/search_origin_test.dart](../../../test/search_origin_test.dart)<br>[test/search_projection_test.dart](../../../test/search_projection_test.dart)<br>隔离Android：[docs/validation/2026-11-25-quality-review/android/search-origin.json](../2026-11-25-quality-review/android/search-origin.json) | 真机结果回放、原文与日期核对 |
 | 23 | 作为查找者，我希望追加内容同样可查且能返回所属记录，以便找回完整上下文。 | [lib/ui/search.dart](../../../lib/ui/search.dart)<br>[lib/ui/detail.dart](../../../lib/ui/detail.dart) | [test/search_origin_test.dart](../../../test/search_origin_test.dart)<br>[test/text_append_test.dart](../../../test/text_append_test.dart)<br>隔离Android：[docs/validation/2026-11-25-quality-review/android/search-origin.json](../2026-11-25-quality-review/android/search-origin.json) | 两端追加来源导航与返回状态 |
 | 24 | 作为查找者，我希望无结果时可改查询且不会收到编造答案，以便信任系统。 | [lib/ui/search.dart](../../../lib/ui/search.dart)<br>[lib/app/record_search.dart](../../../lib/app/record_search.dart) | [test/explicit_search_test.dart](../../../test/explicit_search_test.dart)<br>[test/recording_search_test.dart](../../../test/recording_search_test.dart)<br>隔离Android：[docs/validation/2026-11-25-quality-review/android/explicit-search.json](../2026-11-25-quality-review/android/explicit-search.json) | 人工无答案/相互矛盾查询集，不能用合成向量质量代替 |
@@ -61,8 +105,8 @@ test/及tool/tests路径属于本次完整主机门禁。integration_test路径�
 | 37 | 作为安排事项的用户，我希望具体日期、开始结束时间和提醒分别可见，以便不把模糊表达误设为确定安排。 | [lib/platform/calendar.dart](../../../lib/platform/calendar.dart)<br>[lib/ui/calendar_form.dart](../../../lib/ui/calendar_form.dart) | [test/cloud_calendar_test.dart](../../../test/cloud_calendar_test.dart)<br>仅主机受控边界证据 | 两端实际日期/时段/提醒编辑器与时区 |
 | 38 | 作为安排事项的用户，我希望系统编辑页由我决定保存或取消，以便不会被 AI 自动创建事件。 | [lib/platform/calendar.dart](../../../lib/platform/calendar.dart)<br>[ios/Runner/AppDelegate.swift](../../../ios/Runner/AppDelegate.swift) | [test/cloud_calendar_test.dart](../../../test/cloud_calendar_test.dart)<br>[test/ui_test.dart](../../../test/ui_test.dart)<br>仅主机受控边界证据 | 系统编辑页保存和取消；只用测试日历 |
 | 39 | 作为安排事项的用户，我希望不确定保存结果时如实提示，以便检查日历并避免重复创建。 | [lib/platform/calendar.dart](../../../lib/platform/calendar.dart)<br>[lib/ui/calendar_form.dart](../../../lib/ui/calendar_form.dart) | [test/cloud_calendar_test.dart](../../../test/cloud_calendar_test.dart)<br>仅主机受控边界证据 | Android未知回执不误报；iOS实际saved/cancel回调 |
-| 40 | 作为管理私人数据的用户，我希望导出文字与原音频，并从备份恢复记录关系，以便数据可带走。 | [lib/app/backup.dart](../../../lib/app/backup.dart)<br>[lib/ui/settings.dart](../../../lib/ui/settings.dart) | [test/backup_test.dart](../../../test/backup_test.dart)<br>[test/readable_export_test.dart](../../../test/readable_export_test.dart)<br>仅主机受控边界证据 | 两端真实文件选择/分享/恢复，合成文本音频关系完整 |
-| 41 | 作为管理私人数据的用户，我希望重复导入跳过相同内容、冲突保留副本，以便现有数据不被静默覆盖。 | [lib/app/backup.dart](../../../lib/app/backup.dart)<br>[lib/data/storage.dart](../../../lib/data/storage.dart) | [test/backup_v2_test.dart](../../../test/backup_v2_test.dart)<br>[test/backup_test.dart](../../../test/backup_test.dart)<br>仅主机受控边界证据 | 目标设备重复/冲突导入和空间失败；原始资料不覆盖 |
+| 40 | 作为管理私人数据的用户，我希望导出文字与原音频，并从备份恢复记录关系，以便数据可带走。 | [lib/app/backup.dart](../../../lib/app/backup.dart)<br>[lib/ui/settings.dart](../../../lib/ui/settings.dart) | [test/backup_test.dart](../../../test/backup_test.dart)<br>[test/readable_export_test.dart](../../../test/readable_export_test.dart)<br>[主机与隔离 Android Release 恢复证据](../2026-11-28-backup-boundary/README.md#恢复副本内容校验) | 两端真实文件选择/分享/恢复，合成文本音频关系完整 |
+| 41 | 作为管理私人数据的用户，我希望重复导入跳过相同内容、冲突保留副本，以便现有数据不被静默覆盖。 | [lib/app/backup.dart](../../../lib/app/backup.dart)<br>[lib/data/restore_store.dart](../../../lib/data/restore_store.dart) | [test/backup_v2_test.dart](../../../test/backup_v2_test.dart)<br>[test/backup_test.dart](../../../test/backup_test.dart)<br>[隔离 Android Release 进程终止后复验重试](../2026-11-28-backup-boundary/README.md#恢复收尾的文件归属与分批确认) | 目标设备重复/冲突导入、空间失败与原有资料核对 |
 | 42 | 作为管理私人数据的用户，我希望密钥不进入备份、日志或诊断，以便凭证不被意外暴露。 | [lib/app/backup.dart](../../../lib/app/backup.dart)<br>[lib/app/diagnostics.dart](../../../lib/app/diagnostics.dart) | [test/backup_test.dart](../../../test/backup_test.dart)<br>[test/diagnostics_privacy_test.dart](../../../test/diagnostics_privacy_test.dart)<br>仅主机受控边界证据 | 设备安全存储/系统备份边界实测，不读取现有凭证 |
 | 43 | 作为管理私人数据的用户，我希望明确区分本地处理、云端整理与同步日历，以便了解隐私边界。 | [lib/ui/settings.dart](../../../lib/ui/settings.dart)<br>[lib/ui/calendar_form.dart](../../../lib/ui/calendar_form.dart) | [test/ui_test.dart](../../../test/ui_test.dart)<br>[test/cloud_calendar_test.dart](../../../test/cloud_calendar_test.dart)<br>仅主机受控边界证据 | 用户可理解性、测试日历同步及真实网络边界 |
 | 44 | 作为手机用户，我希望首页动作直接、字体清晰、图标带明确语义，以便无需学习复杂结构。 | [lib/ui/home.dart](../../../lib/ui/home.dart)<br>[lib/ui/home_notebook.dart](../../../lib/ui/home_notebook.dart) | [test/approved_ui_flows_test.dart](../../../test/approved_ui_flows_test.dart)<br>[test/visual_test.dart](../../../test/visual_test.dart)<br>隔离Android：[docs/validation/2026-11-25-quality-review/android/continuous-home.json](../2026-11-25-quality-review/android/continuous-home.json) | 两端自然操作、辅助技术和错误恢复手感 |

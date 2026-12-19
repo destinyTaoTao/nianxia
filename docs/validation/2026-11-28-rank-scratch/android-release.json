@@ -1,0 +1,107 @@
+{
+  "performance": {
+    "receipt": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "acceptance",
+      "mode": "release",
+      "apk": {
+        "sha256": "7626d840c7dedbbefe02973835d96bc2a23c751bc97870f60ced61a6c28cf611",
+        "bytes": 45661617
+      },
+      "formalPackagePaths": "absent-before-and-after",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "3c79d266-36df-48da-afeb-b469828e9ae9",
+        "case": "performance",
+        "passed": true,
+        "metrics": {
+          "indexBuildMs": 22585,
+          "keywordFirstPageP95Us": 255231,
+          "modelQueryFirstPageMs": 55,
+          "modelQuerySemanticHit": 1,
+          "sampledProcessRssBytes": 256290816,
+          "sourceRows": 10000,
+          "samples": 20,
+          "sampledFullProcessRssBytes": 256290816,
+          "verifiedModelBytes": 263562669,
+          "sourceDiskBytes": 169154584,
+          "derivedAndTemporaryDiskBytes": 85949560,
+          "dartNetworkAttempts": 0
+        }
+      }
+    },
+    "installedApkSha256": "7626d840c7dedbbefe02973835d96bc2a23c751bc97870f60ced61a6c28cf611"
+  },
+  "paging": {
+    "receipt": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "acceptance",
+      "mode": "release",
+      "apk": {
+        "sha256": "5d09a49224bbb96be2c30450c8d909cabc0c945e15bef59bf0fccc5dd41367c9",
+        "bytes": 45465009
+      },
+      "formalPackagePaths": "absent-before-and-after",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "cdfd302a-7ee7-46ff-8516-47315fe0acc1",
+        "case": "search-paging",
+        "passed": true,
+        "metrics": {
+          "records": 10001,
+          "pages": 251,
+          "originalExcerptChecked": 1,
+          "indexPreparationMs": 2220,
+          "firstPageMs": 90,
+          "allPagesMs": 270,
+          "maxPagePayloadBytes": 23968,
+          "sampledProcessPeakRss": 198209536,
+          "mainTimerMaxGapMs": 21
+        }
+      }
+    },
+    "installedApkSha256": "5d09a49224bbb96be2c30450c8d909cabc0c945e15bef59bf0fccc5dd41367c9"
+  },
+  "offline": {
+    "receipt": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "acceptance",
+      "mode": "release",
+      "apk": {
+        "sha256": "f7c7d987bbd0d0dc007247e1e23de150fbc46d2834a345e9e1be105786f45e00",
+        "bytes": 46316977
+      },
+      "formalPackagePaths": "absent-before-and-after",
+      "offline": "default-network-disconnected-settings-restored",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "895ae412-8c9c-4eb2-a790-18c26ad222ec",
+        "case": "offline-end-to-end",
+        "passed": true,
+        "metrics": {
+          "fixtureAsrMs": 976,
+          "fixtureRecordingSaved": 1,
+          "nativeAsr": 1,
+          "nativeSemanticSearch": 1,
+          "voiceKeywordOnlyMiss": 1,
+          "unrelatedSemanticNoHit": 1,
+          "nativePlaybackCompleted": 1,
+          "lateEditPreserved": 1,
+          "lateDeleteNotResurrected": 1,
+          "microphoneIsPublicFixture": 1,
+          "sampledFullProcessRssBytes": 533958656,
+          "verifiedModelBytes": 263562669,
+          "sourceDiskBytes": 320864,
+          "derivedAndTemporaryDiskBytes": 415920,
+          "dartNetworkAttempts": 0
+        }
+      }
+    },
+    "installedApkSha256": "f7c7d987bbd0d0dc007247e1e23de150fbc46d2834a345e9e1be105786f45e00"
+  }
+}

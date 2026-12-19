@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "platform": "android",
+  "target": "acceptance",
+  "mode": "profile",
+  "apk": {
+    "sha256": "11efd514ffccec8d9e1b42e3b90f59f02f6020b0af2cd7161b82b86a51c56ee6",
+    "bytes": 62637444
+  },
+  "formalPackagePaths": "present-paths-unchanged",
+  "offline": "not-requested",
+  "result": {
+    "applicationId": "app.nianxia.nianxia.test",
+    "runId": "4587c767-b61c-4e0f-841c-ce2a7d93bb01",
+    "case": "search-paging",
+    "passed": true,
+    "metrics": {
+      "records": 10001,
+      "pages": 251,
+      "originalExcerptChecked": 1,
+      "semanticExcerptChecked": 1,
+      "indexPreparationMs": 1861,
+      "firstPageMs": 94,
+      "allPagesMs": 300,
+      "maxPagePayloadBytes": 23968,
+      "sampledProcessPeakRss": 241885184,
+      "mainTimerMaxGapMs": 21
+    }
+  }
+}

@@ -1,0 +1,257 @@
+{
+  "blind": {
+    "baselineReceiptSha256": "2a41da5e3b8c43ec40e0e7905760bea361cf62b277fb9864e26d1b4e06384405",
+    "candidateReceiptSha256": "2a41da5e3b8c43ec40e0e7905760bea361cf62b277fb9864e26d1b4e06384405",
+    "corpusSha256": "d148c59b5cece978be2aebbccdfc064bf2d18e1ce86f1f8aa2ea0ab6eed72bc9",
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "queries": 44,
+    "ordinaryAndDatedMatch": true,
+    "dartHttpAttempts": 0,
+    "metrics": {
+      "answerableTop3": {
+        "before": 17,
+        "after": 17,
+        "total": 20,
+        "afterCounted": [
+          "q01",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q11",
+          "q12",
+          "q13",
+          "q15",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20"
+        ]
+      },
+      "aliasTop3": {
+        "before": 13,
+        "after": 13,
+        "total": 16,
+        "afterCounted": [
+          "q01",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q11",
+          "q12",
+          "q13",
+          "q15",
+          "q16"
+        ]
+      },
+      "sharedPriceTop3": {
+        "before": 4,
+        "after": 4,
+        "total": 4,
+        "afterCounted": [
+          "q17",
+          "q18",
+          "q19",
+          "q20"
+        ]
+      },
+      "differentWorkpieceFalseReturn": {
+        "before": 12,
+        "after": 12,
+        "total": 15,
+        "afterCounted": [
+          "n01",
+          "n02",
+          "n03",
+          "n04",
+          "n05",
+          "n06",
+          "n07",
+          "n08",
+          "n11",
+          "n13",
+          "n14",
+          "n15"
+        ]
+      },
+      "unrelatedFalseReturn": {
+        "before": 0,
+        "after": 0,
+        "total": 6,
+        "afterCounted": []
+      },
+      "priceVersionsTop3": {
+        "before": 3,
+        "after": 3,
+        "total": 3,
+        "afterCounted": [
+          "c01",
+          "c02",
+          "c03"
+        ]
+      }
+    },
+    "previouslySuccessfulLost": [],
+    "changedQueries": []
+  },
+  "recheckAfterReveal": {
+    "baselineReceiptSha256": "2a41da5e3b8c43ec40e0e7905760bea361cf62b277fb9864e26d1b4e06384405",
+    "candidateReceiptSha256": "dd6440f6cbd787781abea3926ab068f1718892162937c2d58a790a222795f1b1",
+    "corpusSha256": "d148c59b5cece978be2aebbccdfc064bf2d18e1ce86f1f8aa2ea0ab6eed72bc9",
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "queries": 44,
+    "ordinaryAndDatedMatch": true,
+    "dartHttpAttempts": 0,
+    "metrics": {
+      "answerableTop3": {
+        "before": 17,
+        "after": 17,
+        "total": 20,
+        "afterCounted": [
+          "q01",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q11",
+          "q12",
+          "q13",
+          "q15",
+          "q16",
+          "q17",
+          "q18",
+          "q19",
+          "q20"
+        ]
+      },
+      "aliasTop3": {
+        "before": 13,
+        "after": 13,
+        "total": 16,
+        "afterCounted": [
+          "q01",
+          "q03",
+          "q04",
+          "q05",
+          "q06",
+          "q07",
+          "q08",
+          "q09",
+          "q11",
+          "q12",
+          "q13",
+          "q15",
+          "q16"
+        ]
+      },
+      "sharedPriceTop3": {
+        "before": 4,
+        "after": 4,
+        "total": 4,
+        "afterCounted": [
+          "q17",
+          "q18",
+          "q19",
+          "q20"
+        ]
+      },
+      "differentWorkpieceFalseReturn": {
+        "before": 12,
+        "after": 8,
+        "total": 15,
+        "afterCounted": [
+          "n03",
+          "n04",
+          "n05",
+          "n06",
+          "n08",
+          "n13",
+          "n14",
+          "n15"
+        ]
+      },
+      "unrelatedFalseReturn": {
+        "before": 0,
+        "after": 0,
+        "total": 6,
+        "afterCounted": []
+      },
+      "priceVersionsTop3": {
+        "before": 3,
+        "after": 3,
+        "total": 3,
+        "afterCounted": [
+          "c01",
+          "c02",
+          "c03"
+        ]
+      }
+    },
+    "previouslySuccessfulLost": [],
+    "changedQueries": [
+      {
+        "id": "n01",
+        "before": {
+          "top3": [
+            "p01"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      },
+      {
+        "id": "n02",
+        "before": {
+          "top3": [
+            "p02"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      },
+      {
+        "id": "n07",
+        "before": {
+          "top3": [
+            "p07"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      },
+      {
+        "id": "n11",
+        "before": {
+          "top3": [
+            "p11"
+          ],
+          "total": 1
+        },
+        "after": {
+          "top3": [],
+          "total": 0
+        }
+      }
+    ]
+  }
+}

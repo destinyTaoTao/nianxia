@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "candidateSourceSha256": "bd7c4892ceb6797fa57eef51cd3e4104ef6de445e2790cfec7cbc4dd844aa332",
+  "arms": {
+    "extended": [
+      "amount",
+      "clock",
+      "duration",
+      "temperature",
+      "basisWeight",
+      "length",
+      "telephone",
+      "totalCount"
+    ],
+    "core": [
+      "amount",
+      "clock",
+      "duration",
+      "temperature",
+      "basisWeight",
+      "length",
+      "telephone"
+    ]
+  },
+  "criterion": "Prefer extended, then core, if there is at least one fewer near-topic nonempty query, no newly nonempty unrelated query, and every baseline single-source hit and both-source conflict stays in the top three. Otherwise do not change the default using this holdout.",
+  "developmentRejectedExistingFalseReturns": {
+    "core": [
+      "n03",
+      "n07",
+      "n08",
+      "n12",
+      "n13",
+      "n14",
+      "n15"
+    ],
+    "extended": [
+      "n03",
+      "n07",
+      "n08",
+      "n10",
+      "n12",
+      "n13",
+      "n14",
+      "n15"
+    ]
+  },
+  "blindCorpusSha256": "44b8959124ff7c0eb892a5312f3f6239667ab542ab7b453c87a95c4842f8df60"
+}

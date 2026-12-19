@@ -1,0 +1,1405 @@
+{
+  "schemaVersion": 1,
+  "method": "Freeze one rule on the original synthetic notebook, then measure distinct public pools and an internally reviewed synthetic notebook holdout. Compare original scores with the product baseline before comparing variants.",
+  "initialFrozenRuleSha256": "2eb7a7e91af63e2071e2aae5895d5522b74b6805741eb848359d0bf9f7ca6531",
+  "frozenRuleSha256": "e5ca13503393585fb34bf041dfa69fc1a3b62daa467abd538afc0dfe3efe139a",
+  "development": {
+    "schemaVersion": 1,
+    "corpusSha256": "781973225919ac0dbbf026a3024b172205a830f600eca44fcee5ffb2b2256f60",
+    "baselineSha256": "2c7724d3fb45266390ddf3ea6fa843bf293277994caef53779ee555683eacaad",
+    "probeSha256": "329ff9c79b50a4b34ab527a073e0da3a1d23a38c797f9dd2822d445be24abb04",
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "modelFiles": {
+      "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+      "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+    },
+    "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+    "queryTimings": {
+      "original": {
+        "samples": 56,
+        "p50Us": 6454.0,
+        "p95Us": 7364
+      },
+      "declarative": {
+        "samples": 35,
+        "p50Us": 6215,
+        "p95Us": 7314
+      },
+      "topic": {
+        "samples": 20,
+        "p50Us": 5797.5,
+        "p95Us": 6448
+      }
+    },
+    "originalScoresReproduced": true,
+    "transformedQueries": {
+      "declarative": 35,
+      "topic": 32
+    },
+    "selected": {
+      "rule": {
+        "form": "declarative",
+        "threshold": 0.67
+      },
+      "outcome": {
+        "counts": {
+          "answer": {
+            "queries": 34,
+            "baselinePassed": 17,
+            "candidatePassed": 17,
+            "baselineEmpty": 17,
+            "eligibleEmpty": 13
+          },
+          "near": {
+            "queries": 10,
+            "baselinePassed": 7,
+            "candidatePassed": 7,
+            "baselineEmpty": 7,
+            "eligibleEmpty": 4
+          },
+          "unrelated": {
+            "queries": 6,
+            "baselinePassed": 6,
+            "candidatePassed": 6,
+            "baselineEmpty": 6,
+            "eligibleEmpty": 1
+          },
+          "conflict": {
+            "queries": 6,
+            "baselinePassed": 6,
+            "candidatePassed": 6,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          }
+        },
+        "recoveries": [],
+        "losses": [],
+        "newFalseReturns": []
+      }
+    },
+    "grid": [
+      {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.55
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 22,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 13
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 5,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [
+            "q07",
+            "q11",
+            "q14",
+            "q26",
+            "q27"
+          ],
+          "losses": [],
+          "newFalseReturns": [
+            "n01",
+            "n07"
+          ]
+        }
+      },
+      {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.57
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 19,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 13
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 6,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [
+            "q26",
+            "q27"
+          ],
+          "losses": [],
+          "newFalseReturns": [
+            "n01"
+          ]
+        }
+      },
+      {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.59
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 18,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 13
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 6,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [
+            "q26"
+          ],
+          "losses": [],
+          "newFalseReturns": [
+            "n01"
+          ]
+        }
+      },
+      {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.61
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 17,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 13
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 7,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": []
+        }
+      },
+      {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.63
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 17,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 13
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 7,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": []
+        }
+      },
+      {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.65
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 17,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 13
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 7,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": []
+        }
+      },
+      {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.67
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 17,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 13
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 7,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": []
+        }
+      },
+      {
+        "rule": {
+          "form": "topic",
+          "threshold": 0.55
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 19,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 11
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 5,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [
+            "q14",
+            "q26"
+          ],
+          "losses": [],
+          "newFalseReturns": [
+            "n01",
+            "n07"
+          ]
+        }
+      },
+      {
+        "rule": {
+          "form": "topic",
+          "threshold": 0.57
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 18,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 11
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 6,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [
+            "q26"
+          ],
+          "losses": [],
+          "newFalseReturns": [
+            "n01"
+          ]
+        }
+      },
+      {
+        "rule": {
+          "form": "topic",
+          "threshold": 0.59
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 18,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 11
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 6,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [
+            "q26"
+          ],
+          "losses": [],
+          "newFalseReturns": [
+            "n01"
+          ]
+        }
+      },
+      {
+        "rule": {
+          "form": "topic",
+          "threshold": 0.61
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 17,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 11
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 7,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": []
+        }
+      },
+      {
+        "rule": {
+          "form": "topic",
+          "threshold": 0.63
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 17,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 11
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 7,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": []
+        }
+      },
+      {
+        "rule": {
+          "form": "topic",
+          "threshold": 0.65
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 17,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 11
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 7,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": []
+        }
+      },
+      {
+        "rule": {
+          "form": "topic",
+          "threshold": 0.67
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 34,
+              "baselinePassed": 17,
+              "candidatePassed": 17,
+              "baselineEmpty": 17,
+              "eligibleEmpty": 11
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 7,
+              "candidatePassed": 7,
+              "baselineEmpty": 7,
+              "eligibleEmpty": 4
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": []
+        }
+      }
+    ],
+    "replaceAt60": {
+      "declarative": {
+        "counts": {
+          "answer": {
+            "queries": 34,
+            "baselinePassed": 17,
+            "candidatePassed": 15,
+            "baselineEmpty": 17,
+            "eligibleEmpty": 13
+          },
+          "near": {
+            "queries": 10,
+            "baselinePassed": 7,
+            "candidatePassed": 7,
+            "baselineEmpty": 7,
+            "eligibleEmpty": 4
+          },
+          "unrelated": {
+            "queries": 6,
+            "baselinePassed": 6,
+            "candidatePassed": 6,
+            "baselineEmpty": 6,
+            "eligibleEmpty": 1
+          },
+          "conflict": {
+            "queries": 6,
+            "baselinePassed": 6,
+            "candidatePassed": 6,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          }
+        },
+        "recoveries": [],
+        "losses": [
+          "q08",
+          "q32"
+        ],
+        "newFalseReturns": []
+      },
+      "topic": {
+        "counts": {
+          "answer": {
+            "queries": 34,
+            "baselinePassed": 17,
+            "candidatePassed": 15,
+            "baselineEmpty": 17,
+            "eligibleEmpty": 11
+          },
+          "near": {
+            "queries": 10,
+            "baselinePassed": 7,
+            "candidatePassed": 7,
+            "baselineEmpty": 7,
+            "eligibleEmpty": 4
+          },
+          "unrelated": {
+            "queries": 6,
+            "baselinePassed": 6,
+            "candidatePassed": 6,
+            "baselineEmpty": 6,
+            "eligibleEmpty": 1
+          },
+          "conflict": {
+            "queries": 6,
+            "baselinePassed": 6,
+            "candidatePassed": 6,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          }
+        },
+        "recoveries": [],
+        "losses": [
+          "q08",
+          "q32"
+        ],
+        "newFalseReturns": []
+      }
+    }
+  },
+  "heldOut": {
+    "notebook": {
+      "schemaVersion": 1,
+      "corpusSha256": "8116317777cabb1c5d9d5ae257ed0a9a0feb2bcbfd11fc164005e1f0a1693a4e",
+      "baselineSha256": "b66c442bb2dd2ffab4a2d3ff7e3a61d12a149a98c216d1d79880c43d71d1fc42",
+      "probeSha256": "10f3292a94f0e46754de6b2fc5c5677efa602839404843bc0f99b76ebff59c42",
+      "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+      "modelFiles": {
+        "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+        "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      },
+      "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+      "queryTimings": {
+        "original": {
+          "samples": 44,
+          "p50Us": 6870.0,
+          "p95Us": 7810
+        },
+        "declarative": {
+          "samples": 32,
+          "p50Us": 6528.5,
+          "p95Us": 7318
+        },
+        "topic": {
+          "samples": 25,
+          "p50Us": 5883,
+          "p95Us": 6870
+        }
+      },
+      "originalScoresReproduced": true,
+      "transformedQueries": {
+        "declarative": 32,
+        "topic": 31
+      },
+      "rule": {
+        "form": "declarative",
+        "threshold": 0.67
+      },
+      "frozenSha256": "e5ca13503393585fb34bf041dfa69fc1a3b62daa467abd538afc0dfe3efe139a",
+      "emptyOnly": {
+        "counts": {
+          "answer": {
+            "queries": 24,
+            "baselinePassed": 16,
+            "candidatePassed": 16,
+            "baselineEmpty": 8,
+            "eligibleEmpty": 6
+          },
+          "near": {
+            "queries": 10,
+            "baselinePassed": 3,
+            "candidatePassed": 3,
+            "baselineEmpty": 3,
+            "eligibleEmpty": 3
+          },
+          "unrelated": {
+            "queries": 6,
+            "baselinePassed": 6,
+            "candidatePassed": 6,
+            "baselineEmpty": 6,
+            "eligibleEmpty": 2
+          },
+          "conflict": {
+            "queries": 4,
+            "baselinePassed": 2,
+            "candidatePassed": 2,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          }
+        },
+        "recoveries": [],
+        "losses": [],
+        "newFalseReturns": []
+      },
+      "recallTradeOff": {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.55
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 24,
+              "baselinePassed": 16,
+              "candidatePassed": 21,
+              "baselineEmpty": 8,
+              "eligibleEmpty": 6
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 3,
+              "candidatePassed": 1,
+              "baselineEmpty": 3,
+              "eligibleEmpty": 3
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 2
+            },
+            "conflict": {
+              "queries": 4,
+              "baselinePassed": 2,
+              "candidatePassed": 2,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [
+            "q09",
+            "q10",
+            "q11",
+            "q15",
+            "q24"
+          ],
+          "losses": [],
+          "newFalseReturns": [
+            "n02",
+            "n06"
+          ]
+        }
+      },
+      "replaceAt60": {
+        "declarative": {
+          "counts": {
+            "answer": {
+              "queries": 24,
+              "baselinePassed": 16,
+              "candidatePassed": 16,
+              "baselineEmpty": 8,
+              "eligibleEmpty": 6
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 3,
+              "candidatePassed": 3,
+              "baselineEmpty": 3,
+              "eligibleEmpty": 3
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 2
+            },
+            "conflict": {
+              "queries": 4,
+              "baselinePassed": 2,
+              "candidatePassed": 1,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [
+            "c02"
+          ],
+          "newFalseReturns": [
+            "n02"
+          ]
+        },
+        "topic": {
+          "counts": {
+            "answer": {
+              "queries": 24,
+              "baselinePassed": 16,
+              "candidatePassed": 11,
+              "baselineEmpty": 8,
+              "eligibleEmpty": 6
+            },
+            "near": {
+              "queries": 10,
+              "baselinePassed": 3,
+              "candidatePassed": 3,
+              "baselineEmpty": 3,
+              "eligibleEmpty": 3
+            },
+            "unrelated": {
+              "queries": 6,
+              "baselinePassed": 6,
+              "candidatePassed": 6,
+              "baselineEmpty": 6,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 4,
+              "baselinePassed": 2,
+              "candidatePassed": 1,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [
+            "q06",
+            "q07",
+            "q17",
+            "q18",
+            "q20",
+            "c02"
+          ],
+          "newFalseReturns": [
+            "n02"
+          ]
+        }
+      }
+    },
+    "hybridPublic": {
+      "schemaVersion": 1,
+      "corpusSha256": "3575ab4989ab2e5397a7a7ded93f3af5737c7ab74ff52a4d1851b486f6ae1975",
+      "baselineSha256": "cdac993b934593432e94d2bb39a08025b7fbcb3cd26d9ef69a9db586c6c05881",
+      "probeSha256": "b32c877618eeeb4afecb0f1064de2c8820565fba40d0ddee7a01d385c1c662d8",
+      "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+      "modelFiles": {
+        "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+        "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      },
+      "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+      "queryTimings": {
+        "original": {
+          "samples": 100,
+          "p50Us": 5942.5,
+          "p95Us": 6676
+        },
+        "declarative": {
+          "samples": 100,
+          "p50Us": 5628.0,
+          "p95Us": 6388
+        },
+        "topic": {
+          "samples": 11,
+          "p50Us": 4771,
+          "p95Us": 5321
+        }
+      },
+      "originalScoresReproduced": true,
+      "transformedQueries": {
+        "declarative": 100,
+        "topic": 36
+      },
+      "rule": {
+        "form": "declarative",
+        "threshold": 0.67
+      },
+      "frozenSha256": "e5ca13503393585fb34bf041dfa69fc1a3b62daa467abd538afc0dfe3efe139a",
+      "emptyOnly": {
+        "counts": {
+          "answer": {
+            "queries": 60,
+            "baselinePassed": 49,
+            "candidatePassed": 49,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          },
+          "near": {
+            "queries": 0,
+            "baselinePassed": 0,
+            "candidatePassed": 0,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          },
+          "unrelated": {
+            "queries": 40,
+            "baselinePassed": 2,
+            "candidatePassed": 2,
+            "baselineEmpty": 2,
+            "eligibleEmpty": 2
+          },
+          "conflict": {
+            "queries": 0,
+            "baselinePassed": 0,
+            "candidatePassed": 0,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          }
+        },
+        "recoveries": [],
+        "losses": [],
+        "newFalseReturns": []
+      },
+      "recallTradeOff": {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.55
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 60,
+              "baselinePassed": 49,
+              "candidatePassed": 49,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "near": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "unrelated": {
+              "queries": 40,
+              "baselinePassed": 2,
+              "candidatePassed": 0,
+              "baselineEmpty": 2,
+              "eligibleEmpty": 2
+            },
+            "conflict": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": [
+            "1140080-0",
+            "5218095-0"
+          ]
+        }
+      },
+      "replaceAt60": {
+        "declarative": {
+          "counts": {
+            "answer": {
+              "queries": 60,
+              "baselinePassed": 49,
+              "candidatePassed": 46,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "near": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "unrelated": {
+              "queries": 40,
+              "baselinePassed": 2,
+              "candidatePassed": 1,
+              "baselineEmpty": 2,
+              "eligibleEmpty": 2
+            },
+            "conflict": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [
+            "6203949#0",
+            "7114938#0",
+            "7188185#0"
+          ],
+          "newFalseReturns": [
+            "1140080-0"
+          ]
+        },
+        "topic": {
+          "counts": {
+            "answer": {
+              "queries": 60,
+              "baselinePassed": 49,
+              "candidatePassed": 46,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "near": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "unrelated": {
+              "queries": 40,
+              "baselinePassed": 2,
+              "candidatePassed": 4,
+              "baselineEmpty": 2,
+              "eligibleEmpty": 0
+            },
+            "conflict": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [
+            "1090386#0",
+            "536321#0",
+            "5756227#0"
+          ],
+          "newFalseReturns": []
+        }
+      }
+    },
+    "crossEncoderPublic": {
+      "schemaVersion": 1,
+      "corpusSha256": "a52624f9b95b204cc33ddc586a06aaea3447db8b5f23c061ae3a0799aa47741f",
+      "baselineSha256": "2d26fb7e03d664f176604149431a896f44caa65e373bfd88bfe5e23e276078bf",
+      "probeSha256": "b5702182aebb80f75c4301fcc7e8856f8d28747547f2867f9a27a9b11dd7ef01",
+      "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+      "modelFiles": {
+        "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+        "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      },
+      "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+      "queryTimings": {
+        "original": {
+          "samples": 100,
+          "p50Us": 5960.5,
+          "p95Us": 6979
+        },
+        "declarative": {
+          "samples": 100,
+          "p50Us": 5663.0,
+          "p95Us": 6498
+        },
+        "topic": {
+          "samples": 10,
+          "p50Us": 5244.5,
+          "p95Us": 5477
+        }
+      },
+      "originalScoresReproduced": true,
+      "transformedQueries": {
+        "declarative": 100,
+        "topic": 36
+      },
+      "rule": {
+        "form": "declarative",
+        "threshold": 0.67
+      },
+      "frozenSha256": "e5ca13503393585fb34bf041dfa69fc1a3b62daa467abd538afc0dfe3efe139a",
+      "emptyOnly": {
+        "counts": {
+          "answer": {
+            "queries": 60,
+            "baselinePassed": 43,
+            "candidatePassed": 43,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          },
+          "near": {
+            "queries": 0,
+            "baselinePassed": 0,
+            "candidatePassed": 0,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          },
+          "unrelated": {
+            "queries": 40,
+            "baselinePassed": 3,
+            "candidatePassed": 3,
+            "baselineEmpty": 3,
+            "eligibleEmpty": 3
+          },
+          "conflict": {
+            "queries": 0,
+            "baselinePassed": 0,
+            "candidatePassed": 0,
+            "baselineEmpty": 0,
+            "eligibleEmpty": 0
+          }
+        },
+        "recoveries": [],
+        "losses": [],
+        "newFalseReturns": []
+      },
+      "recallTradeOff": {
+        "rule": {
+          "form": "declarative",
+          "threshold": 0.55
+        },
+        "outcome": {
+          "counts": {
+            "answer": {
+              "queries": 60,
+              "baselinePassed": 43,
+              "candidatePassed": 43,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "near": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "unrelated": {
+              "queries": 40,
+              "baselinePassed": 3,
+              "candidatePassed": 1,
+              "baselineEmpty": 3,
+              "eligibleEmpty": 3
+            },
+            "conflict": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [],
+          "newFalseReturns": [
+            "1455809-0",
+            "2928004-0"
+          ]
+        }
+      },
+      "replaceAt60": {
+        "declarative": {
+          "counts": {
+            "answer": {
+              "queries": 60,
+              "baselinePassed": 43,
+              "candidatePassed": 43,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "near": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "unrelated": {
+              "queries": 40,
+              "baselinePassed": 3,
+              "candidatePassed": 4,
+              "baselineEmpty": 3,
+              "eligibleEmpty": 3
+            },
+            "conflict": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [
+            "3008582#0"
+          ],
+          "losses": [
+            "2905433#0"
+          ],
+          "newFalseReturns": []
+        },
+        "topic": {
+          "counts": {
+            "answer": {
+              "queries": 60,
+              "baselinePassed": 43,
+              "candidatePassed": 41,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "near": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            },
+            "unrelated": {
+              "queries": 40,
+              "baselinePassed": 3,
+              "candidatePassed": 5,
+              "baselineEmpty": 3,
+              "eligibleEmpty": 1
+            },
+            "conflict": {
+              "queries": 0,
+              "baselinePassed": 0,
+              "candidatePassed": 0,
+              "baselineEmpty": 0,
+              "eligibleEmpty": 0
+            }
+          },
+          "recoveries": [],
+          "losses": [
+            "2905433#0",
+            "81996#0"
+          ],
+          "newFalseReturns": []
+        }
+      }
+    }
+  },
+  "notebookActualSearch": {
+    "receiptSha256": "c927500d21633eb8c9460bd6811348740aff2c0427898eb8afc6fca327286723",
+    "standardReceiptMatchesRepeat": true,
+    "newUnfilteredEqualsDated": true,
+    "casesWithRecoveredConflict": [
+      "c03",
+      "c04"
+    ],
+    "dartHttpAttempts": 0
+  },
+  "sourcesSha256": {
+    "docs/validation/2026-11-29-notebook-retrieval/notebook_probe_test.dart": "1bf0d39f8c4b606e08bb1c89791c5dc7a477a1a1d6f639c9846a56753474fd83",
+    "docs/validation/2026-11-29-notebook-retrieval/notebook-holdout.json": "8116317777cabb1c5d9d5ae257ed0a9a0feb2bcbfd11fc164005e1f0a1693a4e",
+    "docs/validation/2026-11-29-notebook-retrieval/compare_question_forms.py": "971753aa4a5351edc1e7baf10e36eca628c1a0bf166c32fbdc129dd4d0d83017",
+    "docs/validation/2026-11-29-notebook-retrieval/question_probe_test.dart": "aab7243543a0a149e888d8c60ca6746387c89e2ce8d0f1510286d78d146f534f",
+    "lib/ui/search.dart": "72398ee2311495e83d2e9afd6d0bad96a16760b0758a3fe0d1a5edd62828e685",
+    "test/explicit_search_test.dart": "7cf75b4cba5db91215a80753735e16fb523eb7d82144609a7c190d1dc4d3d556",
+    "integration_test/explicit_search_test.dart": "47add1cc5653a6b0c71bf7dc2aae927760c40efbc99fdd081af5e46584c1643d"
+  },
+  "verification": {
+    "targetedFlutterPassed": 63,
+    "checkSh": {
+      "pythonPassed": 84,
+      "flutterPassed": 689,
+      "flutterSkipped": 1,
+      "analyzer": "passed",
+      "historicalSearchResultsRetained": 0,
+      "historicalSearchResultsSampled": 48
+    }
+  }
+}

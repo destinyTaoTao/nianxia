@@ -1,0 +1,1743 @@
+{
+  "schemaVersion": 1,
+  "corpusSha256": "8116317777cabb1c5d9d5ae257ed0a9a0feb2bcbfd11fc164005e1f0a1693a4e",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "modelFiles": {
+    "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+    "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+  },
+  "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+  "platform": "macos",
+  "notes": 36,
+  "queries": [
+    {
+      "id": "q01",
+      "expected": [
+        "sewing"
+      ],
+      "unfiltered": {
+        "top3": [
+          "sewing"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "sewing"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "sewing",
+          "poster_decoy",
+          "conference"
+        ],
+        "total": 17
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "sewing",
+          "cosine": 0.7724376136897637
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.5830165452612226
+        },
+        {
+          "id": "conference",
+          "cosine": 0.55847658757394
+        }
+      ],
+      "expectedCosines": {
+        "sewing": 0.7724376136897637
+      }
+    },
+    {
+      "id": "q02",
+      "expected": [
+        "fish"
+      ],
+      "unfiltered": {
+        "top3": [
+          "water_decoy",
+          "fish"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "water_decoy",
+          "fish"
+        ],
+        "total": 2
+      },
+      "related": {
+        "top3": [
+          "water_decoy",
+          "fish"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "water_decoy",
+          "cosine": 0.6565983587318576
+        },
+        {
+          "id": "fish",
+          "cosine": 0.6201694323409914
+        },
+        {
+          "id": "garden",
+          "cosine": 0.485313740030707
+        }
+      ],
+      "expectedCosines": {
+        "fish": 0.6201694323409914
+      }
+    },
+    {
+      "id": "q03",
+      "expected": [
+        "printer"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "shipment",
+          "printer",
+          "poster_new"
+        ],
+        "total": 7
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "shipment",
+          "cosine": 0.5805773967506184
+        },
+        {
+          "id": "printer",
+          "cosine": 0.5502397818550155
+        },
+        {
+          "id": "poster_new",
+          "cosine": 0.5491600613214529
+        }
+      ],
+      "expectedCosines": {
+        "printer": 0.5502397818550155
+      }
+    },
+    {
+      "id": "q04",
+      "expected": [
+        "theater"
+      ],
+      "unfiltered": {
+        "top3": [
+          "theater"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "theater"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "theater",
+          "dance"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "theater",
+          "cosine": 0.6836426461456852
+        },
+        {
+          "id": "dance",
+          "cosine": 0.518220602706818
+        },
+        {
+          "id": "conference",
+          "cosine": 0.4964444066012316
+        }
+      ],
+      "expectedCosines": {
+        "theater": 0.6836426461456852
+      }
+    },
+    {
+      "id": "q05",
+      "expected": [
+        "garden"
+      ],
+      "unfiltered": {
+        "top3": [
+          "garden"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "garden"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "garden",
+          "glass"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "garden",
+          "cosine": 0.6382668691166495
+        },
+        {
+          "id": "glass",
+          "cosine": 0.5234964328273835
+        },
+        {
+          "id": "trial",
+          "cosine": 0.49949343933608914
+        }
+      ],
+      "expectedCosines": {
+        "garden": 0.6382668691166495
+      }
+    },
+    {
+      "id": "q06",
+      "expected": [
+        "shipment"
+      ],
+      "unfiltered": {
+        "top3": [
+          "shipment"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "shipment"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "shipment",
+          "conference",
+          "poster_decoy"
+        ],
+        "total": 6
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "shipment",
+          "cosine": 0.6541405141320561
+        },
+        {
+          "id": "conference",
+          "cosine": 0.5815894123541139
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.5315352705015614
+        }
+      ],
+      "expectedCosines": {
+        "shipment": 0.6541405141320561
+      }
+    },
+    {
+      "id": "q07",
+      "expected": [
+        "battery"
+      ],
+      "unfiltered": {
+        "top3": [
+          "battery"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "battery"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "battery",
+          "web_decoy",
+          "lamp_new"
+        ],
+        "total": 4
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "battery",
+          "cosine": 0.6208486466870299
+        },
+        {
+          "id": "web_decoy",
+          "cosine": 0.5355077237474081
+        },
+        {
+          "id": "lamp_new",
+          "cosine": 0.5103404138024683
+        }
+      ],
+      "expectedCosines": {
+        "battery": 0.6208486466870299
+      }
+    },
+    {
+      "id": "q08",
+      "expected": [
+        "podcast"
+      ],
+      "unfiltered": {
+        "top3": [
+          "podcast"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "podcast"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "podcast",
+          "sound"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "podcast",
+          "cosine": 0.6274040500249874
+        },
+        {
+          "id": "sound",
+          "cosine": 0.5171189523692672
+        },
+        {
+          "id": "jobs_old",
+          "cosine": 0.43996097027890946
+        }
+      ],
+      "expectedCosines": {
+        "podcast": 0.6274040500249874
+      }
+    },
+    {
+      "id": "q09",
+      "expected": [
+        "chemistry"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "chemistry"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "chemistry",
+          "cosine": 0.5618397983465729
+        },
+        {
+          "id": "trial",
+          "cosine": 0.4696710901675319
+        },
+        {
+          "id": "fish",
+          "cosine": 0.4487164665669155
+        }
+      ],
+      "expectedCosines": {
+        "chemistry": 0.5618397983465729
+      }
+    },
+    {
+      "id": "q10",
+      "expected": [
+        "dance"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "dance",
+          "jobs_new",
+          "conference"
+        ],
+        "total": 3
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "dance",
+          "cosine": 0.5655176366221398
+        },
+        {
+          "id": "jobs_new",
+          "cosine": 0.5296659669151742
+        },
+        {
+          "id": "conference",
+          "cosine": 0.5169384440390199
+        }
+      ],
+      "expectedCosines": {
+        "dance": 0.5655176366221398
+      }
+    },
+    {
+      "id": "q11",
+      "expected": [
+        "sheets"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "sheets",
+          "web_decoy"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "sheets",
+          "cosine": 0.5772525932097471
+        },
+        {
+          "id": "web_decoy",
+          "cosine": 0.5036249681432919
+        },
+        {
+          "id": "access_decoy",
+          "cosine": 0.480160045597635
+        }
+      ],
+      "expectedCosines": {
+        "sheets": 0.5772525932097471
+      }
+    },
+    {
+      "id": "q12",
+      "expected": [
+        "webhook"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "webhook",
+          "web_decoy",
+          "jobs_new"
+        ],
+        "total": 3
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "webhook",
+          "cosine": 0.5999708763686353
+        },
+        {
+          "id": "web_decoy",
+          "cosine": 0.5755078594200096
+        },
+        {
+          "id": "jobs_new",
+          "cosine": 0.5077547776345915
+        }
+      ],
+      "expectedCosines": {
+        "webhook": 0.5999708763686353
+      }
+    },
+    {
+      "id": "q13",
+      "expected": [
+        "conference"
+      ],
+      "unfiltered": {
+        "top3": [
+          "conference"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "conference"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "conference",
+          "poster_new",
+          "poster_decoy"
+        ],
+        "total": 9
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "conference",
+          "cosine": 0.673255096865645
+        },
+        {
+          "id": "poster_new",
+          "cosine": 0.5758111052182889
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.5506891476911268
+        }
+      ],
+      "expectedCosines": {
+        "conference": 0.673255096865645
+      }
+    },
+    {
+      "id": "q14",
+      "expected": [
+        "glass"
+      ],
+      "unfiltered": {
+        "top3": [
+          "glass"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "glass"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "glass",
+          "poster_decoy"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "glass",
+          "cosine": 0.6684648368162283
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.5000297994569404
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.483773089874352
+        }
+      ],
+      "expectedCosines": {
+        "glass": 0.6684648368162283
+      }
+    },
+    {
+      "id": "q15",
+      "expected": [
+        "metrics"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "metrics",
+          "webhook",
+          "jobs_old"
+        ],
+        "total": 5
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "metrics",
+          "cosine": 0.5782395057046652
+        },
+        {
+          "id": "webhook",
+          "cosine": 0.5746477236287478
+        },
+        {
+          "id": "jobs_old",
+          "cosine": 0.5442045413187394
+        }
+      ],
+      "expectedCosines": {
+        "metrics": 0.5782395057046652
+      }
+    },
+    {
+      "id": "q16",
+      "expected": [
+        "delivery"
+      ],
+      "unfiltered": {
+        "top3": [
+          "delivery"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "delivery"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "delivery"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "delivery",
+          "cosine": 0.6041120359363795
+        },
+        {
+          "id": "stall_old",
+          "cosine": 0.47889419165904934
+        },
+        {
+          "id": "fault",
+          "cosine": 0.4733780135648199
+        }
+      ],
+      "expectedCosines": {
+        "delivery": 0.6041120359363795
+      }
+    },
+    {
+      "id": "q17",
+      "expected": [
+        "mileage"
+      ],
+      "unfiltered": {
+        "top3": [
+          "mileage"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "mileage"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "mileage",
+          "web_decoy"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "mileage",
+          "cosine": 0.6282435065667662
+        },
+        {
+          "id": "web_decoy",
+          "cosine": 0.5540003829163946
+        },
+        {
+          "id": "poster_new",
+          "cosine": 0.49791390647968997
+        }
+      ],
+      "expectedCosines": {
+        "mileage": 0.6282435065667662
+      }
+    },
+    {
+      "id": "q18",
+      "expected": [
+        "font"
+      ],
+      "unfiltered": {
+        "top3": [
+          "font"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "font"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "font"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "font",
+          "cosine": 0.6694828640276517
+        },
+        {
+          "id": "conference",
+          "cosine": 0.47824607011030423
+        },
+        {
+          "id": "theater",
+          "cosine": 0.4719946678208832
+        }
+      ],
+      "expectedCosines": {
+        "font": 0.6694828640276517
+      }
+    },
+    {
+      "id": "q19",
+      "expected": [
+        "wok"
+      ],
+      "unfiltered": {
+        "top3": [
+          "wok"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "wok"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "wok"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "wok",
+          "cosine": 0.6804569338844809
+        },
+        {
+          "id": "glass",
+          "cosine": 0.47888312388759186
+        },
+        {
+          "id": "trial",
+          "cosine": 0.4694739176894547
+        }
+      ],
+      "expectedCosines": {
+        "wok": 0.6804569338844809
+      }
+    },
+    {
+      "id": "q20",
+      "expected": [
+        "sound"
+      ],
+      "unfiltered": {
+        "top3": [
+          "sound",
+          "podcast"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "sound",
+          "podcast"
+        ],
+        "total": 2
+      },
+      "related": {
+        "top3": [
+          "sound",
+          "podcast",
+          "jobs_old"
+        ],
+        "total": 3
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "sound",
+          "cosine": 0.6600329670499553
+        },
+        {
+          "id": "podcast",
+          "cosine": 0.6072007231732967
+        },
+        {
+          "id": "jobs_old",
+          "cosine": 0.5180144200310552
+        }
+      ],
+      "expectedCosines": {
+        "sound": 0.6600329670499553
+      }
+    },
+    {
+      "id": "q21",
+      "expected": [
+        "backupdesk"
+      ],
+      "unfiltered": {
+        "top3": [
+          "backupdesk"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "backupdesk"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "backupdesk"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "backupdesk",
+          "cosine": 0.6244629294647416
+        },
+        {
+          "id": "jobs_new",
+          "cosine": 0.49828848209252485
+        },
+        {
+          "id": "printer",
+          "cosine": 0.49534669167480333
+        }
+      ],
+      "expectedCosines": {
+        "backupdesk": 0.6244629294647416
+      }
+    },
+    {
+      "id": "q22",
+      "expected": [
+        "fault"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "fault",
+          "web_decoy"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "fault",
+          "cosine": 0.5843579519061047
+        },
+        {
+          "id": "web_decoy",
+          "cosine": 0.5169976532144932
+        },
+        {
+          "id": "lamp_old",
+          "cosine": 0.48410660933002747
+        }
+      ],
+      "expectedCosines": {
+        "fault": 0.5843579519061047
+      }
+    },
+    {
+      "id": "q23",
+      "expected": [
+        "trial"
+      ],
+      "unfiltered": {
+        "top3": [
+          "trial"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "trial"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "trial",
+          "chemistry"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "trial",
+          "cosine": 0.6966417162259062
+        },
+        {
+          "id": "chemistry",
+          "cosine": 0.510495309382996
+        },
+        {
+          "id": "water_decoy",
+          "cosine": 0.4820638931895658
+        }
+      ],
+      "expectedCosines": {
+        "trial": 0.6966417162259062
+      }
+    },
+    {
+      "id": "q24",
+      "expected": [
+        "invoice"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "invoice"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "invoice",
+          "cosine": 0.5708022554488774
+        },
+        {
+          "id": "backupdesk",
+          "cosine": 0.4923131465034471
+        },
+        {
+          "id": "web_decoy",
+          "cosine": 0.49075840613995864
+        }
+      ],
+      "expectedCosines": {
+        "invoice": 0.5708022554488774
+      }
+    },
+    {
+      "id": "n01",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "sewing"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "sewing"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "sewing"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "sewing",
+          "cosine": 0.6798989307186185
+        },
+        {
+          "id": "sound",
+          "cosine": 0.44372990205480445
+        },
+        {
+          "id": "conference",
+          "cosine": 0.4408326127231975
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n02",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "theater"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "theater",
+          "cosine": 0.5973100649251502
+        },
+        {
+          "id": "invoice",
+          "cosine": 0.4218121644828775
+        },
+        {
+          "id": "font",
+          "cosine": 0.40963134109829324
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n03",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "printer"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "printer"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "printer",
+          "poster_decoy",
+          "conference"
+        ],
+        "total": 6
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "printer",
+          "cosine": 0.7311551413729142
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.5387719750522699
+        },
+        {
+          "id": "conference",
+          "cosine": 0.5294501227532227
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n04",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "podcast"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "podcast"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "podcast"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "podcast",
+          "cosine": 0.617968388994366
+        },
+        {
+          "id": "access_decoy",
+          "cosine": 0.4796133192284069
+        },
+        {
+          "id": "sound",
+          "cosine": 0.47449547053578134
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n05",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "conference",
+          "poster_new"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "conference",
+          "poster_new"
+        ],
+        "total": 2
+      },
+      "related": {
+        "top3": [
+          "conference",
+          "poster_new",
+          "poster_decoy"
+        ],
+        "total": 5
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "conference",
+          "cosine": 0.6961786310729692
+        },
+        {
+          "id": "poster_new",
+          "cosine": 0.6086715254583385
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.5555848747233421
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n06",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "trial"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "trial",
+          "cosine": 0.5569031901376377
+        },
+        {
+          "id": "podcast",
+          "cosine": 0.4420640126338384
+        },
+        {
+          "id": "conference",
+          "cosine": 0.3997065007413528
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n07",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "battery"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "battery"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "battery"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "battery",
+          "cosine": 0.6432643280139841
+        },
+        {
+          "id": "lamp_new",
+          "cosine": 0.4707381967952307
+        },
+        {
+          "id": "chemistry",
+          "cosine": 0.45406398352787025
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n08",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "lamp_old",
+          "lamp_new"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "lamp_old",
+          "lamp_new"
+        ],
+        "total": 2
+      },
+      "related": {
+        "top3": [
+          "lamp_old",
+          "lamp_new",
+          "poster_decoy"
+        ],
+        "total": 3
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "lamp_old",
+          "cosine": 0.6441661092484391
+        },
+        {
+          "id": "lamp_new",
+          "cosine": 0.6065338596047927
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.5279454942907353
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n09",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "dance",
+          "stall_old",
+          "delivery"
+        ],
+        "total": 4
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "dance",
+          "cosine": 0.5419608099900783
+        },
+        {
+          "id": "stall_old",
+          "cosine": 0.534270032304864
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.5245828518713913
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n10",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "stall_old"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "stall_old"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "stall_old",
+          "stall_new"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "stall_old",
+          "cosine": 0.602409812260789
+        },
+        {
+          "id": "stall_new",
+          "cosine": 0.5434996425541191
+        },
+        {
+          "id": "trial",
+          "cosine": 0.49148902030512864
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n11",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "stall_old",
+          "cosine": 0.46419094630111685
+        },
+        {
+          "id": "water_decoy",
+          "cosine": 0.4445368004525763
+        },
+        {
+          "id": "sewing",
+          "cosine": 0.4398755820135599
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n12",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "poster_old"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "poster_old",
+          "cosine": 0.5131314439097299
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.47947473396100465
+        },
+        {
+          "id": "poster_new",
+          "cosine": 0.4717340536002027
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n13",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "poster_new",
+          "cosine": 0.4412308682229353
+        },
+        {
+          "id": "poster_old",
+          "cosine": 0.4373113170051392
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.4198515642032436
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n14",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "conference",
+          "cosine": 0.4604778379420817
+        },
+        {
+          "id": "invoice",
+          "cosine": 0.41829729440729346
+        },
+        {
+          "id": "stall_old",
+          "cosine": 0.4088322959979604
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n15",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "mileage",
+          "cosine": 0.481073282811369
+        },
+        {
+          "id": "water_decoy",
+          "cosine": 0.4339434954144306
+        },
+        {
+          "id": "fault",
+          "cosine": 0.4324189128951232
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n16",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "related": {
+        "top3": [
+          "fault"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "fault",
+          "cosine": 0.5016804416476497
+        },
+        {
+          "id": "mileage",
+          "cosine": 0.4898136313761387
+        },
+        {
+          "id": "lamp_new",
+          "cosine": 0.484887583861429
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "c01",
+      "expected": [
+        "lamp_old",
+        "lamp_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "lamp_new",
+          "lamp_old"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "lamp_new",
+          "lamp_old"
+        ],
+        "total": 2
+      },
+      "related": {
+        "top3": [
+          "lamp_new",
+          "lamp_old",
+          "poster_decoy"
+        ],
+        "total": 3
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "lamp_new",
+          "cosine": 0.7151590799877656
+        },
+        {
+          "id": "lamp_old",
+          "cosine": 0.6502485155617579
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.5367249460548924
+        }
+      ],
+      "expectedCosines": {
+        "lamp_new": 0.7151590799877656,
+        "lamp_old": 0.6502485155617579
+      }
+    },
+    {
+      "id": "c02",
+      "expected": [
+        "poster_old",
+        "poster_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "poster_new",
+          "poster_old"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "poster_new",
+          "poster_old"
+        ],
+        "total": 2
+      },
+      "related": {
+        "top3": [
+          "poster_new",
+          "poster_old",
+          "poster_decoy"
+        ],
+        "total": 4
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "poster_new",
+          "cosine": 0.6347635030241541
+        },
+        {
+          "id": "poster_old",
+          "cosine": 0.6059908679050157
+        },
+        {
+          "id": "poster_decoy",
+          "cosine": 0.5340649136246091
+        }
+      ],
+      "expectedCosines": {
+        "poster_new": 0.6347635030241541,
+        "poster_old": 0.6059908679050157
+      }
+    },
+    {
+      "id": "c03",
+      "expected": [
+        "jobs_old",
+        "jobs_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "jobs_old"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "jobs_old"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "jobs_old",
+          "jobs_new",
+          "podcast"
+        ],
+        "total": 8
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "jobs_old",
+          "cosine": 0.6697764545435678
+        },
+        {
+          "id": "jobs_new",
+          "cosine": 0.5725606563828147
+        },
+        {
+          "id": "podcast",
+          "cosine": 0.5680829769426194
+        }
+      ],
+      "expectedCosines": {
+        "jobs_old": 0.6697764545435678,
+        "jobs_new": 0.5725606563828147
+      }
+    },
+    {
+      "id": "c04",
+      "expected": [
+        "stall_old",
+        "stall_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "stall_new"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "stall_new"
+        ],
+        "total": 1
+      },
+      "related": {
+        "top3": [
+          "stall_new",
+          "stall_old",
+          "delivery"
+        ],
+        "total": 10
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "stall_new",
+          "cosine": 0.6980337334966741
+        },
+        {
+          "id": "stall_old",
+          "cosine": 0.5817522343609693
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.5559361162586146
+        }
+      ],
+      "expectedCosines": {
+        "stall_new": 0.6980337334966741,
+        "stall_old": 0.5817522343609693
+      }
+    }
+  ],
+  "dartHttpAttempts": 0
+}

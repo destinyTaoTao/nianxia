@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "verificationSourceSha256": {
+    "test/backup_restore_crash_test.dart": "8ac38b982a2a1db83860ec741d3721d64423ea6e010461d1fe154135265d11d3",
+    "test/support/backup_restore_crash_child.dart": "b97b792fe50e05fb71e2f143df29bfa932b24e24fd7294c6fe8dedbac100bd61",
+    "test/support/backup_restore_crash_scenario.dart": "8ca228a6ef5552f3eeaf0e84f858f53d1deadfc979f959107512823c6348bd32",
+    "integration_test/backup_restore_kill_test.dart": "b22c867b8a8f8ffe5d6519a8b62b9721df387130b94dd0549b0f9bb7d3786875",
+    "integration_test/support/capture_faults.dart": "b8dd54129f4bfbd2a840c80f9b30f2769bae6ebdff9c3dda174edbad964dc288",
+    "android/app/src/main/kotlin/app/nianxia/nianxia/ValidationResultProvider.kt": "b14a5a262633d3c939c0e07353116f0c4dd39d35d9a43e31a0f75d260b427621",
+    "tool/run_isolated_validation.py": "d6fe913b1183f058e2b3549a2fd0a9c344f9ec519cea5460c4075051b9a5feaf",
+    "tool/tests/test_isolated_validation_runner.py": "76f9b0b29d9db36cec49bee4c3260209f0fd43660d3a1e8b6342d20c951a7632"
+  },
+  "androidRelease": {
+    "restore-kill-prepared": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "backup",
+      "mode": "release",
+      "apk": {
+        "sha256": "a7c44b0776f674b80ec4fea8d1cefc4962036189aac6b1b7304a7099e78fe70c",
+        "bytes": 46448049
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "46a5e120-3ba0-49fa-959d-7f0fcf815aa3",
+        "case": "restore-kill-prepared",
+        "passed": true,
+        "metrics": {
+          "verifiedOpens": 2,
+          "sourceRowsOnFirstOpen": 1,
+          "sourceRowsAfterRetry": 3,
+          "mediaBytesVerified": 32044,
+          "verifiedIdempotentRetry": 1,
+          "verifiedOriginalEdit": 1,
+          "verifiedCleanupIntent": 1,
+          "processRestarted": 1,
+          "recoveryPid": 30831
+        }
+      },
+      "processRestart": {
+        "checkpoint": "restore-media-prepared",
+        "initialPid": 30732,
+        "restartedPid": 30831
+      }
+    },
+    "restore-kill-transaction": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "backup",
+      "mode": "release",
+      "apk": {
+        "sha256": "369b33befa8474f16fb2151a1d678df3b9bcac475ee54c1d05214330f1f50f60",
+        "bytes": 46448049
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "9ee57ac6-0a78-4e47-a54a-8c08003c429b",
+        "case": "restore-kill-transaction",
+        "passed": true,
+        "metrics": {
+          "verifiedOpens": 2,
+          "sourceRowsOnFirstOpen": 1,
+          "sourceRowsAfterRetry": 3,
+          "mediaBytesVerified": 32044,
+          "verifiedIdempotentRetry": 1,
+          "verifiedOriginalEdit": 1,
+          "verifiedCleanupIntent": 1,
+          "processRestarted": 1,
+          "recoveryPid": 31046
+        }
+      },
+      "processRestart": {
+        "checkpoint": "restore-in-transaction",
+        "initialPid": 30925,
+        "restartedPid": 31046
+      }
+    },
+    "restore-kill-committed": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "backup",
+      "mode": "release",
+      "apk": {
+        "sha256": "58b05e4482036ad6b9781e83d76409d2f30892191dce96fe80145689020f1afc",
+        "bytes": 46448049
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "780bb00b-c5d8-47a6-9127-6275511df1f1",
+        "case": "restore-kill-committed",
+        "passed": true,
+        "metrics": {
+          "verifiedOpens": 2,
+          "sourceRowsOnFirstOpen": 3,
+          "sourceRowsAfterRetry": 3,
+          "mediaBytesVerified": 32044,
+          "verifiedIdempotentRetry": 1,
+          "verifiedOriginalEdit": 1,
+          "verifiedCleanupIntent": 1,
+          "processRestarted": 1,
+          "recoveryPid": 31256
+        }
+      },
+      "processRestart": {
+        "checkpoint": "restore-source-committed",
+        "initialPid": 31142,
+        "restartedPid": 31256
+      }
+    }
+  },
+  "ordinaryAndroidReleaseManifest": {
+    "applicationId": "app.nianxia.nianxia",
+    "validationProviderPresent": false,
+    "apkBytes": 51859745,
+    "apkSha256": "52ff8dc07627caacce3e00a39c2094c42c13e545b543eedc4a3ea910085f8488",
+    "manifestDumpSha256": "65a22a3c861010fc6c4aa847617c11be225450c76c473de2bf7c4aeaa015e417"
+  }
+}

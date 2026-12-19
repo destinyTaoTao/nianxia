@@ -1,0 +1,12 @@
+{
+  "previousFreezeSha256": "3d3e48a75909254ca0ba0d4ded44cf9c199cfa43f997759c446d5c32d16e1e10",
+  "policySha256": "39d1aa8770281e165868d1887f4258ad2ec488c80b1dfbfb4083784bc81e38f7",
+  "corpusSha256": "b61f91a05ef760f069490d86f78707c1e038854e60581de6af70cfc2f172a62a",
+  "blindReviewCorrections": [
+    "shared or referred prices",
+    "original timing expressions and bounded identifier matching",
+    "weekday clock inheritance and alternative time notation",
+    "preserve multi-field queries"
+  ],
+  "criterion": "Strictly fewer near-topic nonempty responses, each originally successful Top-3 retained, and no new unrelated responses."
+}

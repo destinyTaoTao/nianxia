@@ -1,0 +1,18 @@
+{
+  "corpusSha256": "3e17a6913b99926ebef227991853509314cec2a508cee84c4769aff89b3f10ae",
+  "policySha256": {
+    "lib/domain/search_price_ownership.dart": "bfaff02e2279e6e2690554ad599230db4bc45bfa63e0516ccdca61362d5e86e3",
+    "lib/domain/search_price_attribute.dart": "25bebfa5de40ab1ce35aaed5f1df5441d200420cbb1b495088ca73f4d2f01468",
+    "lib/domain/search_price_subject.dart": "0a88ffaae5e31c3363f4a46299123e3e683d5e235ce189991a12ac9d140998f1",
+    "lib/data/search_paging_store.dart": "8fa1ce3d63655a09394a8db8907bf5925f11a032476c398557db4d921c62c70a"
+  },
+  "cohorts": {
+    "aliases": "q01–q14",
+    "otherAnswerable": "q15–q24",
+    "conflict": "c01–c03",
+    "unchargedWorkOnSameItem": "n01–n06",
+    "otherWork": "n07–n09",
+    "sameOperationOtherWorkpiece": "n10–n12",
+    "unrelated": "n13–n18"
+  }
+}

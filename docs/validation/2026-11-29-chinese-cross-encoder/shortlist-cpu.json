@@ -1,0 +1,4376 @@
+{
+  "schemaVersion": 1,
+  "manifestSha256": "a52624f9b95b204cc33ddc586a06aaea3447db8b5f23c061ae3a0799aa47741f",
+  "selectionSha256": "2d73e862f5a39fa594c0f225ef84193056e208347f5b591c6a57abe769a942cb",
+  "benchmarkSha256": "126954f3f848f36a37e53a8389b97d3f0b8db8ecc7663c05aa72eea71a3c89c6",
+  "modelSha256": "dd98f3e67837d23210a6b7550c08cced4f61845b940ac45be3565840a10f3244",
+  "librarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+  "selected": {
+    "source": "prompt",
+    "priorWeight": 2,
+    "metrics": {
+      "knownHitsAt1": 29,
+      "knownHitsAt3": 49,
+      "relevantQueries": 60,
+      "nonRelevantQueriesEmpty": 0,
+      "nonRelevantQueries": 40
+    }
+  },
+  "gate": {
+    "cutoff": 4,
+    "metrics": {
+      "knownHitsAt1": 26,
+      "knownHitsAt3": 34,
+      "relevantQueries": 60,
+      "nonRelevantQueriesEmpty": 18,
+      "nonRelevantQueries": 40
+    }
+  },
+  "production": {
+    "knownHitsAt1": 23,
+    "knownHitsAt3": 43,
+    "relevantQueries": 60,
+    "nonRelevantQueriesEmpty": 3,
+    "nonRelevantQueries": 40
+  },
+  "measurements": {
+    "baseline": {
+      "unfiltered": {
+        "knownHitsAt1": 34,
+        "knownHitsAt3": 50,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      },
+      "gated": {
+        "knownHitsAt1": 23,
+        "knownHitsAt3": 28,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 25,
+        "nonRelevantQueries": 40
+      },
+      "paddedTokensP50": 1170,
+      "paddedTokensP95": 2148,
+      "inferenceUsP50": 1463480,
+      "inferenceUsP95": 2888586
+    },
+    "singleBatch": {
+      "unfiltered": {
+        "knownHitsAt1": 33,
+        "knownHitsAt3": 47,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      },
+      "gated": {
+        "knownHitsAt1": 28,
+        "knownHitsAt3": 39,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 16,
+        "nonRelevantQueries": 40
+      },
+      "paddedTokensP50": 1170,
+      "paddedTokensP95": 2148,
+      "inferenceUsP50": 1463480,
+      "inferenceUsP95": 2888586
+    },
+    "lengthBuckets": {
+      "unfiltered": {
+        "knownHitsAt1": 32,
+        "knownHitsAt3": 48,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      },
+      "gated": {
+        "knownHitsAt1": 27,
+        "knownHitsAt3": 36,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 17,
+        "nonRelevantQueries": 40
+      },
+      "paddedTokensP50": 885,
+      "paddedTokensP95": 1518,
+      "inferenceUsP50": 1103580,
+      "inferenceUsP95": 1918322
+    }
+  },
+  "sameTop3OrderForBucketedBatches": 55,
+  "queryCount": 100,
+  "probeSha256": "2edb1c10ae9d3539f7e6796f44cc177c63f64acfb59b005865a5008847e301fc",
+  "rows": [
+    {
+      "qid": "1017632#0",
+      "production": [
+        "3976649#2",
+        "111206#4",
+        "105030#2"
+      ],
+      "top3": {
+        "baseline": [
+          "3976649#2",
+          "312630#6",
+          "105030#2"
+        ],
+        "singleBatch": [
+          "3976649#2",
+          "105030#2",
+          "312630#6"
+        ],
+        "lengthBuckets": [
+          "3976649#2",
+          "312630#6",
+          "105030#2"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "3976649#2",
+          "312630#6"
+        ],
+        "lengthBuckets": [
+          "3976649#2",
+          "312630#6",
+          "3976649#4"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2562500,
+        "singleBatch": 2562500,
+        "lengthBuckets": 1918322
+      }
+    },
+    {
+      "qid": "103970#0",
+      "production": [
+        "21864#0",
+        "613370#4",
+        "613370#0"
+      ],
+      "top3": {
+        "baseline": [
+          "613370#4",
+          "3641803#3",
+          "21864#0"
+        ],
+        "singleBatch": [
+          "613370#4",
+          "21864#0",
+          "3641803#3"
+        ],
+        "lengthBuckets": [
+          "613370#4",
+          "21864#0",
+          "3641803#3"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "613370#4"
+        ],
+        "singleBatch": [
+          "613370#4"
+        ],
+        "lengthBuckets": [
+          "613370#4"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1841713,
+        "singleBatch": 1841713,
+        "lengthBuckets": 1251924
+      }
+    },
+    {
+      "qid": "1083887#0",
+      "production": [
+        "103454#6",
+        "4053555#0",
+        "1056002#0"
+      ],
+      "top3": {
+        "baseline": [
+          "103454#6",
+          "1056002#0",
+          "103454#0"
+        ],
+        "singleBatch": [
+          "103454#6",
+          "1056002#0",
+          "4053555#0"
+        ],
+        "lengthBuckets": [
+          "103454#6",
+          "1056002#0",
+          "4053555#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "103454#6",
+          "1056002#0",
+          "103454#0"
+        ],
+        "singleBatch": [
+          "103454#6",
+          "1056002#0",
+          "4053555#0"
+        ],
+        "lengthBuckets": [
+          "103454#6",
+          "1056002#0",
+          "4053555#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 641151,
+        "singleBatch": 641151,
+        "lengthBuckets": 551923
+      }
+    },
+    {
+      "qid": "1124641#0",
+      "production": [
+        "771616#0",
+        "5931292#3",
+        "641396#0"
+      ],
+      "top3": {
+        "baseline": [
+          "771616#0",
+          "641397#0",
+          "1619595#0"
+        ],
+        "singleBatch": [
+          "771616#0",
+          "641397#0",
+          "1619595#0"
+        ],
+        "lengthBuckets": [
+          "771616#0",
+          "641397#0",
+          "1619595#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": [
+          "771616#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1522327,
+        "singleBatch": 1522327,
+        "lengthBuckets": 1058915
+      }
+    },
+    {
+      "qid": "1176916#0",
+      "production": [
+        "3448#90",
+        "243770#5",
+        "411204#6"
+      ],
+      "top3": {
+        "baseline": [
+          "611489#26",
+          "590021#27",
+          "1030224#9"
+        ],
+        "singleBatch": [
+          "3448#90",
+          "611489#26",
+          "590021#27"
+        ],
+        "lengthBuckets": [
+          "3448#90",
+          "611489#26",
+          "411204#6"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "611489#26"
+        ],
+        "singleBatch": [
+          "611489#26"
+        ],
+        "lengthBuckets": [
+          "611489#26"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 855992,
+        "singleBatch": 855992,
+        "lengthBuckets": 718287
+      }
+    },
+    {
+      "qid": "1244389#0",
+      "production": [
+        "1200843#164",
+        "2808315#0",
+        "1447248#1"
+      ],
+      "top3": {
+        "baseline": [
+          "2808315#0",
+          "1447248#1",
+          "1200843#164"
+        ],
+        "singleBatch": [
+          "2808315#0",
+          "1200843#164",
+          "1447248#1"
+        ],
+        "lengthBuckets": [
+          "2808315#0",
+          "1200843#164",
+          "1447248#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1555470,
+        "singleBatch": 1555470,
+        "lengthBuckets": 1243879
+      }
+    },
+    {
+      "qid": "128148#0",
+      "production": [
+        "5715633#0",
+        "12513#57",
+        "12513#1"
+      ],
+      "top3": {
+        "baseline": [
+          "5715633#0",
+          "12513#57",
+          "12513#1"
+        ],
+        "singleBatch": [
+          "5715633#0",
+          "12513#57",
+          "12513#1"
+        ],
+        "lengthBuckets": [
+          "5715633#0",
+          "12513#57",
+          "12513#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "5715633#0",
+          "12513#57",
+          "12513#1"
+        ],
+        "singleBatch": [
+          "5715633#0",
+          "12513#57",
+          "12513#1"
+        ],
+        "lengthBuckets": [
+          "5715633#0",
+          "12513#57",
+          "12513#1"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2457088,
+        "singleBatch": 2457088,
+        "lengthBuckets": 1697997
+      }
+    },
+    {
+      "qid": "1453139#0",
+      "production": [
+        "120909#0",
+        "1863972#0",
+        "902043#1"
+      ],
+      "top3": {
+        "baseline": [
+          "902043#1",
+          "81829#103",
+          "1863972#0"
+        ],
+        "singleBatch": [
+          "902043#1",
+          "120909#0",
+          "1863972#0"
+        ],
+        "lengthBuckets": [
+          "120909#0",
+          "902043#1",
+          "1863972#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "902043#1"
+        ],
+        "singleBatch": [
+          "902043#1",
+          "81829#103"
+        ],
+        "lengthBuckets": [
+          "120909#0",
+          "902043#1",
+          "1863972#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2004637,
+        "singleBatch": 2004637,
+        "lengthBuckets": 1428164
+      }
+    },
+    {
+      "qid": "1510927#0",
+      "production": [
+        "7123448#1",
+        "993#0",
+        "7123448#8"
+      ],
+      "top3": {
+        "baseline": [
+          "7123448#1",
+          "7123448#8",
+          "993#0"
+        ],
+        "singleBatch": [
+          "7123448#1",
+          "7123448#8",
+          "993#0"
+        ],
+        "lengthBuckets": [
+          "7123448#1",
+          "7123448#8",
+          "993#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "7123448#1",
+          "7123448#8",
+          "993#0"
+        ],
+        "singleBatch": [
+          "7123448#1",
+          "7123448#8",
+          "993#0"
+        ],
+        "lengthBuckets": [
+          "7123448#1",
+          "7123448#8",
+          "993#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1339748,
+        "singleBatch": 1339748,
+        "lengthBuckets": 923512
+      }
+    },
+    {
+      "qid": "1564083#0",
+      "production": [
+        "247875#28",
+        "1649252#0",
+        "247875#27"
+      ],
+      "top3": {
+        "baseline": [
+          "247875#28",
+          "1649252#0",
+          "1652818#0"
+        ],
+        "singleBatch": [
+          "247875#28",
+          "1649252#0",
+          "1652818#0"
+        ],
+        "lengthBuckets": [
+          "247875#28",
+          "1649252#0",
+          "1652818#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "247875#28"
+        ],
+        "lengthBuckets": [
+          "247875#28"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1462226,
+        "singleBatch": 1462226,
+        "lengthBuckets": 1134272
+      }
+    },
+    {
+      "qid": "163570#0",
+      "production": [
+        "69354#5",
+        "69354#4",
+        "69354#0"
+      ],
+      "top3": {
+        "baseline": [
+          "69354#5",
+          "69354#4",
+          "1726569#0"
+        ],
+        "singleBatch": [
+          "69354#5",
+          "69354#4",
+          "1726569#0"
+        ],
+        "lengthBuckets": [
+          "69354#5",
+          "69354#4",
+          "1726569#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "69354#5",
+          "69354#4",
+          "1726569#0"
+        ],
+        "singleBatch": [
+          "69354#5",
+          "69354#4",
+          "1726569#0"
+        ],
+        "lengthBuckets": [
+          "69354#5",
+          "69354#4",
+          "1726569#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1794667,
+        "singleBatch": 1794667,
+        "lengthBuckets": 1316564
+      }
+    },
+    {
+      "qid": "1721904#0",
+      "production": [
+        "5420948#0",
+        "2947721#0",
+        "816584#1"
+      ],
+      "top3": {
+        "baseline": [
+          "816584#1",
+          "6844055#39",
+          "2947721#0"
+        ],
+        "singleBatch": [
+          "816584#1",
+          "5420948#0",
+          "2947721#0"
+        ],
+        "lengthBuckets": [
+          "816584#1",
+          "2947721#0",
+          "5420948#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": [
+          "816584#1"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 698277,
+        "singleBatch": 698277,
+        "lengthBuckets": 600371
+      }
+    },
+    {
+      "qid": "1812060#0",
+      "production": [
+        "3116#87",
+        "105977#11",
+        "500556#2"
+      ],
+      "top3": {
+        "baseline": [
+          "3115#9",
+          "722214#18",
+          "3116#87"
+        ],
+        "singleBatch": [
+          "3116#87",
+          "3115#9",
+          "105977#11"
+        ],
+        "lengthBuckets": [
+          "3116#87",
+          "3115#9",
+          "722214#18"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "3115#9",
+          "722214#18",
+          "3116#87"
+        ],
+        "singleBatch": [
+          "3116#87",
+          "3115#9",
+          "105977#11"
+        ],
+        "lengthBuckets": [
+          "3116#87",
+          "3115#9",
+          "722214#18"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2060313,
+        "singleBatch": 2060313,
+        "lengthBuckets": 1455364
+      }
+    },
+    {
+      "qid": "1846606#0",
+      "production": [
+        "48979#33",
+        "185282#13",
+        "185282#1"
+      ],
+      "top3": {
+        "baseline": [
+          "185282#13",
+          "185282#0",
+          "48979#33"
+        ],
+        "singleBatch": [
+          "185282#13",
+          "48979#33",
+          "185282#0"
+        ],
+        "lengthBuckets": [
+          "185282#13",
+          "48979#33",
+          "185282#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "185282#13"
+        ],
+        "singleBatch": [
+          "185282#13",
+          "185282#0"
+        ],
+        "lengthBuckets": [
+          "185282#13"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2264708,
+        "singleBatch": 2264708,
+        "lengthBuckets": 1588667
+      }
+    },
+    {
+      "qid": "202033#0",
+      "production": [
+        "202033#9",
+        "202033#3",
+        "202033#7"
+      ],
+      "top3": {
+        "baseline": [
+          "202033#11",
+          "3951251#0",
+          "202033#3"
+        ],
+        "singleBatch": [
+          "202033#3",
+          "202033#11",
+          "202033#9"
+        ],
+        "lengthBuckets": [
+          "202033#3",
+          "202033#11",
+          "202033#9"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "202033#11"
+        ],
+        "singleBatch": [
+          "202033#3",
+          "202033#11",
+          "3951251#0"
+        ],
+        "lengthBuckets": [
+          "202033#3",
+          "202033#11",
+          "3951251#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1186858,
+        "singleBatch": 1186858,
+        "lengthBuckets": 907079
+      }
+    },
+    {
+      "qid": "257962#0",
+      "production": [
+        "103996#4",
+        "149899#0",
+        "59335#1"
+      ],
+      "top3": {
+        "baseline": [
+          "149899#1",
+          "87572#5",
+          "59335#1"
+        ],
+        "singleBatch": [
+          "149899#1",
+          "149899#0",
+          "59335#1"
+        ],
+        "lengthBuckets": [
+          "149899#1",
+          "103996#4",
+          "149899#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "149899#1"
+        ],
+        "singleBatch": [
+          "149899#1",
+          "87572#5"
+        ],
+        "lengthBuckets": [
+          "149899#1",
+          "87572#5"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1169983,
+        "singleBatch": 1169983,
+        "lengthBuckets": 940140
+      }
+    },
+    {
+      "qid": "283502#0",
+      "production": [
+        "283502#2",
+        "283502#4",
+        "283502#0"
+      ],
+      "top3": {
+        "baseline": [
+          "283502#4",
+          "283502#2",
+          "283502#3"
+        ],
+        "singleBatch": [
+          "283502#2",
+          "283502#4",
+          "283502#0"
+        ],
+        "lengthBuckets": [
+          "283502#4",
+          "283502#2",
+          "283502#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "283502#4",
+          "283502#2",
+          "283502#3"
+        ],
+        "singleBatch": [
+          "283502#2",
+          "283502#4",
+          "283502#0"
+        ],
+        "lengthBuckets": [
+          "283502#4",
+          "283502#2",
+          "283502#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1460440,
+        "singleBatch": 1460440,
+        "lengthBuckets": 965133
+      }
+    },
+    {
+      "qid": "2905433#0",
+      "production": [
+        "261450#71",
+        "261450#0",
+        "261450#25"
+      ],
+      "top3": {
+        "baseline": [
+          "261450#0",
+          "1221649#0",
+          "64280#0"
+        ],
+        "singleBatch": [
+          "261450#0",
+          "261450#71",
+          "1221649#0"
+        ],
+        "lengthBuckets": [
+          "261450#0",
+          "1221649#0",
+          "261450#71"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": [
+          "1221649#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2827506,
+        "singleBatch": 2827506,
+        "lengthBuckets": 1752747
+      }
+    },
+    {
+      "qid": "3008582#0",
+      "production": [
+        "543#31",
+        "181959#8",
+        "175675#5"
+      ],
+      "top3": {
+        "baseline": [
+          "106217#47",
+          "175675#5",
+          "42422#0"
+        ],
+        "singleBatch": [
+          "106217#47",
+          "175675#5",
+          "543#31"
+        ],
+        "lengthBuckets": [
+          "106217#47",
+          "175675#5",
+          "543#31"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "106217#47",
+          "175675#5",
+          "42422#0"
+        ],
+        "singleBatch": [
+          "106217#47",
+          "175675#5",
+          "42422#0"
+        ],
+        "lengthBuckets": [
+          "106217#47",
+          "175675#5",
+          "543#31"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2432715,
+        "singleBatch": 2432715,
+        "lengthBuckets": 1472857
+      }
+    },
+    {
+      "qid": "3104421#0",
+      "production": [
+        "796484#10",
+        "796484#12",
+        "543#62"
+      ],
+      "top3": {
+        "baseline": [
+          "543#66",
+          "543#67",
+          "543#62"
+        ],
+        "singleBatch": [
+          "543#66",
+          "796484#10",
+          "796484#12"
+        ],
+        "lengthBuckets": [
+          "543#66",
+          "796484#12",
+          "543#62"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "543#66",
+          "543#67"
+        ],
+        "lengthBuckets": [
+          "543#66",
+          "543#67"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2241595,
+        "singleBatch": 2241595,
+        "lengthBuckets": 1412241
+      }
+    },
+    {
+      "qid": "3201307#0",
+      "production": [
+        "96382#0",
+        "96382#41",
+        "96382#13"
+      ],
+      "top3": {
+        "baseline": [
+          "96382#0",
+          "3201307#2",
+          "3201307#0"
+        ],
+        "singleBatch": [
+          "96382#0",
+          "96382#41",
+          "3201307#0"
+        ],
+        "lengthBuckets": [
+          "96382#0",
+          "96382#41",
+          "3201307#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "96382#0",
+          "3201307#2",
+          "3201307#0"
+        ],
+        "singleBatch": [
+          "96382#0",
+          "3201307#0",
+          "3201307#2"
+        ],
+        "lengthBuckets": [
+          "96382#0",
+          "3201307#0",
+          "3201307#2"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1792418,
+        "singleBatch": 1792418,
+        "lengthBuckets": 1213763
+      }
+    },
+    {
+      "qid": "329807#0",
+      "production": [
+        "45708#3",
+        "7016895#4",
+        "1121100#1"
+      ],
+      "top3": {
+        "baseline": [
+          "7016895#4",
+          "45708#3",
+          "6387702#35"
+        ],
+        "singleBatch": [
+          "45708#3",
+          "7016895#4",
+          "6387702#35"
+        ],
+        "lengthBuckets": [
+          "45708#3",
+          "7016895#4",
+          "6387702#35"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "7016895#4",
+          "45708#3",
+          "6387702#35"
+        ],
+        "singleBatch": [
+          "45708#3",
+          "7016895#4",
+          "6387702#35"
+        ],
+        "lengthBuckets": [
+          "45708#3",
+          "7016895#4",
+          "6387702#35"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 3259485,
+        "singleBatch": 3259485,
+        "lengthBuckets": 2056066
+      }
+    },
+    {
+      "qid": "3423864#0",
+      "production": [
+        "2817157#0",
+        "1513622#0",
+        "2939737#0"
+      ],
+      "top3": {
+        "baseline": [
+          "2817157#0",
+          "2939737#0",
+          "1513622#0"
+        ],
+        "singleBatch": [
+          "2817157#0",
+          "1513622#0",
+          "2939737#0"
+        ],
+        "lengthBuckets": [
+          "2817157#0",
+          "2939737#0",
+          "1513622#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "2817157#0"
+        ],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 2418678,
+        "singleBatch": 2418678,
+        "lengthBuckets": 2380754
+      }
+    },
+    {
+      "qid": "35690#0",
+      "production": [
+        "18#35",
+        "348634#20",
+        "348634#0"
+      ],
+      "top3": {
+        "baseline": [
+          "348634#0",
+          "18#35",
+          "348634#20"
+        ],
+        "singleBatch": [
+          "18#35",
+          "348634#0",
+          "348634#20"
+        ],
+        "lengthBuckets": [
+          "18#35",
+          "348634#0",
+          "348634#20"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "348634#0"
+        ],
+        "singleBatch": [
+          "18#35",
+          "348634#0"
+        ],
+        "lengthBuckets": [
+          "18#35",
+          "348634#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2122723,
+        "singleBatch": 2122723,
+        "lengthBuckets": 1477215
+      }
+    },
+    {
+      "qid": "3693424#0",
+      "production": [
+        "3693689#0",
+        "635195#45",
+        "6302096#2"
+      ],
+      "top3": {
+        "baseline": [
+          "635195#45",
+          "3693689#0",
+          "5302338#1"
+        ],
+        "singleBatch": [
+          "3693689#0",
+          "635195#45",
+          "5302338#1"
+        ],
+        "lengthBuckets": [
+          "635195#45",
+          "3693689#0",
+          "5302338#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "635195#45"
+        ],
+        "singleBatch": [
+          "635195#45"
+        ],
+        "lengthBuckets": [
+          "635195#45"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 778285,
+        "singleBatch": 778285,
+        "lengthBuckets": 710648
+      }
+    },
+    {
+      "qid": "389499#0",
+      "production": [
+        "110352#12",
+        "110352#3",
+        "110352#1"
+      ],
+      "top3": {
+        "baseline": [
+          "110352#12",
+          "110352#0",
+          "110352#3"
+        ],
+        "singleBatch": [
+          "110352#12",
+          "110352#3",
+          "110352#0"
+        ],
+        "lengthBuckets": [
+          "110352#12",
+          "110352#3",
+          "110352#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "110352#12"
+        ],
+        "singleBatch": [
+          "110352#12",
+          "110352#0"
+        ],
+        "lengthBuckets": [
+          "110352#12"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 960860,
+        "singleBatch": 960860,
+        "lengthBuckets": 748182
+      }
+    },
+    {
+      "qid": "395828#0",
+      "production": [
+        "40495#18",
+        "40495#4",
+        "40495#17"
+      ],
+      "top3": {
+        "baseline": [
+          "40495#4",
+          "5947828#7",
+          "40495#17"
+        ],
+        "singleBatch": [
+          "40495#4",
+          "40495#18",
+          "5947828#7"
+        ],
+        "lengthBuckets": [
+          "40495#4",
+          "40495#18",
+          "40495#17"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "40495#4",
+          "5947828#7",
+          "40495#17"
+        ],
+        "singleBatch": [
+          "40495#4",
+          "40495#18",
+          "5947828#7"
+        ],
+        "lengthBuckets": [
+          "40495#4",
+          "40495#18",
+          "40495#17"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 903056,
+        "singleBatch": 903056,
+        "lengthBuckets": 783331
+      }
+    },
+    {
+      "qid": "4054336#0",
+      "production": [
+        "39793#54",
+        "4375186#0",
+        "39793#56"
+      ],
+      "top3": {
+        "baseline": [
+          "39793#54",
+          "4375186#0",
+          "5046767#0"
+        ],
+        "singleBatch": [
+          "39793#54",
+          "4375186#0",
+          "39793#56"
+        ],
+        "lengthBuckets": [
+          "39793#54",
+          "4375186#0",
+          "39793#56"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "39793#54",
+          "4375186#0"
+        ],
+        "singleBatch": [
+          "39793#54",
+          "4375186#0"
+        ],
+        "lengthBuckets": [
+          "39793#54",
+          "4375186#0",
+          "5046767#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1736439,
+        "singleBatch": 1736439,
+        "lengthBuckets": 1344492
+      }
+    },
+    {
+      "qid": "4261399#0",
+      "production": [
+        "1094860#78",
+        "1094860#82",
+        "1094860#19"
+      ],
+      "top3": {
+        "baseline": [
+          "1094860#78",
+          "1094860#81",
+          "1094860#22"
+        ],
+        "singleBatch": [
+          "1094860#78",
+          "1094860#81",
+          "1094860#82"
+        ],
+        "lengthBuckets": [
+          "1094860#78",
+          "1094860#81",
+          "1094860#82"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "1094860#78",
+          "1094860#81",
+          "1094860#22"
+        ],
+        "lengthBuckets": [
+          "1094860#78",
+          "1094860#81"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1522683,
+        "singleBatch": 1522683,
+        "lengthBuckets": 1329319
+      }
+    },
+    {
+      "qid": "44983#0",
+      "production": [
+        "282908#0",
+        "44983#84",
+        "282908#10"
+      ],
+      "top3": {
+        "baseline": [
+          "282908#1",
+          "282908#0",
+          "282908#2"
+        ],
+        "singleBatch": [
+          "282908#0",
+          "282908#1",
+          "44983#84"
+        ],
+        "lengthBuckets": [
+          "282908#0",
+          "282908#1",
+          "282908#10"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "282908#1",
+          "282908#0",
+          "282908#2"
+        ],
+        "singleBatch": [
+          "282908#0",
+          "282908#1",
+          "282908#2"
+        ],
+        "lengthBuckets": [
+          "282908#0",
+          "282908#1",
+          "282908#2"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 3054867,
+        "singleBatch": 3054867,
+        "lengthBuckets": 1846261
+      }
+    },
+    {
+      "qid": "4719587#0",
+      "production": [
+        "137909#6",
+        "462313#5",
+        "462313#10"
+      ],
+      "top3": {
+        "baseline": [
+          "137909#0",
+          "137909#6",
+          "462313#5"
+        ],
+        "singleBatch": [
+          "137909#6",
+          "137909#0",
+          "462313#5"
+        ],
+        "lengthBuckets": [
+          "137909#6",
+          "462313#5",
+          "137909#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1348261,
+        "singleBatch": 1348261,
+        "lengthBuckets": 1081766
+      }
+    },
+    {
+      "qid": "4888957#0",
+      "production": [
+        "566496#7",
+        "117810#0",
+        "690#103"
+      ],
+      "top3": {
+        "baseline": [
+          "690#103",
+          "117810#0",
+          "897549#74"
+        ],
+        "singleBatch": [
+          "690#103",
+          "117810#0",
+          "566496#7"
+        ],
+        "lengthBuckets": [
+          "690#103",
+          "117810#0",
+          "566496#7"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1846771,
+        "singleBatch": 1846771,
+        "lengthBuckets": 1129611
+      }
+    },
+    {
+      "qid": "5054916#0",
+      "production": [
+        "1062#7",
+        "1062#6",
+        "309755#1"
+      ],
+      "top3": {
+        "baseline": [
+          "309755#1",
+          "1062#7",
+          "366507#2"
+        ],
+        "singleBatch": [
+          "1062#7",
+          "309755#1",
+          "1062#6"
+        ],
+        "lengthBuckets": [
+          "1062#7",
+          "309755#1",
+          "1062#6"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "309755#1"
+        ],
+        "singleBatch": [
+          "1062#7",
+          "309755#1",
+          "1062#6"
+        ],
+        "lengthBuckets": [
+          "1062#7",
+          "309755#1",
+          "366507#2"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 848175,
+        "singleBatch": 848175,
+        "lengthBuckets": 688422
+      }
+    },
+    {
+      "qid": "5183468#0",
+      "production": [
+        "1004373#0",
+        "563227#4",
+        "10997#0"
+      ],
+      "top3": {
+        "baseline": [
+          "10997#89",
+          "947411#6",
+          "10997#88"
+        ],
+        "singleBatch": [
+          "10997#89",
+          "1004373#0",
+          "563227#4"
+        ],
+        "lengthBuckets": [
+          "10997#89",
+          "1004373#0",
+          "947411#6"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "10997#89",
+          "947411#6"
+        ],
+        "lengthBuckets": [
+          "10997#89",
+          "947411#6"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2291358,
+        "singleBatch": 2291358,
+        "lengthBuckets": 1588105
+      }
+    },
+    {
+      "qid": "5276434#0",
+      "production": [
+        "21033#15",
+        "21033#0",
+        "21033#18"
+      ],
+      "top3": {
+        "baseline": [
+          "21033#15",
+          "21033#18",
+          "4054558#0"
+        ],
+        "singleBatch": [
+          "21033#15",
+          "21033#18",
+          "21033#0"
+        ],
+        "lengthBuckets": [
+          "21033#15",
+          "21033#0",
+          "21033#18"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "21033#15"
+        ],
+        "singleBatch": [
+          "21033#15"
+        ],
+        "lengthBuckets": [
+          "21033#15"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1278095,
+        "singleBatch": 1278095,
+        "lengthBuckets": 1007205
+      }
+    },
+    {
+      "qid": "538679#0",
+      "production": [
+        "112877#5",
+        "5628024#48",
+        "5384225#1"
+      ],
+      "top3": {
+        "baseline": [
+          "112877#5",
+          "5384225#1",
+          "5628024#48"
+        ],
+        "singleBatch": [
+          "112877#5",
+          "5384225#1",
+          "5628024#48"
+        ],
+        "lengthBuckets": [
+          "112877#5",
+          "5384225#1",
+          "5628024#48"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "112877#5"
+        ],
+        "lengthBuckets": [
+          "112877#5"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 947476,
+        "singleBatch": 947476,
+        "lengthBuckets": 741231
+      }
+    },
+    {
+      "qid": "5503481#0",
+      "production": [
+        "139327#0",
+        "139327#24",
+        "4664#110"
+      ],
+      "top3": {
+        "baseline": [
+          "139327#24",
+          "138983#48",
+          "4664#110"
+        ],
+        "singleBatch": [
+          "139327#24",
+          "4664#110",
+          "139327#0"
+        ],
+        "lengthBuckets": [
+          "139327#24",
+          "139327#0",
+          "138983#50"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "139327#24"
+        ],
+        "lengthBuckets": [
+          "139327#24",
+          "138983#48"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2649014,
+        "singleBatch": 2649014,
+        "lengthBuckets": 1600373
+      }
+    },
+    {
+      "qid": "5569437#0",
+      "production": [
+        "1468#37",
+        "4090#76",
+        "6268017#0"
+      ],
+      "top3": {
+        "baseline": [
+          "4090#76",
+          "4090#72",
+          "1468#37"
+        ],
+        "singleBatch": [
+          "4090#76",
+          "1468#37",
+          "4090#72"
+        ],
+        "lengthBuckets": [
+          "1468#37",
+          "4090#76",
+          "4090#72"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "4090#76",
+          "4090#72",
+          "1468#37"
+        ],
+        "singleBatch": [
+          "4090#76",
+          "1468#37",
+          "4090#72"
+        ],
+        "lengthBuckets": [
+          "1468#37",
+          "4090#76",
+          "4090#72"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2231094,
+        "singleBatch": 2231094,
+        "lengthBuckets": 1324678
+      }
+    },
+    {
+      "qid": "5648243#0",
+      "production": [
+        "1306#3",
+        "1178#30",
+        "1178#33"
+      ],
+      "top3": {
+        "baseline": [
+          "1178#30",
+          "1178#33",
+          "3723113#3"
+        ],
+        "singleBatch": [
+          "1178#30",
+          "1306#3",
+          "1178#33"
+        ],
+        "lengthBuckets": [
+          "1178#30",
+          "1178#33",
+          "1306#3"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "1178#30",
+          "1178#33"
+        ],
+        "singleBatch": [
+          "1178#30",
+          "1178#33"
+        ],
+        "lengthBuckets": [
+          "1178#30",
+          "1178#33"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2365135,
+        "singleBatch": 2365135,
+        "lengthBuckets": 1335095
+      }
+    },
+    {
+      "qid": "5708923#0",
+      "production": [
+        "643441#2",
+        "643441#1",
+        "643441#6"
+      ],
+      "top3": {
+        "baseline": [
+          "643441#6",
+          "643441#0",
+          "643441#1"
+        ],
+        "singleBatch": [
+          "643441#6",
+          "643441#1",
+          "643441#0"
+        ],
+        "lengthBuckets": [
+          "643441#6",
+          "643441#1",
+          "643441#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "643441#6",
+          "643441#0",
+          "643441#1"
+        ],
+        "singleBatch": [
+          "643441#6",
+          "643441#1",
+          "643441#0"
+        ],
+        "lengthBuckets": [
+          "643441#6",
+          "643441#1",
+          "643441#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1000325,
+        "singleBatch": 1000325,
+        "lengthBuckets": 895551
+      }
+    },
+    {
+      "qid": "582757#0",
+      "production": [
+        "100929#14",
+        "100929#23",
+        "100929#13"
+      ],
+      "top3": {
+        "baseline": [
+          "100929#14",
+          "100929#23",
+          "100929#0"
+        ],
+        "singleBatch": [
+          "100929#14",
+          "100929#23",
+          "100929#0"
+        ],
+        "lengthBuckets": [
+          "100929#14",
+          "100929#23",
+          "100929#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "100929#14",
+          "100929#23",
+          "100929#0"
+        ],
+        "singleBatch": [
+          "100929#14",
+          "100929#23",
+          "100929#0"
+        ],
+        "lengthBuckets": [
+          "100929#14",
+          "100929#23",
+          "100929#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1848180,
+        "singleBatch": 1848180,
+        "lengthBuckets": 1168777
+      }
+    },
+    {
+      "qid": "5941626#0",
+      "production": [
+        "33298#17",
+        "822059#0",
+        "6981989#2"
+      ],
+      "top3": {
+        "baseline": [
+          "33298#17",
+          "822059#0",
+          "6981989#2"
+        ],
+        "singleBatch": [
+          "33298#17",
+          "822059#0",
+          "6981989#2"
+        ],
+        "lengthBuckets": [
+          "33298#17",
+          "822059#0",
+          "6981989#2"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "33298#17",
+          "822059#0",
+          "6981989#2"
+        ],
+        "singleBatch": [
+          "33298#17",
+          "822059#0",
+          "6981989#2"
+        ],
+        "lengthBuckets": [
+          "33298#17",
+          "822059#0",
+          "6981989#2"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 771795,
+        "singleBatch": 771795,
+        "lengthBuckets": 673388
+      }
+    },
+    {
+      "qid": "6036671#0",
+      "production": [
+        "18619#52",
+        "18619#8",
+        "18619#46"
+      ],
+      "top3": {
+        "baseline": [
+          "673423#0",
+          "18619#46",
+          "3354331#0"
+        ],
+        "singleBatch": [
+          "18619#52",
+          "18619#46",
+          "673423#0"
+        ],
+        "lengthBuckets": [
+          "18619#52",
+          "673423#0",
+          "18619#8"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "18619#46",
+          "673423#0"
+        ],
+        "lengthBuckets": [
+          "673423#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1678214,
+        "singleBatch": 1678214,
+        "lengthBuckets": 1105047
+      }
+    },
+    {
+      "qid": "6141922#0",
+      "production": [
+        "1513495#6",
+        "1513495#0",
+        "1513495#1"
+      ],
+      "top3": {
+        "baseline": [
+          "1513495#0",
+          "1513495#3",
+          "1513495#1"
+        ],
+        "singleBatch": [
+          "1513495#0",
+          "1513495#6",
+          "1513495#3"
+        ],
+        "lengthBuckets": [
+          "1513495#0",
+          "1513495#6",
+          "1513495#3"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "1513495#0"
+        ],
+        "singleBatch": [
+          "1513495#0"
+        ],
+        "lengthBuckets": [
+          "1513495#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1774778,
+        "singleBatch": 1774778,
+        "lengthBuckets": 1212482
+      }
+    },
+    {
+      "qid": "6290320#0",
+      "production": [
+        "6633435#4"
+      ],
+      "top3": {
+        "baseline": [
+          "5489627#19",
+          "6236017#95",
+          "6633435#4"
+        ],
+        "singleBatch": [
+          "6633435#4",
+          "5489627#19",
+          "6236017#95"
+        ],
+        "lengthBuckets": [
+          "5489627#19",
+          "6633435#4",
+          "5733903#2"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "5489627#19"
+        ],
+        "lengthBuckets": [
+          "5489627#19"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1112000,
+        "singleBatch": 1112000,
+        "lengthBuckets": 896399
+      }
+    },
+    {
+      "qid": "6425476#0",
+      "production": [
+        "1212159#0",
+        "144946#49",
+        "5799092#0"
+      ],
+      "top3": {
+        "baseline": [
+          "5032579#7",
+          "144946#49",
+          "5799092#8"
+        ],
+        "singleBatch": [
+          "144946#49",
+          "5032579#7",
+          "1212159#0"
+        ],
+        "lengthBuckets": [
+          "1212159#0",
+          "144946#49",
+          "5032579#7"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1255488,
+        "singleBatch": 1255488,
+        "lengthBuckets": 973245
+      }
+    },
+    {
+      "qid": "6595744#0",
+      "production": [
+        "6201922#0",
+        "4969978#0",
+        "653118#1"
+      ],
+      "top3": {
+        "baseline": [
+          "738397#0",
+          "5263291#0",
+          "653118#1"
+        ],
+        "singleBatch": [
+          "6201922#0",
+          "738397#0",
+          "5263291#0"
+        ],
+        "lengthBuckets": [
+          "653118#1",
+          "6201922#0",
+          "738397#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "738397#0"
+        ],
+        "singleBatch": [
+          "738397#0"
+        ],
+        "lengthBuckets": [
+          "653118#1",
+          "738397#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 937611,
+        "singleBatch": 937611,
+        "lengthBuckets": 717699
+      }
+    },
+    {
+      "qid": "6745931#0",
+      "production": [
+        "44850#37",
+        "4802656#0",
+        "44850#0"
+      ],
+      "top3": {
+        "baseline": [
+          "4802656#0",
+          "44850#0",
+          "44850#37"
+        ],
+        "singleBatch": [
+          "4802656#0",
+          "44850#37",
+          "44850#0"
+        ],
+        "lengthBuckets": [
+          "44850#0",
+          "44850#37",
+          "4802656#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 2041292,
+        "singleBatch": 2041292,
+        "lengthBuckets": 1465125
+      }
+    },
+    {
+      "qid": "687030#0",
+      "production": [
+        "618831#0",
+        "618831#3",
+        "3546865#2"
+      ],
+      "top3": {
+        "baseline": [
+          "618831#0",
+          "673964#0",
+          "3715575#0"
+        ],
+        "singleBatch": [
+          "618831#0",
+          "618831#3",
+          "673964#0"
+        ],
+        "lengthBuckets": [
+          "618831#0",
+          "618831#3",
+          "673964#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "618831#0"
+        ],
+        "singleBatch": [
+          "618831#0"
+        ],
+        "lengthBuckets": [
+          "618831#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 557032,
+        "singleBatch": 557032,
+        "lengthBuckets": 420535
+      }
+    },
+    {
+      "qid": "7072142#0",
+      "production": [
+        "173888#48",
+        "6338676#39",
+        "50406#1"
+      ],
+      "top3": {
+        "baseline": [
+          "7782938#3",
+          "50406#1",
+          "543#74"
+        ],
+        "singleBatch": [
+          "173888#48",
+          "7782938#3",
+          "50406#1"
+        ],
+        "lengthBuckets": [
+          "173888#48",
+          "7782938#3",
+          "50406#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": [
+          "7782938#3"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1737834,
+        "singleBatch": 1737834,
+        "lengthBuckets": 1390581
+      }
+    },
+    {
+      "qid": "7163801#0",
+      "production": [
+        "1182142#4",
+        "812552#5",
+        "7070486#7"
+      ],
+      "top3": {
+        "baseline": [
+          "1182142#4",
+          "812552#5",
+          "16037#147"
+        ],
+        "singleBatch": [
+          "1182142#4",
+          "812552#5",
+          "16037#147"
+        ],
+        "lengthBuckets": [
+          "1182142#4",
+          "812552#5",
+          "7070486#7"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "1182142#4",
+          "812552#5",
+          "16037#147"
+        ],
+        "singleBatch": [
+          "1182142#4",
+          "812552#5",
+          "16037#147"
+        ],
+        "lengthBuckets": [
+          "1182142#4",
+          "812552#5",
+          "16037#147"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1545875,
+        "singleBatch": 1545875,
+        "lengthBuckets": 1206496
+      }
+    },
+    {
+      "qid": "7299834#0",
+      "production": [
+        "6499530#51",
+        "6499530#2",
+        "7554557#1"
+      ],
+      "top3": {
+        "baseline": [
+          "6499530#51",
+          "6499530#2",
+          "7554557#1"
+        ],
+        "singleBatch": [
+          "6499530#51",
+          "6499530#2",
+          "7554557#1"
+        ],
+        "lengthBuckets": [
+          "6499530#51",
+          "6499530#2",
+          "7554557#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 3762452,
+        "singleBatch": 3762452,
+        "lengthBuckets": 2620537
+      }
+    },
+    {
+      "qid": "7424649#0",
+      "production": [
+        "1010106#2",
+        "6715517#0",
+        "6715502#2"
+      ],
+      "top3": {
+        "baseline": [
+          "1010106#2",
+          "7645357#1",
+          "6715502#2"
+        ],
+        "singleBatch": [
+          "1010106#2",
+          "6715502#2",
+          "6715517#0"
+        ],
+        "lengthBuckets": [
+          "1010106#2",
+          "6715517#0",
+          "6715502#2"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "1010106#2"
+        ],
+        "singleBatch": [
+          "1010106#2"
+        ],
+        "lengthBuckets": [
+          "1010106#2"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1417023,
+        "singleBatch": 1417023,
+        "lengthBuckets": 1191291
+      }
+    },
+    {
+      "qid": "7575307#0",
+      "production": [
+        "20981#0",
+        "1883297#2",
+        "5517355#1"
+      ],
+      "top3": {
+        "baseline": [
+          "20981#0",
+          "5517355#1",
+          "1883297#2"
+        ],
+        "singleBatch": [
+          "20981#0",
+          "1883297#2",
+          "5517355#1"
+        ],
+        "lengthBuckets": [
+          "20981#0",
+          "1883297#2",
+          "5517355#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "20981#0"
+        ],
+        "singleBatch": [
+          "20981#0"
+        ],
+        "lengthBuckets": [
+          "20981#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1463303,
+        "singleBatch": 1463303,
+        "lengthBuckets": 1135663
+      }
+    },
+    {
+      "qid": "7644931#0",
+      "production": [
+        "9898#2",
+        "9898#0",
+        "563141#2"
+      ],
+      "top3": {
+        "baseline": [
+          "9898#2",
+          "563141#2",
+          "6159531#1"
+        ],
+        "singleBatch": [
+          "9898#2",
+          "563141#2",
+          "9898#0"
+        ],
+        "lengthBuckets": [
+          "9898#2",
+          "563141#2",
+          "9898#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "9898#2"
+        ],
+        "singleBatch": [
+          "9898#2",
+          "563141#2",
+          "6159531#1"
+        ],
+        "lengthBuckets": [
+          "9898#2",
+          "563141#2",
+          "999#4"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 950694,
+        "singleBatch": 950694,
+        "lengthBuckets": 786516
+      }
+    },
+    {
+      "qid": "7754791#0",
+      "production": [
+        "1714529#1",
+        "433426#18",
+        "3420#14"
+      ],
+      "top3": {
+        "baseline": [
+          "433426#18",
+          "3420#14",
+          "2529#0"
+        ],
+        "singleBatch": [
+          "433426#18",
+          "1714529#1",
+          "3420#14"
+        ],
+        "lengthBuckets": [
+          "433426#18",
+          "1714529#1",
+          "2529#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "433426#18"
+        ],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1463480,
+        "singleBatch": 1463480,
+        "lengthBuckets": 980931
+      }
+    },
+    {
+      "qid": "81996#0",
+      "production": [
+        "557182#6",
+        "557182#1",
+        "557182#0"
+      ],
+      "top3": {
+        "baseline": [
+          "557182#10",
+          "50433#9",
+          "557182#1"
+        ],
+        "singleBatch": [
+          "557182#1",
+          "557182#10",
+          "557182#6"
+        ],
+        "lengthBuckets": [
+          "557182#10",
+          "557182#6",
+          "50433#9"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "557182#10"
+        ],
+        "singleBatch": [
+          "557182#10",
+          "50433#9"
+        ],
+        "lengthBuckets": [
+          "557182#10",
+          "50433#9"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2150147,
+        "singleBatch": 2150147,
+        "lengthBuckets": 1509179
+      }
+    },
+    {
+      "qid": "906298#0",
+      "production": [
+        "7377238#0",
+        "7377238#1",
+        "7833363#0"
+      ],
+      "top3": {
+        "baseline": [
+          "7377238#0",
+          "7403149#1",
+          "7403058#0"
+        ],
+        "singleBatch": [
+          "7377238#0",
+          "7377238#1",
+          "7403149#1"
+        ],
+        "lengthBuckets": [
+          "7377238#0",
+          "7377238#1",
+          "7403149#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "7377238#0"
+        ],
+        "singleBatch": [
+          "7377238#0"
+        ],
+        "lengthBuckets": [
+          "7377238#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2098957,
+        "singleBatch": 2098957,
+        "lengthBuckets": 1488509
+      }
+    },
+    {
+      "qid": "939887#0",
+      "production": [
+        "9235#5",
+        "9235#1",
+        "4651#134"
+      ],
+      "top3": {
+        "baseline": [
+          "9235#17",
+          "9235#1",
+          "4651#134"
+        ],
+        "singleBatch": [
+          "9235#1",
+          "9235#17",
+          "9235#5"
+        ],
+        "lengthBuckets": [
+          "9235#1",
+          "9235#5",
+          "9235#17"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "9235#17",
+          "9235#1",
+          "4651#134"
+        ],
+        "singleBatch": [
+          "9235#1",
+          "9235#17",
+          "9235#5"
+        ],
+        "lengthBuckets": [
+          "9235#1",
+          "9235#5",
+          "9235#17"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 3367928,
+        "singleBatch": 3367928,
+        "lengthBuckets": 2492955
+      }
+    },
+    {
+      "qid": "98143#0",
+      "production": [
+        "40953#9",
+        "40953#2",
+        "7052218#3"
+      ],
+      "top3": {
+        "baseline": [
+          "40953#2",
+          "40953#9",
+          "7052218#3"
+        ],
+        "singleBatch": [
+          "40953#2",
+          "40953#9",
+          "7052218#3"
+        ],
+        "lengthBuckets": [
+          "40953#2",
+          "40953#9",
+          "7052218#3"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "40953#2",
+          "40953#9",
+          "7052218#3"
+        ],
+        "singleBatch": [
+          "40953#2",
+          "40953#9",
+          "7052218#3"
+        ],
+        "lengthBuckets": [
+          "40953#2",
+          "40953#9",
+          "7052218#3"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1363329,
+        "singleBatch": 1363329,
+        "lengthBuckets": 1216237
+      }
+    },
+    {
+      "qid": "1032527-0",
+      "production": [
+        "1027964#1",
+        "1027931#0",
+        "1027655#0"
+      ],
+      "top3": {
+        "baseline": [
+          "1462664#4",
+          "1027655#0",
+          "761909#3"
+        ],
+        "singleBatch": [
+          "1462664#4",
+          "1027655#0",
+          "1027964#1"
+        ],
+        "lengthBuckets": [
+          "1027964#1",
+          "1462664#4",
+          "1027931#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "1462664#4"
+        ],
+        "lengthBuckets": [
+          "1462664#4"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1629688,
+        "singleBatch": 1629688,
+        "lengthBuckets": 1111810
+      }
+    },
+    {
+      "qid": "1144567-0",
+      "production": [
+        "1003351#0",
+        "101534#12",
+        "5382#7"
+      ],
+      "top3": {
+        "baseline": [
+          "1003351#0",
+          "101534#12",
+          "5382#7"
+        ],
+        "singleBatch": [
+          "1003351#0",
+          "101534#12",
+          "5382#7"
+        ],
+        "lengthBuckets": [
+          "1003351#0",
+          "101534#12",
+          "5382#7"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "1003351#0",
+          "101534#12"
+        ],
+        "singleBatch": [
+          "1003351#0",
+          "101534#12",
+          "5382#7"
+        ],
+        "lengthBuckets": [
+          "1003351#0",
+          "101534#12",
+          "5382#7"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1466346,
+        "singleBatch": 1466346,
+        "lengthBuckets": 1094583
+      }
+    },
+    {
+      "qid": "121488-0",
+      "production": [
+        "3931247#0",
+        "333#78",
+        "333#67"
+      ],
+      "top3": {
+        "baseline": [
+          "333#75",
+          "3355289#1",
+          "333#78"
+        ],
+        "singleBatch": [
+          "333#78",
+          "333#75",
+          "3931247#0"
+        ],
+        "lengthBuckets": [
+          "333#62",
+          "3931247#0",
+          "333#78"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "333#75",
+          "3355289#1"
+        ],
+        "lengthBuckets": [
+          "333#62",
+          "333#75"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1523609,
+        "singleBatch": 1523609,
+        "lengthBuckets": 1000289
+      }
+    },
+    {
+      "qid": "1343866-0",
+      "production": [
+        "6643533#7",
+        "6643533#6",
+        "132286#35"
+      ],
+      "top3": {
+        "baseline": [
+          "6643533#7",
+          "6711404#12",
+          "6711398#30"
+        ],
+        "singleBatch": [
+          "6643533#7",
+          "6643533#6",
+          "132286#35"
+        ],
+        "lengthBuckets": [
+          "6643533#7",
+          "6643533#6",
+          "132286#35"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "6643533#7"
+        ],
+        "singleBatch": [
+          "6643533#7"
+        ],
+        "lengthBuckets": [
+          "6643533#7"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1264141,
+        "singleBatch": 1264141,
+        "lengthBuckets": 818528
+      }
+    },
+    {
+      "qid": "1455809-0",
+      "production": [],
+      "top3": {
+        "baseline": [
+          "5289373#4",
+          "102404#27",
+          "1157069#3"
+        ],
+        "singleBatch": [
+          "5289373#4",
+          "1157069#3",
+          "102404#27"
+        ],
+        "lengthBuckets": [
+          "5289373#4",
+          "102404#27",
+          "1157069#3"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1211214,
+        "singleBatch": 1211214,
+        "lengthBuckets": 1038658
+      }
+    },
+    {
+      "qid": "1543690-0",
+      "production": [
+        "2990655#38",
+        "983763#16",
+        "160751#1"
+      ],
+      "top3": {
+        "baseline": [
+          "2990655#5",
+          "2990655#38",
+          "160751#1"
+        ],
+        "singleBatch": [
+          "2990655#38",
+          "2990655#5",
+          "160751#1"
+        ],
+        "lengthBuckets": [
+          "2990655#38",
+          "2990655#5",
+          "2990655#3"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1332849,
+        "singleBatch": 1332849,
+        "lengthBuckets": 926605
+      }
+    },
+    {
+      "qid": "1644716-0",
+      "production": [
+        "7706512#0",
+        "115423#0",
+        "1159078#1"
+      ],
+      "top3": {
+        "baseline": [
+          "6440890#0",
+          "7706512#0",
+          "152328#28"
+        ],
+        "singleBatch": [
+          "7706512#0",
+          "6440890#0",
+          "115423#0"
+        ],
+        "lengthBuckets": [
+          "7706512#0",
+          "6440890#0",
+          "115423#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1362115,
+        "singleBatch": 1362115,
+        "lengthBuckets": 878776
+      }
+    },
+    {
+      "qid": "1754114-0",
+      "production": [
+        "3165074#8",
+        "4481233#4",
+        "6398023#5"
+      ],
+      "top3": {
+        "baseline": [
+          "5630269#7",
+          "3165074#8",
+          "3409023#5"
+        ],
+        "singleBatch": [
+          "3165074#8",
+          "5630269#7",
+          "4481233#4"
+        ],
+        "lengthBuckets": [
+          "3165074#8",
+          "5630269#7",
+          "4481233#4"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "5630269#7",
+          "3165074#8",
+          "3409023#5"
+        ],
+        "singleBatch": [
+          "3165074#8",
+          "5630269#7",
+          "1409656#5"
+        ],
+        "lengthBuckets": [
+          "3165074#8",
+          "5630269#7",
+          "1409656#5"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1003610,
+        "singleBatch": 1003610,
+        "lengthBuckets": 740280
+      }
+    },
+    {
+      "qid": "1873250-0",
+      "production": [
+        "1875932#0",
+        "1875934#0",
+        "3067148#0"
+      ],
+      "top3": {
+        "baseline": [
+          "3067148#0",
+          "1875932#0",
+          "1875934#0"
+        ],
+        "singleBatch": [
+          "1875932#0",
+          "3067148#0",
+          "1875934#0"
+        ],
+        "lengthBuckets": [
+          "1875932#0",
+          "3067148#0",
+          "1875934#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 865263,
+        "singleBatch": 865263,
+        "lengthBuckets": 823708
+      }
+    },
+    {
+      "qid": "246162-0",
+      "production": [
+        "684814#1",
+        "246162#0",
+        "246162#1"
+      ],
+      "top3": {
+        "baseline": [
+          "684814#1",
+          "246162#0",
+          "246162#25"
+        ],
+        "singleBatch": [
+          "684814#1",
+          "246162#0",
+          "246162#1"
+        ],
+        "lengthBuckets": [
+          "684814#1",
+          "246162#0",
+          "246162#12"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "684814#1"
+        ],
+        "singleBatch": [
+          "684814#1"
+        ],
+        "lengthBuckets": [
+          "684814#1"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2455636,
+        "singleBatch": 2455636,
+        "lengthBuckets": 1548981
+      }
+    },
+    {
+      "qid": "2843779-0",
+      "production": [
+        "36709#17",
+        "4662495#2",
+        "4662495#4"
+      ],
+      "top3": {
+        "baseline": [
+          "36709#17",
+          "4662495#2",
+          "4662495#4"
+        ],
+        "singleBatch": [
+          "36709#17",
+          "4662495#2",
+          "4662495#4"
+        ],
+        "lengthBuckets": [
+          "36709#17",
+          "4662495#2",
+          "4662495#4"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "36709#17"
+        ],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1096622,
+        "singleBatch": 1096622,
+        "lengthBuckets": 1016501
+      }
+    },
+    {
+      "qid": "2928004-0",
+      "production": [],
+      "top3": {
+        "baseline": [
+          "5583#44",
+          "3170909#24",
+          "3170909#15"
+        ],
+        "singleBatch": [
+          "5583#44",
+          "3170909#15",
+          "3170909#24"
+        ],
+        "lengthBuckets": [
+          "5583#44",
+          "3170909#15",
+          "3170909#24"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1992655,
+        "singleBatch": 1992655,
+        "lengthBuckets": 1449737
+      }
+    },
+    {
+      "qid": "3118447-0",
+      "production": [
+        "181959#8",
+        "3002456#15",
+        "181959#11"
+      ],
+      "top3": {
+        "baseline": [
+          "181959#8",
+          "181959#11",
+          "3002456#15"
+        ],
+        "singleBatch": [
+          "181959#8",
+          "181959#11",
+          "3002456#15"
+        ],
+        "lengthBuckets": [
+          "181959#8",
+          "181959#11",
+          "3002456#15"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "181959#8"
+        ],
+        "singleBatch": [
+          "181959#8"
+        ],
+        "lengthBuckets": [
+          "181959#8"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 861589,
+        "singleBatch": 861589,
+        "lengthBuckets": 736090
+      }
+    },
+    {
+      "qid": "3319360-0",
+      "production": [
+        "5277474#1",
+        "809341#13",
+        "5914159#0"
+      ],
+      "top3": {
+        "baseline": [
+          "809341#13",
+          "5914159#0",
+          "5277474#1"
+        ],
+        "singleBatch": [
+          "809341#13",
+          "5277474#1",
+          "5914159#0"
+        ],
+        "lengthBuckets": [
+          "5277474#1",
+          "809341#13",
+          "5914159#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "809341#13"
+        ],
+        "lengthBuckets": [
+          "809341#13"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 982477,
+        "singleBatch": 982477,
+        "lengthBuckets": 903916
+      }
+    },
+    {
+      "qid": "3470468-0",
+      "production": [
+        "305756#7",
+        "305756#19",
+        "5223555#0"
+      ],
+      "top3": {
+        "baseline": [
+          "305756#7",
+          "1826729#0",
+          "305756#9"
+        ],
+        "singleBatch": [
+          "305756#7",
+          "305756#19",
+          "1826729#0"
+        ],
+        "lengthBuckets": [
+          "305756#7",
+          "1826729#0",
+          "305756#19"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "305756#7",
+          "1826729#0"
+        ],
+        "singleBatch": [
+          "305756#7",
+          "1826729#0"
+        ],
+        "lengthBuckets": [
+          "305756#7",
+          "1826729#0",
+          "305756#9"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1350557,
+        "singleBatch": 1350557,
+        "lengthBuckets": 850728
+      }
+    },
+    {
+      "qid": "3675587-0",
+      "production": [
+        "5977795#2",
+        "45407#55",
+        "45407#33"
+      ],
+      "top3": {
+        "baseline": [
+          "45407#0",
+          "45407#55",
+          "45407#33"
+        ],
+        "singleBatch": [
+          "45407#55",
+          "5977795#2",
+          "45407#0"
+        ],
+        "lengthBuckets": [
+          "45407#55",
+          "45407#0",
+          "5977795#2"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1363597,
+        "singleBatch": 1363597,
+        "lengthBuckets": 1046823
+      }
+    },
+    {
+      "qid": "3838950-0",
+      "production": [
+        "1378697#0",
+        "3441#7"
+      ],
+      "top3": {
+        "baseline": [
+          "1378697#0",
+          "330499#0",
+          "3441#7"
+        ],
+        "singleBatch": [
+          "1378697#0",
+          "3441#7",
+          "330499#0"
+        ],
+        "lengthBuckets": [
+          "1378697#0",
+          "3441#7",
+          "330499#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1970000,
+        "singleBatch": 1970000,
+        "lengthBuckets": 1398186
+      }
+    },
+    {
+      "qid": "3994838-0",
+      "production": [
+        "109621#1",
+        "285091#0",
+        "23730#11"
+      ],
+      "top3": {
+        "baseline": [
+          "109621#1",
+          "3490607#6",
+          "1666364#3"
+        ],
+        "singleBatch": [
+          "109621#1",
+          "285091#0",
+          "3490607#6"
+        ],
+        "lengthBuckets": [
+          "109621#1",
+          "285091#0",
+          "3490607#6"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1276077,
+        "singleBatch": 1276077,
+        "lengthBuckets": 995791
+      }
+    },
+    {
+      "qid": "4255988-0",
+      "production": [],
+      "top3": {
+        "baseline": [
+          "6105483#3",
+          "7342495#2",
+          "6105483#1"
+        ],
+        "singleBatch": [
+          "7342495#2",
+          "5422051#0",
+          "6105483#1"
+        ],
+        "lengthBuckets": [
+          "7342495#2",
+          "5422051#0",
+          "6105483#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "6105483#3"
+        ],
+        "lengthBuckets": [
+          "6105483#3"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2883066,
+        "singleBatch": 2883066,
+        "lengthBuckets": 1673324
+      }
+    },
+    {
+      "qid": "452154-0",
+      "production": [
+        "5051694#7",
+        "724987#17",
+        "4942274#1"
+      ],
+      "top3": {
+        "baseline": [
+          "5051694#7",
+          "1591589#1",
+          "724987#17"
+        ],
+        "singleBatch": [
+          "5051694#7",
+          "724987#17",
+          "4942274#1"
+        ],
+        "lengthBuckets": [
+          "5051694#7",
+          "724987#17",
+          "4942274#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "5051694#7"
+        ],
+        "singleBatch": [
+          "5051694#7"
+        ],
+        "lengthBuckets": [
+          "5051694#7"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1000167,
+        "singleBatch": 1000167,
+        "lengthBuckets": 773594
+      }
+    },
+    {
+      "qid": "4810655-0",
+      "production": [
+        "342671#6",
+        "184845#17",
+        "184845#34"
+      ],
+      "top3": {
+        "baseline": [
+          "342671#6",
+          "342671#21",
+          "184845#17"
+        ],
+        "singleBatch": [
+          "342671#6",
+          "184845#17",
+          "342671#21"
+        ],
+        "lengthBuckets": [
+          "342671#6",
+          "184845#17",
+          "342671#21"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "342671#6"
+        ],
+        "singleBatch": [
+          "342671#6"
+        ],
+        "lengthBuckets": [
+          "342671#6"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1189401,
+        "singleBatch": 1189401,
+        "lengthBuckets": 885310
+      }
+    },
+    {
+      "qid": "5055139-0",
+      "production": [
+        "7704166#1",
+        "32729#8",
+        "707612#11"
+      ],
+      "top3": {
+        "baseline": [
+          "7704166#1",
+          "32729#8",
+          "707612#11"
+        ],
+        "singleBatch": [
+          "7704166#1",
+          "32729#8",
+          "707612#11"
+        ],
+        "lengthBuckets": [
+          "7704166#1",
+          "32729#8",
+          "707612#11"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1515809,
+        "singleBatch": 1515809,
+        "lengthBuckets": 1204485
+      }
+    },
+    {
+      "qid": "5233882-0",
+      "production": [
+        "5481908#7",
+        "5764478#4",
+        "972075#16"
+      ],
+      "top3": {
+        "baseline": [
+          "5481908#7",
+          "5207159#3",
+          "972075#16"
+        ],
+        "singleBatch": [
+          "5481908#7",
+          "5764478#4",
+          "972075#16"
+        ],
+        "lengthBuckets": [
+          "5481908#7",
+          "5764478#4",
+          "972075#16"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "5481908#7",
+          "5207159#3",
+          "972075#16"
+        ],
+        "singleBatch": [
+          "5481908#7",
+          "972075#16",
+          "5207159#3"
+        ],
+        "lengthBuckets": [
+          "5481908#7",
+          "972075#16",
+          "5207159#3"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1754750,
+        "singleBatch": 1754750,
+        "lengthBuckets": 1470794
+      }
+    },
+    {
+      "qid": "5359842-0",
+      "production": [
+        "7850127#0",
+        "7031615#0",
+        "7031615#1"
+      ],
+      "top3": {
+        "baseline": [
+          "3435690#0",
+          "7031615#0",
+          "3435690#2"
+        ],
+        "singleBatch": [
+          "7031615#0",
+          "3435690#0",
+          "7850127#0"
+        ],
+        "lengthBuckets": [
+          "7031615#0",
+          "7850127#0",
+          "3435690#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "3435690#0"
+        ],
+        "lengthBuckets": [
+          "7031615#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 837029,
+        "singleBatch": 837029,
+        "lengthBuckets": 685300
+      }
+    },
+    {
+      "qid": "5499674-0",
+      "production": [
+        "378657#118"
+      ],
+      "top3": {
+        "baseline": [
+          "1700458#2",
+          "1778073#7",
+          "4736929#5"
+        ],
+        "singleBatch": [
+          "1778073#7",
+          "378657#118",
+          "1700458#2"
+        ],
+        "lengthBuckets": [
+          "378657#118",
+          "1778073#7",
+          "1700458#2"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "1700458#2"
+        ],
+        "singleBatch": [
+          "1700458#2"
+        ],
+        "lengthBuckets": [
+          "1700458#2"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1511261,
+        "singleBatch": 1511261,
+        "lengthBuckets": 1244833
+      }
+    },
+    {
+      "qid": "5615339-0",
+      "production": [
+        "5438#36",
+        "4529654#1"
+      ],
+      "top3": {
+        "baseline": [
+          "5438#36",
+          "1839722#0",
+          "795808#1"
+        ],
+        "singleBatch": [
+          "5438#36",
+          "1839722#0",
+          "4529654#1"
+        ],
+        "lengthBuckets": [
+          "5438#36",
+          "1839722#0",
+          "4529654#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1385874,
+        "singleBatch": 1385874,
+        "lengthBuckets": 929076
+      }
+    },
+    {
+      "qid": "5750504-0",
+      "production": [
+        "7208706#0",
+        "472583#0",
+        "940549#3"
+      ],
+      "top3": {
+        "baseline": [
+          "940549#3",
+          "7208706#0",
+          "472583#0"
+        ],
+        "singleBatch": [
+          "7208706#0",
+          "940549#3",
+          "472583#0"
+        ],
+        "lengthBuckets": [
+          "7208706#0",
+          "940549#3",
+          "472583#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 972712,
+        "singleBatch": 972712,
+        "lengthBuckets": 804316
+      }
+    },
+    {
+      "qid": "5971869-0",
+      "production": [
+        "3636685#4",
+        "1608011#0",
+        "546395#1"
+      ],
+      "top3": {
+        "baseline": [
+          "3636685#4",
+          "1608011#0",
+          "7458982#0"
+        ],
+        "singleBatch": [
+          "3636685#4",
+          "1608011#0",
+          "7458982#0"
+        ],
+        "lengthBuckets": [
+          "3636685#4",
+          "1608011#0",
+          "6253578#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1209559,
+        "singleBatch": 1209559,
+        "lengthBuckets": 907919
+      }
+    },
+    {
+      "qid": "6113662-0",
+      "production": [
+        "7085#46",
+        "3773204#126",
+        "3123205#4"
+      ],
+      "top3": {
+        "baseline": [
+          "7085#46",
+          "3773204#126",
+          "772552#8"
+        ],
+        "singleBatch": [
+          "7085#46",
+          "3773204#126",
+          "3123205#4"
+        ],
+        "lengthBuckets": [
+          "7085#46",
+          "3773204#126",
+          "3123205#4"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 983585,
+        "singleBatch": 983585,
+        "lengthBuckets": 824686
+      }
+    },
+    {
+      "qid": "6367966-0",
+      "production": [
+        "5881992#0",
+        "6367966#0",
+        "5881998#0"
+      ],
+      "top3": {
+        "baseline": [
+          "5881992#8",
+          "5881992#2",
+          "5881992#0"
+        ],
+        "singleBatch": [
+          "5881992#0",
+          "6367966#0",
+          "5881992#8"
+        ],
+        "lengthBuckets": [
+          "5881992#0",
+          "5881992#8",
+          "5881992#2"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "5881992#8",
+          "5881992#2",
+          "5881992#0"
+        ],
+        "singleBatch": [
+          "5881992#0",
+          "5881992#8",
+          "5881992#2"
+        ],
+        "lengthBuckets": [
+          "5881992#0",
+          "5881992#8",
+          "5881992#2"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 899125,
+        "singleBatch": 899125,
+        "lengthBuckets": 692935
+      }
+    },
+    {
+      "qid": "6558146-0",
+      "production": [
+        "7182097#1",
+        "6558146#1",
+        "7182097#0"
+      ],
+      "top3": {
+        "baseline": [
+          "7182097#1",
+          "7182097#0",
+          "6558141#1"
+        ],
+        "singleBatch": [
+          "7182097#1",
+          "7182097#0",
+          "6558146#1"
+        ],
+        "lengthBuckets": [
+          "7182097#1",
+          "7182097#0",
+          "6558146#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "7182097#1"
+        ],
+        "singleBatch": [
+          "7182097#1",
+          "7182097#0"
+        ],
+        "lengthBuckets": [
+          "7182097#1",
+          "7182097#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 806894,
+        "singleBatch": 806894,
+        "lengthBuckets": 637170
+      }
+    },
+    {
+      "qid": "6820133-0",
+      "production": [
+        "6820179#0",
+        "6820179#1",
+        "6820179#2"
+      ],
+      "top3": {
+        "baseline": [
+          "6820179#1",
+          "6820179#0",
+          "6820179#2"
+        ],
+        "singleBatch": [
+          "6820179#0",
+          "6820179#1",
+          "6820179#2"
+        ],
+        "lengthBuckets": [
+          "6820179#0",
+          "6820179#1",
+          "6820179#2"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 1508658,
+        "singleBatch": 1508658,
+        "lengthBuckets": 976557
+      }
+    },
+    {
+      "qid": "6990126-0",
+      "production": [
+        "7282707#0",
+        "121850#45",
+        "4953312#27"
+      ],
+      "top3": {
+        "baseline": [
+          "4953312#27",
+          "121850#45",
+          "10460#5"
+        ],
+        "singleBatch": [
+          "4953312#27",
+          "121850#45",
+          "7282707#0"
+        ],
+        "lengthBuckets": [
+          "121850#45",
+          "4953312#27",
+          "7282707#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 3795241,
+        "singleBatch": 3795241,
+        "lengthBuckets": 2220675
+      }
+    },
+    {
+      "qid": "7154950-0",
+      "production": [
+        "66707#26",
+        "423842#0",
+        "5296354#1"
+      ],
+      "top3": {
+        "baseline": [
+          "423842#0",
+          "5296354#1",
+          "6769780#6"
+        ],
+        "singleBatch": [
+          "423842#0",
+          "5296354#1",
+          "66707#26"
+        ],
+        "lengthBuckets": [
+          "423842#0",
+          "6769780#6",
+          "66707#26"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [],
+        "lengthBuckets": []
+      },
+      "elapsedUs": {
+        "baseline": 920743,
+        "singleBatch": 920743,
+        "lengthBuckets": 704096
+      }
+    },
+    {
+      "qid": "732999-0",
+      "production": [
+        "481#87",
+        "767525#14",
+        "682772#1"
+      ],
+      "top3": {
+        "baseline": [
+          "767525#14",
+          "682772#1",
+          "682772#2"
+        ],
+        "singleBatch": [
+          "767525#14",
+          "481#87",
+          "682772#1"
+        ],
+        "lengthBuckets": [
+          "767525#14",
+          "481#87",
+          "682772#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "767525#14",
+          "682772#1"
+        ],
+        "singleBatch": [
+          "767525#14",
+          "682772#1"
+        ],
+        "lengthBuckets": [
+          "767525#14",
+          "682772#1"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1400743,
+        "singleBatch": 1400743,
+        "lengthBuckets": 1097934
+      }
+    },
+    {
+      "qid": "7497383-0",
+      "production": [
+        "7109679#3",
+        "3730685#0"
+      ],
+      "top3": {
+        "baseline": [
+          "3730685#1",
+          "3994257#2",
+          "5676689#9"
+        ],
+        "singleBatch": [
+          "7109679#3",
+          "3994257#2",
+          "3730685#1"
+        ],
+        "lengthBuckets": [
+          "7109679#3",
+          "3994257#2",
+          "3730685#1"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "3730685#1"
+        ],
+        "lengthBuckets": [
+          "3730685#1"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2888586,
+        "singleBatch": 2888586,
+        "lengthBuckets": 1658173
+      }
+    },
+    {
+      "qid": "764217-0",
+      "production": [
+        "7714953#0",
+        "953178#0",
+        "668439#0"
+      ],
+      "top3": {
+        "baseline": [
+          "953178#0",
+          "730350#0",
+          "7714953#0"
+        ],
+        "singleBatch": [
+          "953178#0",
+          "7714953#0",
+          "730350#0"
+        ],
+        "lengthBuckets": [
+          "953178#0",
+          "7714953#0",
+          "730350#0"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "953178#0"
+        ],
+        "singleBatch": [
+          "953178#0"
+        ],
+        "lengthBuckets": [
+          "953178#0"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1946420,
+        "singleBatch": 1946420,
+        "lengthBuckets": 1229630
+      }
+    },
+    {
+      "qid": "7802077-0",
+      "production": [
+        "639680#5",
+        "639680#9",
+        "639680#10"
+      ],
+      "top3": {
+        "baseline": [
+          "118672#3",
+          "639680#10",
+          "639680#11"
+        ],
+        "singleBatch": [
+          "639680#10",
+          "639680#9",
+          "118672#3"
+        ],
+        "lengthBuckets": [
+          "639680#10",
+          "639680#9",
+          "639680#5"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "118672#3"
+        ],
+        "lengthBuckets": [
+          "639680#10"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1913667,
+        "singleBatch": 1913667,
+        "lengthBuckets": 1747058
+      }
+    },
+    {
+      "qid": "855327-0",
+      "production": [
+        "1084655#2",
+        "443#81",
+        "1084655#1"
+      ],
+      "top3": {
+        "baseline": [
+          "1084655#2",
+          "1084655#1",
+          "1560016#2"
+        ],
+        "singleBatch": [
+          "1084655#2",
+          "1084655#1",
+          "1560016#2"
+        ],
+        "lengthBuckets": [
+          "1084655#2",
+          "1084655#1",
+          "1560016#2"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [
+          "1084655#2"
+        ],
+        "singleBatch": [
+          "1084655#2"
+        ],
+        "lengthBuckets": [
+          "1084655#2"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 1140424,
+        "singleBatch": 1140424,
+        "lengthBuckets": 1103580
+      }
+    },
+    {
+      "qid": "984305-0",
+      "production": [
+        "445#17",
+        "445#16"
+      ],
+      "top3": {
+        "baseline": [
+          "445#17",
+          "445#16",
+          "4010#3"
+        ],
+        "singleBatch": [
+          "445#17",
+          "445#16",
+          "4020#6"
+        ],
+        "lengthBuckets": [
+          "445#17",
+          "445#16",
+          "4020#6"
+        ]
+      },
+      "gatedTop3": {
+        "baseline": [],
+        "singleBatch": [
+          "445#17"
+        ],
+        "lengthBuckets": [
+          "445#17"
+        ]
+      },
+      "elapsedUs": {
+        "baseline": 2362570,
+        "singleBatch": 2362570,
+        "lengthBuckets": 1734225
+      }
+    }
+  ],
+  "devOptions": [
+    {
+      "source": "prompt",
+      "priorWeight": 0,
+      "metrics": {
+        "knownHitsAt1": 27,
+        "knownHitsAt3": 45,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "prompt",
+      "priorWeight": 1,
+      "metrics": {
+        "knownHitsAt1": 28,
+        "knownHitsAt3": 47,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "prompt",
+      "priorWeight": 2,
+      "metrics": {
+        "knownHitsAt1": 29,
+        "knownHitsAt3": 49,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "plain",
+      "priorWeight": 0,
+      "metrics": {
+        "knownHitsAt1": 27,
+        "knownHitsAt3": 47,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "plain",
+      "priorWeight": 1,
+      "metrics": {
+        "knownHitsAt1": 27,
+        "knownHitsAt3": 47,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "plain",
+      "priorWeight": 2,
+      "metrics": {
+        "knownHitsAt1": 29,
+        "knownHitsAt3": 47,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "hybrid",
+      "priorWeight": 0,
+      "metrics": {
+        "knownHitsAt1": 25,
+        "knownHitsAt3": 46,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "hybrid",
+      "priorWeight": 1,
+      "metrics": {
+        "knownHitsAt1": 25,
+        "knownHitsAt3": 46,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "hybrid",
+      "priorWeight": 2,
+      "metrics": {
+        "knownHitsAt1": 26,
+        "knownHitsAt3": 45,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "union",
+      "priorWeight": 0,
+      "metrics": {
+        "knownHitsAt1": 26,
+        "knownHitsAt3": 47,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "union",
+      "priorWeight": 1,
+      "metrics": {
+        "knownHitsAt1": 26,
+        "knownHitsAt3": 47,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    },
+    {
+      "source": "union",
+      "priorWeight": 2,
+      "metrics": {
+        "knownHitsAt1": 28,
+        "knownHitsAt3": 48,
+        "relevantQueries": 60,
+        "nonRelevantQueriesEmpty": 0,
+        "nonRelevantQueries": 40
+      }
+    }
+  ],
+  "batchShapeAudit": {
+    "cutoff": 5,
+    "rawLogitOnly": {
+      "singleBatch": {
+        "unfiltered": {
+          "knownHitsAt1": 34,
+          "knownHitsAt3": 50,
+          "relevantQueries": 60,
+          "nonRelevantQueriesEmpty": 0,
+          "nonRelevantQueries": 40
+        },
+        "gated": {
+          "knownHitsAt1": 23,
+          "knownHitsAt3": 28,
+          "relevantQueries": 60,
+          "nonRelevantQueriesEmpty": 25,
+          "nonRelevantQueries": 40
+        }
+      },
+      "lengthBuckets": {
+        "unfiltered": {
+          "knownHitsAt1": 33,
+          "knownHitsAt3": 48,
+          "relevantQueries": 60,
+          "nonRelevantQueriesEmpty": 0,
+          "nonRelevantQueries": 40
+        },
+        "gated": {
+          "knownHitsAt1": 23,
+          "knownHitsAt3": 28,
+          "relevantQueries": 60,
+          "nonRelevantQueriesEmpty": 25,
+          "nonRelevantQueries": 40
+        }
+      }
+    },
+    "oldAndNewSingleBatchEqualQueries": 100,
+    "sameRawTop3Order": 46,
+    "sameRawTop3Set": 65,
+    "changedScores": 600,
+    "scores": 600,
+    "maximumAbsoluteLogitDelta": 2.8663039207458496,
+    "thresholdCrossings": 15,
+    "fasterQueries": 100
+  },
+  "devManifestSha256": "eaea028cdc280b8e36cefdd546172b8b5f466887beaca9818f95ddfa6ecf15e7",
+  "verifiedSourceSha256": {
+    "shortlist.py": "aa5add04af37b41d637f9b8589907f9ceee47f4fe5dffd6415c559563ce7ddf0",
+    "shortlist_audit.py": "3775fbc4ebc8882e101500c2cdaf397064c649510beb268b29a32a39e1262a00",
+    "reranker_probe_test.dart": "2edb1c10ae9d3539f7e6796f44cc177c63f64acfb59b005865a5008847e301fc"
+  },
+  "reproducedWithoutInferenceTimingResampling": [
+    "selection",
+    "packed",
+    "comparison",
+    "batchShapeAudit"
+  ],
+  "notebookProductionReplaySha256": "2c7724d3fb45266390ddf3ea6fa843bf293277994caef53779ee555683eacaad",
+  "hostGate": {
+    "command": "bash tool/check.sh",
+    "passed": true,
+    "pythonPassed": 76,
+    "flutterPassed": 636,
+    "flutterSkipped": 1,
+    "analysisPassed": true,
+    "heapRetained": 0,
+    "heapSampleSize": 48
+  }
+}

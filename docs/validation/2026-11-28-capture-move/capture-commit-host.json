@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "host": {
+    "cpu": "Apple M4",
+    "os": "macOS 26.5.1",
+    "dart": "3.13.7"
+  },
+  "measurement": "One fresh Flutter host test per build, one warm-up, nine 120-second already-closed WAV saves",
+  "sourceSha256": {
+    "lib/app/notebook.dart": "b3ea57ebd87b787a0b61264340d88c9e4db7b15c3907a361f84c85844f7b8e6f",
+    "lib/data/capture_store.dart": "76fd13f78477223faf12129a354258b176b2768d0cb0e7a574ca9bb4b59c81a9",
+    "lib/data/storage.dart": "6a8cca5934683f34ae2295d7c9d9c3480cc179a5e6d83c5ecec5249a90e284fb",
+    "test/recording_search_test.dart": "832a58724a355ef07d3356cd3d421e010832036a9884faa3b4d40de48887e841",
+    "test/ordinary_capture_crash_test.dart": "ba7dcd5897e01eb0537dc3f05cfa2ff9c3192c21865aeb38842fffd5c7df77cd",
+    "test/support/ordinary_capture_crash_child.dart": "76931e0fca13859a680c6d0099c9587462a3320efbd27f6bcdc7ea4759e4ddf9",
+    "docs/validation/2026-11-28-capture-move/save_probe_test.dart": "3c2430db3b4196cee890e058e6ab11e8481ae3b5087d7990c05b9a30c1b6f5e7",
+    "test/recorder_ui_test.dart": "be5fefae612680a920329f7c9e941f00e96cd1b53ffe2938d67d10a7aecc1808"
+  },
+  "regressions": {
+    "sameLengthWriteBeforeStorageDispatchBefore": "record committed",
+    "sameLengthWriteBeforeStorageDispatchAfter": "refused with receipt and WAV preserved",
+    "sameLengthWriteImmediatelyAfterRenameAfter": "final receipt check refused commit",
+    "committedBeforeMarkerCleanupAfter": "one original, unchanged WAV, marker removed, recoveredCount zero"
+  },
+  "before": {
+    "sampleMicros": [
+      27494,
+      26165,
+      26383,
+      27155,
+      26091,
+      26923,
+      27242,
+      26037,
+      26300
+    ],
+    "medianMicros": 26383,
+    "maxMicros": 27494,
+    "wavBytes": 3840044
+  },
+  "after": {
+    "sampleMicros": [
+      50173,
+      49933,
+      50317,
+      50210,
+      49307,
+      49505,
+      49702,
+      49509,
+      48484
+    ],
+    "medianMicros": 49702,
+    "maxMicros": 50317,
+    "wavBytes": 3840044
+  },
+  "lastCopyChange": "The final refusal states that the record was not saved, including when the file is missing. The benchmark and Android Profile exercised the commit logic before this wording change.",
+  "finalSourceSha256": {
+    "lib/app/notebook.dart": "b3ea57ebd87b787a0b61264340d88c9e4db7b15c3907a361f84c85844f7b8e6f",
+    "lib/data/capture_store.dart": "1090b6fda739163eb224282305e79e58bce275b373ad7952753097d02ca0a125",
+    "lib/data/storage.dart": "6a8cca5934683f34ae2295d7c9d9c3480cc179a5e6d83c5ecec5249a90e284fb",
+    "test/recording_search_test.dart": "4912b01f1557607be6fc22a69256df2212ca1eb35907f44a603681e83d08636d",
+    "test/ordinary_capture_crash_test.dart": "ba7dcd5897e01eb0537dc3f05cfa2ff9c3192c21865aeb38842fffd5c7df77cd",
+    "test/support/ordinary_capture_crash_child.dart": "76931e0fca13859a680c6d0099c9587462a3320efbd27f6bcdc7ea4759e4ddf9",
+    "docs/validation/2026-11-28-capture-move/save_probe_test.dart": "3c2430db3b4196cee890e058e6ab11e8481ae3b5087d7990c05b9a30c1b6f5e7",
+    "test/recorder_ui_test.dart": "be5fefae612680a920329f7c9e941f00e96cd1b53ffe2938d67d10a7aecc1808"
+  },
+  "parallelRunObservations": {
+    "largeArchiveFixture": "30-second timeout during parallel host and Android verification",
+    "recorderUiFixture": "the fixed polling loop ended before the route reported a save",
+    "largeArchiveSerialPassed": true,
+    "recorderUiRetestPassed": true
+  }
+}

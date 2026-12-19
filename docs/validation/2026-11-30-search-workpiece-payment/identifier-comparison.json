@@ -1,0 +1,142 @@
+{
+  "baselineReceiptSha256": "ed3a71e781f277943cd1680260c085bd99c43d441bdcf3fb88e98d2e0ac3cbf6",
+  "candidateReceiptSha256": "bad96bd80c4f56b5017c0ba843ffeb51f4bb8b72fa2f8223d2e90590f0b2834b",
+  "corpusSha256": "795c1cf394867148031776a8fefd63a4958271d6621c4d7393f7f798efc9daea",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "queries": 32,
+  "ordinaryAndDatedMatch": true,
+  "dartHttpAttempts": 0,
+  "metrics": {
+    "answerableTop3": {
+      "before": 11,
+      "after": 11,
+      "total": 14,
+      "afterCounted": [
+        "q01",
+        "q02",
+        "q03",
+        "q05",
+        "q07",
+        "q08",
+        "q09",
+        "q10",
+        "q11",
+        "q13",
+        "q14"
+      ]
+    },
+    "modelAliasTop3": {
+      "before": 5,
+      "after": 5,
+      "total": 7,
+      "afterCounted": [
+        "q01",
+        "q02",
+        "q03",
+        "q05",
+        "q07"
+      ]
+    },
+    "positionOrColorTop3": {
+      "before": 4,
+      "after": 4,
+      "total": 4,
+      "afterCounted": [
+        "q08",
+        "q09",
+        "q10",
+        "q11"
+      ]
+    },
+    "otherAliasTop3": {
+      "before": 2,
+      "after": 2,
+      "total": 3,
+      "afterCounted": [
+        "q13",
+        "q14"
+      ]
+    },
+    "allWorkpieceFalseReturn": {
+      "before": 11,
+      "after": 9,
+      "total": 14,
+      "afterCounted": [
+        "n01",
+        "n03",
+        "n07",
+        "n08",
+        "n09",
+        "n10",
+        "n11",
+        "n13",
+        "n14"
+      ]
+    },
+    "modelVariantFalseReturn": {
+      "before": 5,
+      "after": 3,
+      "total": 7,
+      "afterCounted": [
+        "n01",
+        "n03",
+        "n07"
+      ]
+    },
+    "positionOrColorFalseReturn": {
+      "before": 4,
+      "after": 4,
+      "total": 4,
+      "afterCounted": [
+        "n08",
+        "n09",
+        "n10",
+        "n11"
+      ]
+    },
+    "otherWorkpieceFalseReturn": {
+      "before": 2,
+      "after": 2,
+      "total": 3,
+      "afterCounted": [
+        "n13",
+        "n14"
+      ]
+    },
+    "unrelatedFalseReturn": {
+      "before": 0,
+      "after": 0,
+      "total": 4,
+      "afterCounted": []
+    }
+  },
+  "previouslySuccessfulLost": [],
+  "changedQueries": [
+    {
+      "id": "n02",
+      "before": {
+        "top3": [
+          "p02"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n05",
+      "before": {
+        "top3": [
+          "p05"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    }
+  ]
+}

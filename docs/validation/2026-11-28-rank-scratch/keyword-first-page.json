@@ -1,0 +1,399 @@
+{
+  "schemaVersion": 1,
+  "gitBase": "1ea0cfc873c26d7c1e2ebbc50857978a2897e73f",
+  "preChangeSha256": {
+    "lib/data/search_index.dart": "93f14ff5f174718f39bc247f17b22ff6825b4dfbf087788d7a59e90fe82c129d",
+    "lib/data/record_search_store.dart": "ca580303daab6142b26daf1144d4786d032c19d44e004f49a6e2afadca132525",
+    "lib/data/search_paging_store.dart": "e725c2baaa0d83635028216f239938bfbc141a90b752d25ac33df904ecf639a2",
+    "tool/benchmark_search_paging.dart": "7611987cdcdafa7dee84ffa9268871daf62802c80f95bd826c79ee454c5eec05"
+  },
+  "verifiedSourceSha256": {
+    "lib/data/search_index.dart": "d74e7d2911d51f6d99202bf41d435641d1d922f7ff6e9456cbba533491a922d0",
+    "lib/data/record_search_store.dart": "dab0780966eec68e139290ba57a44b1d0da9c22c22f486c7a1eca6a3df66361f",
+    "lib/data/search_paging_store.dart": "e725c2baaa0d83635028216f239938bfbc141a90b752d25ac33df904ecf639a2",
+    "test/search_projection_test.dart": "c59d00e952951b0c77402fd07c1e1d6a821e4ffbca69c16ae3a6a935c4ce1a4d",
+    "tool/benchmark_search_paging.dart": "7611987cdcdafa7dee84ffa9268871daf62802c80f95bd826c79ee454c5eec05"
+  },
+  "instrumentedBaseline": {
+    "executionDate": "2026-11-28T21:53:52.508592Z",
+    "platform": "macos",
+    "mode": "Dart host AOT synthetic full-keyword match",
+    "records": 100000,
+    "phasesMs": [
+      {
+        "indexCandidates": 233.635822,
+        "sourceProjection": 130.090416,
+        "verifyFold": 138.546521,
+        "parseTime": 62.243416,
+        "rankWrite": 61.672158
+      },
+      {
+        "indexCandidates": 233.650522,
+        "sourceProjection": 129.688759,
+        "verifyFold": 138.919985,
+        "parseTime": 62.067089,
+        "rankWrite": 63.902816
+      },
+      {
+        "indexCandidates": 232.340123,
+        "sourceProjection": 128.962422,
+        "verifyFold": 137.347986,
+        "parseTime": 61.977926,
+        "rankWrite": 62.361059
+      },
+      {
+        "indexCandidates": 231.540819,
+        "sourceProjection": 129.183899,
+        "verifyFold": 137.99565,
+        "parseTime": 62.142376,
+        "rankWrite": 64.033166
+      }
+    ],
+    "setupMs": 650,
+    "indexPreparationMs": 22886,
+    "firstPageMs": 683,
+    "warmFirstPageUs": [
+      653368,
+      669714,
+      664109,
+      665936
+    ],
+    "remainingPagesMs": 1289,
+    "totalTraversalMs": 1972,
+    "pages": 2500,
+    "returned": 100000,
+    "maxPagePayloadBytes": 27868,
+    "sampledProcessPeakRss": 75628544,
+    "scratchBytes": 14737616,
+    "sourceSha256Before": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+    "sourceSha256After": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+    "passed": true,
+    "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+  },
+  "pilot20k": {
+    "baseline": {
+      "executionDate": "2026-11-28T21:55:40.974259Z",
+      "platform": "macos",
+      "mode": "Dart host AOT synthetic full-keyword match",
+      "records": 20000,
+      "setupMs": 143,
+      "indexPreparationMs": 3474,
+      "firstPageMs": 122,
+      "warmFirstPageUs": [
+        124716,
+        126602,
+        126696,
+        126547,
+        127027,
+        126611
+      ],
+      "remainingPagesMs": 251,
+      "totalTraversalMs": 373,
+      "pages": 500,
+      "returned": 20000,
+      "maxPagePayloadBytes": 27867,
+      "sampledProcessPeakRss": 71467008,
+      "scratchBytes": 2953424,
+      "sourceSha256Before": "f75cf377fcb9021a5d69f36fca5d3f5b479139eaf7489eca14b257ca28826d40",
+      "sourceSha256After": "f75cf377fcb9021a5d69f36fca5d3f5b479139eaf7489eca14b257ca28826d40",
+      "passed": true,
+      "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+    },
+    "literal": {
+      "executionDate": "2026-11-28T21:55:46.000220Z",
+      "platform": "macos",
+      "mode": "Dart host AOT synthetic full-keyword match",
+      "records": 20000,
+      "setupMs": 142,
+      "indexPreparationMs": 3467,
+      "firstPageMs": 96,
+      "warmFirstPageUs": [
+        97605,
+        99794,
+        99655,
+        99972,
+        100410,
+        99638
+      ],
+      "remainingPagesMs": 251,
+      "totalTraversalMs": 347,
+      "pages": 500,
+      "returned": 20000,
+      "maxPagePayloadBytes": 27867,
+      "sampledProcessPeakRss": 71548928,
+      "scratchBytes": 2953424,
+      "sourceSha256Before": "f75cf377fcb9021a5d69f36fca5d3f5b479139eaf7489eca14b257ca28826d40",
+      "sourceSha256After": "f75cf377fcb9021a5d69f36fca5d3f5b479139eaf7489eca14b257ca28826d40",
+      "passed": true,
+      "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+    },
+    "combined": {
+      "executionDate": "2026-11-28T21:56:31.540498Z",
+      "platform": "macos",
+      "mode": "Dart host AOT synthetic full-keyword match",
+      "records": 20000,
+      "setupMs": 142,
+      "indexPreparationMs": 3470,
+      "firstPageMs": 64,
+      "warmFirstPageUs": [
+        63362,
+        65732,
+        65182,
+        65918,
+        65743,
+        66427
+      ],
+      "remainingPagesMs": 250,
+      "totalTraversalMs": 314,
+      "pages": 500,
+      "returned": 20000,
+      "maxPagePayloadBytes": 27867,
+      "sampledProcessPeakRss": 71565312,
+      "scratchBytes": 2953424,
+      "sourceSha256Before": "f75cf377fcb9021a5d69f36fca5d3f5b479139eaf7489eca14b257ca28826d40",
+      "sourceSha256After": "f75cf377fcb9021a5d69f36fca5d3f5b479139eaf7489eca14b257ca28826d40",
+      "passed": true,
+      "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+    }
+  },
+  "host100k": {
+    "order": [
+      "before",
+      "after",
+      "after",
+      "before"
+    ],
+    "measurements": {
+      "before": {
+        "samples": [
+          {
+            "executionDate": "2026-11-28T21:59:17.816225Z",
+            "platform": "macos",
+            "mode": "Dart host AOT synthetic full-keyword match",
+            "records": 100000,
+            "setupMs": 634,
+            "indexPreparationMs": 23077,
+            "firstPageMs": 633,
+            "warmFirstPageUs": [
+              640008,
+              656573,
+              654922,
+              657412,
+              656200,
+              658372,
+              658098,
+              658142
+            ],
+            "remainingPagesMs": 1274,
+            "totalTraversalMs": 1907,
+            "pages": 2500,
+            "returned": 100000,
+            "maxPagePayloadBytes": 27868,
+            "sampledProcessPeakRss": 68796416,
+            "scratchBytes": 14737616,
+            "sourceSha256Before": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+            "sourceSha256After": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+            "passed": true,
+            "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+          },
+          {
+            "executionDate": "2026-11-28T22:00:44.950499Z",
+            "platform": "macos",
+            "mode": "Dart host AOT synthetic full-keyword match",
+            "records": 100000,
+            "setupMs": 640,
+            "indexPreparationMs": 21845,
+            "firstPageMs": 647,
+            "warmFirstPageUs": [
+              648421,
+              666398,
+              663075,
+              667318,
+              669165,
+              666851,
+              666142,
+              666590
+            ],
+            "remainingPagesMs": 1307,
+            "totalTraversalMs": 1954,
+            "pages": 2500,
+            "returned": 100000,
+            "maxPagePayloadBytes": 27868,
+            "sampledProcessPeakRss": 76201984,
+            "scratchBytes": 14737616,
+            "sourceSha256Before": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+            "sourceSha256After": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+            "passed": true,
+            "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+          }
+        ],
+        "summary": {
+          "warmSamples": 16,
+          "warmMedianUs": 658257.0,
+          "warmP95Us": 669165,
+          "coldFirstPageMedianMs": 640.0,
+          "wholeTraversalMedianMs": 1930.5,
+          "indexPreparationMedianMs": 22461.0,
+          "sampledProcessRssRangeBytes": [
+            68796416,
+            76201984
+          ]
+        }
+      },
+      "after": {
+        "samples": [
+          {
+            "executionDate": "2026-11-28T21:59:45.988952Z",
+            "platform": "macos",
+            "mode": "Dart host AOT synthetic full-keyword match",
+            "records": 100000,
+            "setupMs": 638,
+            "indexPreparationMs": 22897,
+            "firstPageMs": 324,
+            "warmFirstPageUs": [
+              322938,
+              341597,
+              340965,
+              340421,
+              340229,
+              341183,
+              341350,
+              340927
+            ],
+            "remainingPagesMs": 1301,
+            "totalTraversalMs": 1625,
+            "pages": 2500,
+            "returned": 100000,
+            "maxPagePayloadBytes": 27868,
+            "sampledProcessPeakRss": 68976640,
+            "scratchBytes": 14737616,
+            "sourceSha256Before": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+            "sourceSha256After": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+            "passed": true,
+            "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+          },
+          {
+            "executionDate": "2026-11-28T22:00:14.890881Z",
+            "platform": "macos",
+            "mode": "Dart host AOT synthetic full-keyword match",
+            "records": 100000,
+            "setupMs": 650,
+            "indexPreparationMs": 23605,
+            "firstPageMs": 326,
+            "warmFirstPageUs": [
+              324446,
+              342668,
+              341622,
+              341483,
+              340285,
+              343256,
+              341864,
+              341806
+            ],
+            "remainingPagesMs": 1296,
+            "totalTraversalMs": 1622,
+            "pages": 2500,
+            "returned": 100000,
+            "maxPagePayloadBytes": 27868,
+            "sampledProcessPeakRss": 68878336,
+            "scratchBytes": 14737616,
+            "sourceSha256Before": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+            "sourceSha256After": "94f2c7b4ede1ab6e24dc0405dac04a1c1673d1fe8b2f2019f6f864cd5539332d",
+            "passed": true,
+            "scope": "20ms sampled whole host process; no Flutter UI/models/phone acceptance"
+          }
+        ],
+        "summary": {
+          "warmSamples": 16,
+          "warmMedianUs": 341266.5,
+          "warmP95Us": 343256,
+          "coldFirstPageMedianMs": 325.0,
+          "wholeTraversalMedianMs": 1623.5,
+          "indexPreparationMedianMs": 23251.0,
+          "sampledProcessRssRangeBytes": [
+            68878336,
+            68976640
+          ]
+        }
+      }
+    }
+  },
+  "androidRelease": {
+    "paging": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "acceptance",
+      "mode": "release",
+      "apk": {
+        "sha256": "37a4f0afa33f68f980cc48741742161329c67d490cc0d7986b668ba22aee6ad1",
+        "bytes": 45530545
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "08ee6a6c-a8e8-4826-929f-ba1c0147223f",
+        "case": "search-paging",
+        "passed": true,
+        "metrics": {
+          "records": 10001,
+          "pages": 251,
+          "originalExcerptChecked": 1,
+          "compatibilitySeparatorsChecked": 1,
+          "semanticExcerptChecked": 1,
+          "rankScratchRecoveryChecked": 1,
+          "indexPreparationMs": 1756,
+          "firstPageMs": 39,
+          "allPagesMs": 222,
+          "maxPagePayloadBytes": 23968,
+          "sampledProcessPeakRss": 190087168,
+          "mainTimerMaxGapMs": 23
+        }
+      }
+    },
+    "performance": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "acceptance",
+      "mode": "release",
+      "apk": {
+        "sha256": "8283b781542f9d4466fb5fe246d38cb7dde085b5dd7bd851eb90fd972adec04d",
+        "bytes": 45727153
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "b1d15a70-1abb-418f-bcbd-892cbd17c590",
+        "case": "performance",
+        "passed": true,
+        "metrics": {
+          "indexBuildMs": 20692,
+          "keywordFirstPageP95Us": 94520,
+          "modelQueryFirstPageMs": 60,
+          "modelQuerySemanticHit": 1,
+          "sampledProcessRssBytes": 260747264,
+          "sourceRows": 10000,
+          "samples": 20,
+          "sampledFullProcessRssBytes": 260747264,
+          "verifiedModelBytes": 263562669,
+          "sourceDiskBytes": 169154584,
+          "derivedAndTemporaryDiskBytes": 85949712,
+          "dartNetworkAttempts": 0
+        }
+      }
+    }
+  },
+  "notebookReplaySha256": "2c7724d3fb45266390ddf3ea6fa843bf293277994caef53779ee555683eacaad",
+  "hostGate": {
+    "command": "bash tool/check.sh",
+    "passed": true,
+    "focusedPassed": 42,
+    "pythonPassed": 76,
+    "flutterPassed": 640,
+    "flutterSkipped": 1,
+    "analysisPassed": true,
+    "heapRetained": 0,
+    "heapSampleSize": 48
+  }
+}

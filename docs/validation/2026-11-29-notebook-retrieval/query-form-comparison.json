@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "model": {
+    "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+    "modelFiles": {
+      "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+      "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+    },
+    "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+    "platform": "macos"
+  },
+  "sourceSha256": {
+    "corpus.json": "781973225919ac0dbbf026a3024b172205a830f600eca44fcee5ffb2b2256f60",
+    "compare.py": "e49e7d054b01dac113aaccfdb1c9b614aee82de0fcee22d23b0ab3debe4b2d77",
+    "notebook_probe_test.dart": "d532d8b9f4099517da7c1396cdad6c60135446aaf31a7e89607595a3da497757"
+  },
+  "baselineProbeSha256": "333f454162ac327134aed7f84ec687a250a893fcfbbe79ce37f75f4584e99074",
+  "firstProbeSha256": "087e3bcceba022601b959e5870fa905d7cbf735112d84ed70f3c2627c0476de0",
+  "repeatProbeSha256": "087e3bcceba022601b959e5870fa905d7cbf735112d84ed70f3c2627c0476de0",
+  "dartHttpAttemptsInProbe": 0,
+  "result": {
+    "notebookSelectedRule": {
+      "form": "noPrompt",
+      "minimumScore": 0.63,
+      "minimumTopTwoGap": 0
+    },
+    "notebook": {
+      "baseline": {
+        "answer": {
+          "passed": 17,
+          "total": 34
+        },
+        "conflict": {
+          "passed": 6,
+          "total": 6
+        },
+        "nearMissingFact": {
+          "passed": 7,
+          "total": 10
+        },
+        "unrelated": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "after": {
+        "answer": {
+          "passed": 21,
+          "total": 34
+        },
+        "conflict": {
+          "passed": 6,
+          "total": 6
+        },
+        "nearMissingFact": {
+          "passed": 7,
+          "total": 10
+        },
+        "unrelated": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "fixedThresholdReplacements": {
+        "prompt": {
+          "answer": {
+            "passed": 17,
+            "total": 34
+          },
+          "conflict": {
+            "passed": 6,
+            "total": 6
+          },
+          "nearMissingFact": {
+            "passed": 7,
+            "total": 10
+          },
+          "unrelated": {
+            "passed": 6,
+            "total": 6
+          }
+        },
+        "noPrompt": {
+          "answer": {
+            "passed": 25,
+            "total": 34
+          },
+          "conflict": {
+            "passed": 6,
+            "total": 6
+          },
+          "nearMissingFact": {
+            "passed": 6,
+            "total": 10
+          },
+          "unrelated": {
+            "passed": 6,
+            "total": 6
+          }
+        },
+        "mean": {
+          "answer": {
+            "passed": 23,
+            "total": 34
+          },
+          "conflict": {
+            "passed": 6,
+            "total": 6
+          },
+          "nearMissingFact": {
+            "passed": 6,
+            "total": 10
+          },
+          "unrelated": {
+            "passed": 6,
+            "total": 6
+          }
+        },
+        "minimum": {
+          "answer": {
+            "passed": 17,
+            "total": 34
+          },
+          "conflict": {
+            "passed": 6,
+            "total": 6
+          },
+          "nearMissingFact": {
+            "passed": 7,
+            "total": 10
+          },
+          "unrelated": {
+            "passed": 6,
+            "total": 6
+          }
+        },
+        "maximum": {
+          "answer": {
+            "passed": 25,
+            "total": 34
+          },
+          "conflict": {
+            "passed": 6,
+            "total": 6
+          },
+          "nearMissingFact": {
+            "passed": 6,
+            "total": 10
+          },
+          "unrelated": {
+            "passed": 6,
+            "total": 6
+          }
+        }
+      },
+      "newlyFound": [
+        "q10",
+        "q11",
+        "q26",
+        "q33"
+      ],
+      "newUnsupportedReturns": []
+    },
+    "publicCandidatePools": [
+      {
+        "split": "dev",
+        "manifestSha256": "8ee64270a7709565195846c34e01ffbd1dc48e8feaed3d51f516972f03eac475",
+        "baseline": {
+          "answer": {
+            "passed": 40,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 0,
+            "total": 40
+          }
+        },
+        "after": {
+          "answer": {
+            "passed": 40,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 0,
+            "total": 40
+          }
+        },
+        "fixedThresholdReplacements": {
+          "prompt": {
+            "answer": {
+              "passed": 40,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 0,
+              "total": 40
+            }
+          },
+          "noPrompt": {
+            "answer": {
+              "passed": 45,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 0,
+              "total": 40
+            }
+          },
+          "mean": {
+            "answer": {
+              "passed": 42,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 0,
+              "total": 40
+            }
+          },
+          "minimum": {
+            "answer": {
+              "passed": 40,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 0,
+              "total": 40
+            }
+          },
+          "maximum": {
+            "answer": {
+              "passed": 45,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 0,
+              "total": 40
+            }
+          }
+        },
+        "newlyFound": [],
+        "newUnsupportedReturns": []
+      },
+      {
+        "split": "test",
+        "manifestSha256": "3575ab4989ab2e5397a7a7ded93f3af5737c7ab74ff52a4d1851b486f6ae1975",
+        "baseline": {
+          "answer": {
+            "passed": 49,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 2,
+            "total": 40
+          }
+        },
+        "after": {
+          "answer": {
+            "passed": 49,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 0,
+            "total": 40
+          }
+        },
+        "fixedThresholdReplacements": {
+          "prompt": {
+            "answer": {
+              "passed": 49,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 2,
+              "total": 40
+            }
+          },
+          "noPrompt": {
+            "answer": {
+              "passed": 48,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 0,
+              "total": 40
+            }
+          },
+          "mean": {
+            "answer": {
+              "passed": 49,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 0,
+              "total": 40
+            }
+          },
+          "minimum": {
+            "answer": {
+              "passed": 49,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 2,
+              "total": 40
+            }
+          },
+          "maximum": {
+            "answer": {
+              "passed": 48,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 0,
+              "total": 40
+            }
+          }
+        },
+        "newlyFound": [],
+        "newUnsupportedReturns": [
+          "1140080-0",
+          "5218095-0"
+        ]
+      },
+      {
+        "split": "test",
+        "manifestSha256": "a52624f9b95b204cc33ddc586a06aaea3447db8b5f23c061ae3a0799aa47741f",
+        "baseline": {
+          "answer": {
+            "passed": 43,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 3,
+            "total": 40
+          }
+        },
+        "after": {
+          "answer": {
+            "passed": 43,
+            "total": 60
+          },
+          "noAnswer": {
+            "passed": 3,
+            "total": 40
+          }
+        },
+        "fixedThresholdReplacements": {
+          "prompt": {
+            "answer": {
+              "passed": 43,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 3,
+              "total": 40
+            }
+          },
+          "noPrompt": {
+            "answer": {
+              "passed": 41,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 2,
+              "total": 40
+            }
+          },
+          "mean": {
+            "answer": {
+              "passed": 42,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 2,
+              "total": 40
+            }
+          },
+          "minimum": {
+            "answer": {
+              "passed": 43,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 3,
+              "total": 40
+            }
+          },
+          "maximum": {
+            "answer": {
+              "passed": 41,
+              "total": 60
+            },
+            "noAnswer": {
+              "passed": 2,
+              "total": 40
+            }
+          }
+        },
+        "newlyFound": [],
+        "newUnsupportedReturns": []
+      }
+    ]
+  }
+}

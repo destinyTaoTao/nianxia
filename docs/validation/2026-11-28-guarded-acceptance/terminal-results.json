@@ -1,0 +1,322 @@
+{
+  "schemaVersion": 1,
+  "gitBase": "1ea0cfc873c26d7c1e2ebbc50857978a2897e73f",
+  "device": {
+    "platform": "android",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "flutter": "3.47.9"
+  },
+  "cleanupFault": {
+    "case": "isolation-smoke",
+    "mode": "release",
+    "delayMs": 3000,
+    "exception": "Bad state: guarded result probe cleanup failure",
+    "before": {
+      "runnerExit": 0,
+      "hostReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "52f22b942ba61c291a45cc227fcf058afebe1a951ee712cc1a86657e90773dc7",
+          "bytes": 45333937
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "e055b3a9-edae-4028-9ff0-ed9288b497cd",
+          "case": "isolation-smoke",
+          "passed": true,
+          "metrics": {
+            "reopenedRecords": 1
+          }
+        }
+      },
+      "fixtureSha256": "12e97f54d9c1f1220a7edd40316bca954d15d089477ae801897c13ca7d83945f"
+    },
+    "after": {
+      "runnerExit": 1,
+      "passingHostReceipt": false,
+      "deviceResult": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "f8b7f9c1-d75f-44a7-9efc-8f60eef6c677",
+        "case": "isolation-smoke",
+        "passed": false,
+        "metrics": {}
+      },
+      "fixtureSha256": "cf0be270ed13f3c42eaf7287bab110f3c8dea192effa8b63dee13939eb8dd592"
+    }
+  },
+  "verifiedSourceSha256": {
+    "integration_test/support/isolated_validation.dart": "9e923b957875b2aa0d529bb86388da3910bd98e7c7bbd2aa26acbf47a98b2105",
+    "integration_test/theme_performance_test.dart": "0394571c3d5d6b1370cea3834746f2e598c65b4b52966628b43820e40359b018",
+    "tool/run_isolated_validation.py": "a21833448bee96dd82fcf169a9274eefcd5ff86f4d3bea7dafcd7208f407d906",
+    "integration_test/app_acceptance_test.dart": "6bb079f1be8407bd488aab0db9bac23742cc2cb38383af1059cd6fac74f78ef3",
+    "integration_test/background_capture_test.dart": "cc363697d7a3a261c550770f968f19efa8449def0ed8ae1db63c3897f808e22b",
+    "integration_test/backup_crypto_test.dart": "ac639ab1c554a73d1b38c984d67463aa9b99d5b31b8832139fa19c6cdbf5a18a",
+    "integration_test/continuous_home_test.dart": "68aed1ab3371ef175b5e7379c3e46b81f91a6b5b159d3adb9a344226736df74f",
+    "integration_test/continuous_workflow_test.dart": "230424da6c09c883b14aaa1a811eb1f8066337154cbe4e20b39e0e24bc5c08a4",
+    "integration_test/deadline_capture_test.dart": "24ccc0f70db8eebaf90eea50881731795ec9e836fe8acd9bfba3899ba685925d",
+    "integration_test/delete_confirmation_test.dart": "55889fa96f8b1c940b2fe798b42f7d46081eeeb8659a9d9f9ead0fbc7b268ddf",
+    "integration_test/detail_edit_test.dart": "fb6d284666b2997347c6d9f54c5fa636299a2b4e2c4413fda8e0f7564709de3d",
+    "integration_test/diagnostics_test.dart": "8638611b4793e46bfcfff69b7c2fb8b12d0dc7e7c3fa090f01c4b3659b0a593b",
+    "integration_test/engine_reconnect_test.dart": "5372077acad00eceb7c722789384342e4c539e8cb7878d85c3da3ea3895eef4b",
+    "integration_test/explicit_search_test.dart": "4203e04f664663e6f3353f9592a70a5d52918250fd0454499646d09d88a75816",
+    "integration_test/hold_recording_test.dart": "b0771dc6a7ac943074d82ef7308a4e4bda12608324a4f73b0574a345a2eced56",
+    "integration_test/isolation_smoke_test.dart": "754c884830ee471484ab5d0b3188452590c7f7cba8a546ee4ec23d3023cad122",
+    "integration_test/local_jobs_test.dart": "4e44a06917bc1da5c56d43c3608fff54479ba87a2e283b1eedfb14f3fa16d0e4",
+    "integration_test/search_origin_test.dart": "78d1e43ac81dc21781a9dcf6c93c396f878d1bc764efe730b362bc7d6be8da70",
+    "integration_test/search_paging_test.dart": "74940970d1760451cdb98d83045ebf70797fad5aef9832d4d10abc6853eb747a",
+    "integration_test/text_append_test.dart": "719f496ea5107d243ada7345c35dac4c914ce780e44d17522b6a80d8adf629ee",
+    "integration_test/ui_flows_test.dart": "e9200fad2ab6b5d81a0beee20f400ada1210fed6b1f40f6d7cbe550244d12dd7",
+    "integration_test/voice_append_test.dart": "97230757d1681bb56d8c315a62b3b384ff44d2e86e9b7ef4b71bb3e0ee557d89",
+    "integration_test/voice_query_test.dart": "4b35f08c7baf721bb79a69cfdd8828cf29b8b5defaed7f923b6033e7f61ddc0a"
+  },
+  "hostGate": {
+    "command": "bash tool/check.sh",
+    "passed": true,
+    "pythonPassed": 76,
+    "flutterPassed": 636,
+    "flutterSkipped": 1,
+    "staticAnalysisPassed": true,
+    "retentionCheckPassed": true,
+    "retainedSearchResults": 0,
+    "retentionSampleSize": 48
+  },
+  "runs": {
+    "isolation-smoke-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "20c2f34ab6619b124c7cbe600fddf6f7d3a69874d3bc798138fbc06b985769ca",
+          "bytes": 45333937
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "bab76af7-3ac0-42eb-9f23-d2dca4db1b75",
+          "case": "isolation-smoke",
+          "passed": true,
+          "metrics": {
+            "reopenedRecords": 1
+          }
+        }
+      },
+      "publishedDeviceResultMatches": true
+    },
+    "isolation-smoke-profile": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "profile",
+        "apk": {
+          "sha256": "f6b41f4048d4a396390aec6441266ccf2f4bf6314be50a297117146cd772aa7e",
+          "bytes": 62440836
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "58600b8b-595f-4a3d-a0fb-1a975c33b2ca",
+          "case": "isolation-smoke",
+          "passed": true,
+          "metrics": {
+            "reopenedRecords": 1
+          }
+        }
+      },
+      "publishedDeviceResultMatches": true
+    },
+    "explicit-search-profile": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "profile",
+        "apk": {
+          "sha256": "b43fb6cb02482dd4f853574cf89b3b5da9cb027dd9b6332011fbafa0cdce53e1",
+          "bytes": 71878020
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "a4126066-a578-42e0-a078-05e45d646c6b",
+          "case": "explicit-search",
+          "passed": true,
+          "metrics": {
+            "sourceRows": 3,
+            "themes": 2,
+            "screenshots": 22,
+            "flutterSurfaceScreenshots": 0,
+            "explicitSubmission": 1,
+            "dateShortcuts": 1,
+            "oldResultsDuringLoading": 1,
+            "failureAndRetry": 1,
+            "detailReturn": 1,
+            "queryCreatedNoRecords": 1,
+            "relatedSearchOptIn": 1
+          }
+        }
+      },
+      "publishedDeviceResultMatches": true
+    },
+    "continuous-workflow-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "5365b0952c0a1dbaa8b7f4e024f9d3ea4070c15fd9fb2b1b8a628a140822122e",
+          "bytes": 52318569
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "default-network-disconnected-settings-restored",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "fc65c26a-183e-497a-874f-c8bff52369fc",
+          "case": "continuous-workflow",
+          "passed": true,
+          "metrics": {
+            "screenshots": 8,
+            "flutterSurfaceScreenshots": 8,
+            "actualASR": 2,
+            "actualBGE": 1,
+            "networkAttempts": 0,
+            "textVoiceAppend": 1,
+            "failureRetry": 1,
+            "confirmedScopeDelete": 1
+          }
+        }
+      },
+      "publishedDeviceResultMatches": true
+    },
+    "backup-matrix-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "backup",
+        "mode": "release",
+        "apk": {
+          "sha256": "69caf0d37680f37aabecb08e03ce4b765802a6b52d0af01e75059e4799821dc3",
+          "bytes": 47349252
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "2b9c930a-c3f3-4199-9e6a-af722c0de198",
+          "case": "backup-matrix",
+          "passed": true,
+          "metrics": {
+            "danglingLinkCleanup": 1,
+            "passwordCallback": 1,
+            "backupChainMs": 2207,
+            "restoredRecords": 3,
+            "audioBytes": 32044
+          }
+        }
+      },
+      "publishedDeviceResultMatches": true
+    },
+    "process-kill-active-profile": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "capture",
+        "mode": "profile",
+        "apk": {
+          "sha256": "bb596d377da0245ece05b1b7da4462a49e380c17267e84c5d1964b5fd8c728fe",
+          "bytes": 62637444
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "3849f376-75a8-40bd-9a3a-26baba3431c2",
+          "case": "process-kill-active",
+          "passed": true,
+          "metrics": {
+            "sourceMatchesBeforeCleanup": 1,
+            "recordedMs": 1408,
+            "waveBytes": 45100,
+            "automaticMicRestarts": 0
+          }
+        }
+      },
+      "publishedDeviceResultMatches": true
+    },
+    "theme-performance-profile": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "profile",
+        "apk": {
+          "sha256": "36364986885b7ee80ad0a43e4615282e6c4177578979f809e17df3e688fc4a8f",
+          "bytes": 71353732
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "c6041369-5ec2-4d79-9d41-4f6a6741fdfe",
+          "case": "theme-performance",
+          "passed": true,
+          "metrics": {
+            "switchCount": 30,
+            "sourceRows": 100,
+            "refreshRate": 60.000003814697266
+          }
+        }
+      },
+      "publishedDeviceResultMatches": true
+    },
+    "ui-flows-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "72eddb1cf39cf7e228f95f81ff0b15b39084ffe756ec0c22eb5bc6a76f5aee21",
+          "bytes": 52056473
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "38d03eb8-bb81-4a1b-a343-722005570460",
+          "case": "ui-flows",
+          "passed": true,
+          "metrics": {
+            "sourceRows": 5,
+            "recordedBytes": 98348,
+            "singleSessionAfterCollapse": 1,
+            "sourceCommittedBeforeSaved": 1,
+            "summarySearchResults": 1,
+            "capturedAudioTranscribed": 0,
+            "largeTextScale": 2,
+            "largeTextStopMinHeight": 48,
+            "actualKeyboardInsetsObserved": 1,
+            "lightAndDarkScreens": 1,
+            "screenshots": 9,
+            "flutterSurfaceScreenshots": 9,
+            "nativeJournalFaultRetried": 1,
+            "closedWaveBeforeJournalRecovery": 1
+          }
+        }
+      },
+      "publishedDeviceResultMatches": true
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "policySha256": {
+    "lib/domain/search_answer_evidence.dart": "c24609b2a147afa7b8ba13ed06a2281a37d5384a654075d2ccbb7a3d0807feeb",
+    "lib/domain/search_value_binding.dart": "1ad024131582701ff900a30a208a133ca03b48a848477c34a495bcdf153a6751",
+    "lib/domain/search_value_claim.dart": "4b183b05c4170953d0e16b6551a81f4876096786b90b0f7fdec8ad04d99eab97",
+    "lib/data/search_paging_store.dart": "1cc2f2239a8c88d28e26eb940163256a3846e021351529158566c8347c86d0b5"
+  },
+  "corpusSha256": "ca5e37ed0cd80337a2ae5ae884622d9210e48de5d4ba345ee6b05382b4ce9a20",
+  "strata": {
+    "answerable": "q01–q30",
+    "conflict": "c01–c04",
+    "proposedPriceWrongOwner": "n01–n12",
+    "otherProposedValueWrongOwner": "n13–n18",
+    "openNearTopic": "n19–n24",
+    "unrelated": "n25–n32"
+  },
+  "criterion": "Reduce wrong-owner returns and preserve each prior Top-3 hit and conflict pair without adding unrelated false returns."
+}

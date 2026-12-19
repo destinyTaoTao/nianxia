@@ -1,0 +1,208 @@
+{
+  "corpusSha256": "661e81a29c76215842819389195d3d8bc6b229ce15250a16553ce0ac878d81f6",
+  "baselineReceiptSha256": "c770f593f3935693d268b64b2f3953488f6a252a851b7e051eb6fc82326531ee",
+  "productReceiptSha256": "0b8887e3881ae56f491a2993a53e25e211b244ec8b6b77210d432725817b9467",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "queries": 74,
+  "ordinaryAndDatedMatch": true,
+  "dartHttpAttempts": 0,
+  "metrics": {
+    "answerable": {
+      "before": 31,
+      "after": 31,
+      "total": 32,
+      "newlyEmpty": []
+    },
+    "conflict": {
+      "before": 5,
+      "after": 5,
+      "total": 5,
+      "newlyEmpty": []
+    },
+    "nearTopic": {
+      "before": 29,
+      "after": 19,
+      "total": 29,
+      "newlyEmpty": [
+        "n01",
+        "n03",
+        "n04",
+        "n06",
+        "n09",
+        "n13",
+        "n14",
+        "n16",
+        "n17",
+        "n18"
+      ]
+    },
+    "unrelated": {
+      "before": 0,
+      "after": 0,
+      "total": 8,
+      "newlyEmpty": []
+    }
+  },
+  "previouslySuccessfulLost": [],
+  "newUnrelatedFalseReturns": [],
+  "changedQueries": [
+    {
+      "id": "n01",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e01"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n03",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e03"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n04",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e04"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n06",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e06"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n07",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e07",
+          "a04"
+        ],
+        "total": 2
+      },
+      "after": {
+        "top3": [
+          "a04"
+        ],
+        "total": 1
+      }
+    },
+    {
+      "id": "n09",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e09"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n13",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e13"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n14",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e14"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n16",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e16"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n17",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e17"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n18",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "e18"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    }
+  ],
+  "passesSelection": true
+}

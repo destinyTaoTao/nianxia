@@ -1,0 +1,67 @@
+{
+  "platform": "macos",
+  "sqlite": "3.51.0",
+  "syntheticRecords": 100000,
+  "scenarios": [
+    {
+      "allTimestampsTied": false,
+      "favoritesOnly": false,
+      "rows": 100000,
+      "pages": 2500,
+      "medianFirstPageUs": 232,
+      "medianDeepPageUs": 4560,
+      "traversalMs": 6149,
+      "sourceSha256": "ced9ebb806f85d3536488267c0fd335b088a1d61bda9fe546fb20eeaef23bca6",
+      "deepPageQueryPlan": [
+        "SEARCH r USING INDEX records_timeline (parent_id=?)",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SEARCH c USING COVERING INDEX records_parent (parent_id=?)"
+      ]
+    },
+    {
+      "allTimestampsTied": false,
+      "favoritesOnly": true,
+      "rows": 25000,
+      "pages": 625,
+      "medianFirstPageUs": 130,
+      "medianDeepPageUs": 1035,
+      "traversalMs": 408,
+      "sourceSha256": "ced9ebb806f85d3536488267c0fd335b088a1d61bda9fe546fb20eeaef23bca6",
+      "deepPageQueryPlan": [
+        "SEARCH r USING INDEX records_favorite_timeline (favorite=?)",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SEARCH c USING COVERING INDEX records_parent (parent_id=?)"
+      ]
+    },
+    {
+      "allTimestampsTied": true,
+      "favoritesOnly": false,
+      "rows": 100000,
+      "pages": 2500,
+      "medianFirstPageUs": 126,
+      "medianDeepPageUs": 5372,
+      "traversalMs": 7134,
+      "sourceSha256": "2ddb475ba15387e2036802a43a58a58a7a5e830d8a6a8c4d9c13570194b0c97a",
+      "deepPageQueryPlan": [
+        "SEARCH r USING INDEX records_timeline (parent_id=?)",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SEARCH c USING COVERING INDEX records_parent (parent_id=?)"
+      ]
+    },
+    {
+      "allTimestampsTied": true,
+      "favoritesOnly": true,
+      "rows": 25000,
+      "pages": 625,
+      "medianFirstPageUs": 131,
+      "medianDeepPageUs": 1272,
+      "traversalMs": 494,
+      "sourceSha256": "2ddb475ba15387e2036802a43a58a58a7a5e830d8a6a8c4d9c13570194b0c97a",
+      "deepPageQueryPlan": [
+        "SEARCH r USING INDEX records_favorite_timeline (favorite=?)",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SEARCH c USING COVERING INDEX records_parent (parent_id=?)"
+      ]
+    }
+  ]
+}

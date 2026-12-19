@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "host": {
+    "os": "macOS 26.5.1",
+    "python": "3.9.6"
+  },
+  "codeSha256": {
+    "tool/run_isolated_validation.py": "a21833448bee96dd82fcf169a9274eefcd5ff86f4d3bea7dafcd7208f407d906",
+    "tool/tests/test_isolated_validation_runner.py": "ed41d5e65a1feb5cdb2906247355488dac56cc72483c5d3b22f12b1c5475c4a0"
+  },
+  "regression": {
+    "sameWorkspaceDifferentDevicesBefore": "second runner built and installed",
+    "sameWorkspaceDifferentDevicesAfter": "second runner refused before build, then retry succeeded",
+    "sameDevice": "second runner refused before build or install"
+  },
+  "concurrentExecution": {
+    "fixtureExit": 0,
+    "androidStillRunningWhenFixtureFinished": true,
+    "androidExit": 0,
+    "hostExit": 0
+  },
+  "hostGate": {
+    "pythonPassed": 76,
+    "flutterPassed": 621,
+    "flutterSkipped": 1,
+    "analysisPassed": true,
+    "heapRetained": 0,
+    "heapSample": 48
+  },
+  "android": {
+    "schemaVersion": 1,
+    "platform": "android",
+    "target": "backup",
+    "mode": "release",
+    "apk": {
+      "sha256": "0e66c76a5a5e0385ee90ea89be40be8499695ec3e00953b52f5174fdf1a9588a",
+      "bytes": 47349252
+    },
+    "formalPackagePaths": "present-paths-unchanged",
+    "offline": "not-requested",
+    "result": {
+      "applicationId": "app.nianxia.nianxia.test",
+      "runId": "ddb7741d-1580-467f-b445-43c63d54db53",
+      "case": "backup-matrix",
+      "passed": true,
+      "metrics": {
+        "danglingLinkCleanup": 1,
+        "passwordCallback": 1,
+        "backupChainMs": 2367,
+        "restoredRecords": 3,
+        "audioBytes": 32044
+      }
+    }
+  }
+}

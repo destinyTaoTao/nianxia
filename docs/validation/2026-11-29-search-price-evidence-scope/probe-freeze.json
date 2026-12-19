@@ -1,0 +1,6 @@
+{
+  "corpusSha256": "77926d8aa4c5b172404086c009b086aad75985f772690439b116ecda8e6518fc",
+  "probeSha256": "4e2a0e21ee74936dd69d5688ef1900e2df0171909f888688ebc43b156db768fc",
+  "criterion": "Reject only when the highest unprompted cosine of focused query and priced context with eligible continuation is strictly below 0.50.",
+  "minimumTop3": "Preserve every previous hit"
+}

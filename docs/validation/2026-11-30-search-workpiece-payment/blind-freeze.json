@@ -1,0 +1,25 @@
+{
+  "corpusSha256": "3f618df831998a81450463e1ad032d346ec5125b21ba75ac90f7d130cd3cfc35",
+  "policySha256": {
+    "lib/domain/search_price_ownership.dart": "491886de44a0f61d2606f4dd54ccec6ef002874abe25624fbd519adf0e370357",
+    "lib/domain/search_price_attribute.dart": "0824284830943fc582c71023542e192cc4e2b58f07997f04ad5358d46bbc2fa5",
+    "lib/domain/search_price_workpiece.dart": "fa1cabee03d0ed993ca037d9cf651f9286b0af0a126c52ec4ca74ae3af762bb0",
+    "lib/domain/search_price_subject.dart": "0a88ffaae5e31c3363f4a46299123e3e683d5e235ce189991a12ac9d140998f1",
+    "lib/data/search_paging_store.dart": "8fa1ce3d63655a09394a8db8907bf5925f11a032476c398557db4d921c62c70a"
+  },
+  "cohorts": {
+    "answerable": "q01–q21",
+    "sameWorkDifferentObject": "n01–n15",
+    "unrelated": "n16–n21",
+    "differentWork": "n22–n25",
+    "quoteHistory": "c01–c03"
+  },
+  "probeIdMapping": {
+    "c01": "q22",
+    "c02": "q23",
+    "c03": "n26",
+    "n22": "q24",
+    "n25": "q25"
+  },
+  "probeInputSha256": "aef287bf7ca9aa061dda2358ba0db41d32335d800d69498fdcbedb0ccb15e4bd"
+}

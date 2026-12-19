@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "platform": "android",
+  "target": "backup",
+  "mode": "release",
+  "apk": {
+    "sha256": "22d7f5ab5f62a250a1086aab93a2e19b6218a5e73a6c0fa26edcb6a74f8037e3",
+    "bytes": 47349252
+  },
+  "formalPackagePaths": "present-paths-unchanged",
+  "offline": "not-requested",
+  "result": {
+    "applicationId": "app.nianxia.nianxia.test",
+    "runId": "124ad25b-9b5b-4c0e-a50e-3f431a6b2109",
+    "case": "backup-matrix",
+    "passed": true,
+    "metrics": {
+      "danglingLinkCleanup": 1,
+      "backupChainMs": 2281,
+      "restoredRecords": 3,
+      "audioBytes": 32044
+    }
+  }
+}

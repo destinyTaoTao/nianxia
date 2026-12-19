@@ -1,0 +1,9 @@
+{
+  "policySha256": "2e4f0ac2b5d7ac922b2992e8f33d3b1d073f11375057bd4c361ed709d5962baa",
+  "corpusSha256": "80eb1baa50bc3be1ece880c239180bca5945ec75347051f1791559baf2d5675c",
+  "scope": [
+    "price attributed to a different explicitly identifiable item",
+    "explicit duration unit with competing non-temporal quantity and no plausible timing clue"
+  ],
+  "criterion": "At least one fewer near-topic false return, no loss of each baseline Top-3 hit or two-source conflict, no new unrelated false return."
+}

@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "platform": "macOS ARM64",
+  "before": [
+    {
+      "calls": 24,
+      "modelFiles": {
+        "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+        "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      },
+      "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+      "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+      "elapsedUsWithAllocatorLogging": 373985,
+      "totalLeakBlocks": 57,
+      "totalLeakedBytes": 1920,
+      "embeddingAllocations": {
+        "input_ids": 14,
+        "attention_mask": 14,
+        "token_type_ids": 14,
+        "last_hidden_state": 13,
+        "DartOnnxRuntime": 1,
+        "modelPath": 1
+      },
+      "reopenEachCall": false
+    },
+    {
+      "calls": 240,
+      "modelFiles": {
+        "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+        "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      },
+      "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+      "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+      "elapsedUsWithAllocatorLogging": 1497130,
+      "totalLeakBlocks": 941,
+      "totalLeakedBytes": 30112,
+      "embeddingAllocations": {
+        "input_ids": 235,
+        "attention_mask": 236,
+        "token_type_ids": 236,
+        "last_hidden_state": 234,
+        "DartOnnxRuntime": 0,
+        "modelPath": 0
+      },
+      "reopenEachCall": false
+    }
+  ],
+  "after": [
+    {
+      "calls": 24,
+      "reopenEachCall": false,
+      "modelFiles": {
+        "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+        "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      },
+      "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+      "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+      "elapsedUsWithAllocatorLogging": 397044,
+      "totalLeakBlocks": 0,
+      "totalLeakedBytes": 0,
+      "embeddingAllocations": {
+        "input_ids": 0,
+        "attention_mask": 0,
+        "token_type_ids": 0,
+        "last_hidden_state": 0,
+        "DartOnnxRuntime": 0,
+        "modelPath": 0
+      }
+    },
+    {
+      "calls": 240,
+      "reopenEachCall": false,
+      "modelFiles": {
+        "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+        "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      },
+      "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+      "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+      "elapsedUsWithAllocatorLogging": 1598924,
+      "totalLeakBlocks": 0,
+      "totalLeakedBytes": 0,
+      "embeddingAllocations": {
+        "input_ids": 0,
+        "attention_mask": 0,
+        "token_type_ids": 0,
+        "last_hidden_state": 0,
+        "DartOnnxRuntime": 0,
+        "modelPath": 0
+      }
+    },
+    {
+      "calls": 2000,
+      "reopenEachCall": false,
+      "modelFiles": {
+        "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+        "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      },
+      "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+      "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+      "elapsedUsWithAllocatorLogging": 11223912,
+      "totalLeakBlocks": 0,
+      "totalLeakedBytes": 0,
+      "embeddingAllocations": {
+        "input_ids": 0,
+        "attention_mask": 0,
+        "token_type_ids": 0,
+        "last_hidden_state": 0,
+        "DartOnnxRuntime": 0,
+        "modelPath": 0
+      }
+    },
+    {
+      "calls": 24,
+      "reopenEachCall": true,
+      "modelFiles": {
+        "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+        "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      },
+      "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+      "vectorSha256": "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+      "elapsedUsWithAllocatorLogging": 4461419,
+      "totalLeakBlocks": 0,
+      "totalLeakedBytes": 0,
+      "embeddingAllocations": {
+        "input_ids": 0,
+        "attention_mask": 0,
+        "token_type_ids": 0,
+        "last_hidden_state": 0,
+        "DartOnnxRuntime": 0,
+        "modelPath": 0
+      }
+    }
+  ],
+  "vectorProbeSha256": [
+    "88c132d904fd60f3a48ff2ec218a42e0f3ac997f685267ee4d3d317af775f421",
+    "51c54767d1d5e5b07a6b49feec6bababaa82f511b0cbafd15db3be1ce10bb1ce",
+    "884aca48ce4639a8b30f54f5595f4b8c83719f6fc5ef857325e202d88df16951",
+    "3c1f7f71a2000db1bc0cd9b527b6255dd514d17c3be38499adc70c578add3384",
+    "179d097da618e53108d436da5c89f1eed81f0c386fef42193db2c85d8c6bf5c2"
+  ],
+  "notebookReceiptSha256": "2c7724d3fb45266390ddf3ea6fa843bf293277994caef53779ee555683eacaad",
+  "nativeErrorPathProbePassed": true,
+  "sourceSha256": {
+    "lib/platform/bge_onnx_session.dart": "af2fedded060d238286cbedc98e0541bb0ee95793c9850ce6b871e5ae801b71a",
+    "lib/platform/semantic_model.dart": "eb3eac8562ecd1c1d7bb102e82faaf4db10cb03dc5abec240b854dfd051f379f",
+    "docs/validation/2026-11-28-semantic-runtime/native_memory_probe_test.dart": "ec5f8dd96a4a0110821eb7725635dc84e9d6b6b033066913035393022bfcecd6",
+    "docs/validation/2026-11-28-semantic-runtime/semantic_probe_test.dart": "9b9a5e0b8e4b134d0f9a617b29cf63f9e465b91efa3070411a2d6545c712d41d"
+  }
+}

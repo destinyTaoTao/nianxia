@@ -1,0 +1,50 @@
+{
+  "receipt": {
+    "schemaVersion": 1,
+    "platform": "android",
+    "target": "acceptance",
+    "mode": "release",
+    "apk": {
+      "sha256": "4bb31727cecbdc43af443973a1786695e0a108380d5f93c2cc1e25c4d235a71f",
+      "bytes": 46316977
+    },
+    "formalPackagePaths": "absent-before-and-after",
+    "offline": "default-network-disconnected-settings-restored",
+    "result": {
+      "applicationId": "app.nianxia.nianxia.test",
+      "runId": "ef4172af-8cd5-4214-9057-dd341246d9e8",
+      "case": "offline-end-to-end",
+      "passed": true,
+      "metrics": {
+        "fixturePcmBytesVerified": 128876,
+        "fixtureAsrMs": 892,
+        "fixtureRecordingSaved": 1,
+        "nativeAsr": 1,
+        "nativeSemanticSearch": 1,
+        "voiceKeywordOnlyMiss": 1,
+        "unrelatedSemanticNoHit": 1,
+        "nativePlaybackCompleted": 1,
+        "lateEditPreserved": 1,
+        "lateDeleteNotResurrected": 1,
+        "microphoneIsPublicFixture": 1,
+        "sampledFullProcessRssBytes": 525987840,
+        "verifiedModelBytes": 263562669,
+        "sourceDiskBytes": 320864,
+        "derivedAndTemporaryDiskBytes": 415920,
+        "dartNetworkAttempts": 0
+      }
+    }
+  },
+  "installedApkSha256": "4bb31727cecbdc43af443973a1786695e0a108380d5f93c2cc1e25c4d235a71f",
+  "worktreeFileSha256": {
+    "lib/app/notebook.dart": "40ea8824bcf822448d12b9b3f8a223e85847f7cb49727f7dcd7357c8e9516e6f",
+    "lib/data/pcm_wave.dart": "d58bc6f254f6a4a4b50f40afad5ee3c13f04791ef24211c96e2a8cf0978d8d58",
+    "lib/data/pcm_wave_writer.dart": "7efec4331555290762615e080d6069fa4b56b0d2df59e8c794e3ff46c4f36f94",
+    "integration_test/app_acceptance_test.dart": "dc6b5379a9873addd93be5f3f44db2bfadabb88a6fa09c6cd7f3256258bc10a7",
+    "test/ordinary_capture_crash_test.dart": "ed1c5086e5688e3a146eaedd419400a545cf9c69f1408ce2f66a5b4b40c903cf",
+    "test/recording_search_test.dart": "49a64e82bfe118f44618381b8f3faf7acb5dc432354b31d4c0de90583dfba014",
+    "test/migration_crash_test.dart": "f826af5e95d45a3c482be4867429111e3662208f8073ab146e2296865f6383f3",
+    "test/support/ordinary_capture_crash_child.dart": "6f223edbe1a42d1e59a62d0894511d33e7f059f614b602601231b99bb49acb66",
+    "test/support/host_dart_executable.dart": "132f3f065ca3522aedd49eb304cb96c1547d4536a0aa672328ea3e2de4fab000"
+  }
+}

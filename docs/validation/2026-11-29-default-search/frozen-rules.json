@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "selection": "strictAgreement",
+  "releaseRule": "At least one more single-answer hit; zero newly nonempty cases in each no-answer cohort; preserve conflict hits and all existing results on the independently authored notebook.",
+  "thresholds": {
+    "standard": 0.6,
+    "lowerThreshold": 0.55,
+    "agreementPrompted": 0.52,
+    "agreementPlain": 0.6,
+    "strictAgreementPlain": 0.63,
+    "strictPlainMargin": 0.03
+  },
+  "evaluatorSha256": "e0d9820966f86c7c60c95b79a144685aeec1468b8d9d261ff0913f64d31ade96",
+  "development": [
+    {
+      "corpusSha256": "781973225919ac0dbbf026a3024b172205a830f600eca44fcee5ffb2b2256f60",
+      "receiptSha256": "1b5eeca93f2c59f9ca68debaa52f06cd72f61b2b4dc19c293a634d623a6bd0dd",
+      "metrics": {
+        "default": {
+          "answerable": {
+            "count": 17,
+            "total": 34,
+            "ids": [
+              "q02",
+              "q04",
+              "q08",
+              "q09",
+              "q12",
+              "q13",
+              "q16",
+              "q17",
+              "q19",
+              "q21",
+              "q23",
+              "q24",
+              "q25",
+              "q28",
+              "q30",
+              "q31",
+              "q32"
+            ]
+          },
+          "conflict": {
+            "count": 6,
+            "total": 6,
+            "ids": [
+              "c01",
+              "c02",
+              "c03",
+              "c04",
+              "c05",
+              "c06"
+            ]
+          },
+          "nearTopic": {
+            "count": 3,
+            "total": 10,
+            "ids": [
+              "n02",
+              "n03",
+              "n08"
+            ]
+          },
+          "unrelated": {
+            "count": 0,
+            "total": 6,
+            "ids": []
+          }
+        },
+        "lowerThreshold": {
+          "answerable": {
+            "count": 26,
+            "total": 34,
+            "ids": [
+              "q02",
+              "q04",
+              "q05",
+              "q07",
+              "q08",
+              "q09",
+              "q10",
+              "q11",
+              "q12",
+              "q13",
+              "q14",
+              "q16",
+              "q17",
+              "q19",
+              "q21",
+              "q23",
+              "q24",
+              "q25",
+              "q26",
+              "q27",
+              "q28",
+              "q29",
+              "q30",
+              "q31",
+              "q32",
+              "q33"
+            ]
+          },
+          "conflict": {
+            "count": 6,
+            "total": 6,
+            "ids": [
+              "c01",
+              "c02",
+              "c03",
+              "c04",
+              "c05",
+              "c06"
+            ]
+          },
+          "nearTopic": {
+            "count": 4,
+            "total": 10,
+            "ids": [
+              "n01",
+              "n02",
+              "n03",
+              "n08"
+            ]
+          },
+          "unrelated": {
+            "count": 0,
+            "total": 6,
+            "ids": []
+          }
+        },
+        "agreement": {
+          "answerable": {
+            "count": 25,
+            "total": 34,
+            "ids": [
+              "q02",
+              "q04",
+              "q07",
+              "q08",
+              "q09",
+              "q10",
+              "q11",
+              "q12",
+              "q13",
+              "q14",
+              "q16",
+              "q17",
+              "q19",
+              "q21",
+              "q23",
+              "q24",
+              "q25",
+              "q26",
+              "q28",
+              "q29",
+              "q30",
+              "q31",
+              "q32",
+              "q33",
+              "q34"
+            ]
+          },
+          "conflict": {
+            "count": 6,
+            "total": 6,
+            "ids": [
+              "c01",
+              "c02",
+              "c03",
+              "c04",
+              "c05",
+              "c06"
+            ]
+          },
+          "nearTopic": {
+            "count": 4,
+            "total": 10,
+            "ids": [
+              "n01",
+              "n02",
+              "n03",
+              "n08"
+            ]
+          },
+          "unrelated": {
+            "count": 0,
+            "total": 6,
+            "ids": []
+          }
+        },
+        "strictAgreement": {
+          "answerable": {
+            "count": 20,
+            "total": 34,
+            "ids": [
+              "q02",
+              "q04",
+              "q08",
+              "q09",
+              "q10",
+              "q11",
+              "q12",
+              "q13",
+              "q16",
+              "q17",
+              "q19",
+              "q21",
+              "q23",
+              "q24",
+              "q25",
+              "q26",
+              "q28",
+              "q30",
+              "q31",
+              "q32"
+            ]
+          },
+          "conflict": {
+            "count": 6,
+            "total": 6,
+            "ids": [
+              "c01",
+              "c02",
+              "c03",
+              "c04",
+              "c05",
+              "c06"
+            ]
+          },
+          "nearTopic": {
+            "count": 3,
+            "total": 10,
+            "ids": [
+              "n02",
+              "n03",
+              "n08"
+            ]
+          },
+          "unrelated": {
+            "count": 0,
+            "total": 6,
+            "ids": []
+          }
+        }
+      }
+    },
+    {
+      "corpusSha256": "8116317777cabb1c5d9d5ae257ed0a9a0feb2bcbfd11fc164005e1f0a1693a4e",
+      "receiptSha256": "ca6b838f500c6901e20bbb44e8d397cb9abc042c651e9c4790c72fef1cb25aba",
+      "metrics": {
+        "default": {
+          "answerable": {
+            "count": 16,
+            "total": 24,
+            "ids": [
+              "q01",
+              "q02",
+              "q04",
+              "q05",
+              "q06",
+              "q07",
+              "q08",
+              "q13",
+              "q14",
+              "q16",
+              "q17",
+              "q18",
+              "q19",
+              "q20",
+              "q21",
+              "q23"
+            ]
+          },
+          "conflict": {
+            "count": 2,
+            "total": 4,
+            "ids": [
+              "c01",
+              "c02"
+            ]
+          },
+          "nearTopic": {
+            "count": 7,
+            "total": 10,
+            "ids": [
+              "n01",
+              "n03",
+              "n04",
+              "n05",
+              "n07",
+              "n08",
+              "n10"
+            ]
+          },
+          "unrelated": {
+            "count": 0,
+            "total": 6,
+            "ids": []
+          }
+        },
+        "lowerThreshold": {
+          "answerable": {
+            "count": 24,
+            "total": 24,
+            "ids": [
+              "q01",
+              "q02",
+              "q03",
+              "q04",
+              "q05",
+              "q06",
+              "q07",
+              "q08",
+              "q09",
+              "q10",
+              "q11",
+              "q12",
+              "q13",
+              "q14",
+              "q15",
+              "q16",
+              "q17",
+              "q18",
+              "q19",
+              "q20",
+              "q21",
+              "q22",
+              "q23",
+              "q24"
+            ]
+          },
+          "conflict": {
+            "count": 4,
+            "total": 4,
+            "ids": [
+              "c01",
+              "c02",
+              "c03",
+              "c04"
+            ]
+          },
+          "nearTopic": {
+            "count": 9,
+            "total": 10,
+            "ids": [
+              "n01",
+              "n02",
+              "n03",
+              "n04",
+              "n05",
+              "n06",
+              "n07",
+              "n08",
+              "n10"
+            ]
+          },
+          "unrelated": {
+            "count": 0,
+            "total": 6,
+            "ids": []
+          }
+        },
+        "agreement": {
+          "answerable": {
+            "count": 20,
+            "total": 24,
+            "ids": [
+              "q01",
+              "q02",
+              "q04",
+              "q05",
+              "q06",
+              "q07",
+              "q08",
+              "q09",
+              "q10",
+              "q13",
+              "q14",
+              "q15",
+              "q16",
+              "q17",
+              "q18",
+              "q19",
+              "q20",
+              "q21",
+              "q22",
+              "q23"
+            ]
+          },
+          "conflict": {
+            "count": 2,
+            "total": 4,
+            "ids": [
+              "c01",
+              "c02"
+            ]
+          },
+          "nearTopic": {
+            "count": 7,
+            "total": 10,
+            "ids": [
+              "n01",
+              "n03",
+              "n04",
+              "n05",
+              "n07",
+              "n08",
+              "n10"
+            ]
+          },
+          "unrelated": {
+            "count": 0,
+            "total": 6,
+            "ids": []
+          }
+        },
+        "strictAgreement": {
+          "answerable": {
+            "count": 18,
+            "total": 24,
+            "ids": [
+              "q01",
+              "q02",
+              "q04",
+              "q05",
+              "q06",
+              "q07",
+              "q08",
+              "q10",
+              "q13",
+              "q14",
+              "q15",
+              "q16",
+              "q17",
+              "q18",
+              "q19",
+              "q20",
+              "q21",
+              "q23"
+            ]
+          },
+          "conflict": {
+            "count": 2,
+            "total": 4,
+            "ids": [
+              "c01",
+              "c02"
+            ]
+          },
+          "nearTopic": {
+            "count": 7,
+            "total": 10,
+            "ids": [
+              "n01",
+              "n03",
+              "n04",
+              "n05",
+              "n07",
+              "n08",
+              "n10"
+            ]
+          },
+          "unrelated": {
+            "count": 0,
+            "total": 6,
+            "ids": []
+          }
+        }
+      }
+    }
+  ]
+}

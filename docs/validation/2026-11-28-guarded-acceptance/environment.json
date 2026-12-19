@@ -1,0 +1,22 @@
+{
+  "android": {
+    "deviceType": "disposable-emulator",
+    "apiLevel": 36,
+    "abi": "arm64-v8a",
+    "networkBefore": {
+      "airplaneMode": "0",
+      "wifi": "Wifi is enabled",
+      "hasDefaultNetwork": true
+    },
+    "networkAfter": {
+      "airplaneMode": "0",
+      "wifi": "Wifi is enabled",
+      "hasDefaultNetwork": true
+    },
+    "installedApkMatchesReceipt": true
+  },
+  "ios": {
+    "sdkAvailable": false,
+    "readyForBuild": false
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "corpusSha256": "f7f56aecb2b16685f84e8d1034813ee529db0bd64cedf7ac43378d777a582870",
+  "policySha256": {
+    "lib/domain/search_price_ownership.dart": "d5c9320c1841338f0066fedf5219a9fdd8f98bd78cf2dbab746eec8ee5d798f1",
+    "lib/domain/search_price_attribute.dart": "8bae89f7789b4a29c2fe37928a21b91d2d4aa49214ef47da5b31ff542de739d6",
+    "lib/domain/search_price_subject.dart": "0a88ffaae5e31c3363f4a46299123e3e683d5e235ce189991a12ac9d140998f1",
+    "lib/data/search_paging_store.dart": "8fa1ce3d63655a09394a8db8907bf5925f11a032476c398557db4d921c62c70a"
+  },
+  "cohorts": {
+    "aliasesOrParaphrases": "q01–q12",
+    "otherAnswerable": "q13–q22",
+    "conflict": "c01–c03",
+    "otherWorkOrWorkpiece": "n01–n12",
+    "unrelated": "n13–n18"
+  },
+  "afterFreeze": "The same-operation match for a named repair bill was fixed using a separate Android fixture.",
+  "receiptSha256": "8cebb7b6b9034264f7b5628601b726bf786d752535dedd62020301dee0aaba96",
+  "verifiedPolicySha256": {
+    "lib/domain/search_price_ownership.dart": "e567772f2b13d3dcdc864c35888530975594fbd2a971199809df57e008761960",
+    "lib/domain/search_price_attribute.dart": "8bae89f7789b4a29c2fe37928a21b91d2d4aa49214ef47da5b31ff542de739d6",
+    "lib/domain/search_price_subject.dart": "0a88ffaae5e31c3363f4a46299123e3e683d5e235ce189991a12ac9d140998f1",
+    "lib/data/search_paging_store.dart": "8fa1ce3d63655a09394a8db8907bf5925f11a032476c398557db4d921c62c70a"
+  },
+  "verifiedReceiptSha256": {
+    "releaseHoldout": "8cebb7b6b9034264f7b5628601b726bf786d752535dedd62020301dee0aaba96",
+    "priorHoldout": "7ca86fec68a3c2fb2d27b6953b3ffce69e49fe9ee6ccc0f1c0420548abdb008f",
+    "androidOffline": "78d8885fb09aaa239ca436335ed75ccd7b639bfa05e3b4506a26cd034af3061f"
+  }
+}

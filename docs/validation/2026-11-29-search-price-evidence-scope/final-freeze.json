@@ -1,0 +1,24 @@
+{
+  "corpusSha256": "1b9d3441b1f355e0b0146e583bc0cabdae161c4dcf70b7126a5031fe20e2f572",
+  "policySha256": {
+    "lib/domain/search_price_attribute.dart": "e0cd356654ff93fea0c9aedd299bdb1fe32bfb67165d805c2adf3ab0c882ec99",
+    "lib/domain/search_price_ownership.dart": "220ded51d6cf7fad8946ddb24b5834b8d570a2c38ed84efa332fe5572176ac04",
+    "lib/domain/search_price_subject.dart": "d3891a6d1630f6069cf6b10558d81f3debcd3e34f27ad0366886931e88eaabdb",
+    "lib/data/search_paging_store.dart": "8fa1ce3d63655a09394a8db8907bf5925f11a032476c398557db4d921c62c70a"
+  },
+  "cohorts": {
+    "answerable": "q01–q22",
+    "conflict": "c01–c03",
+    "material": "n01–n04",
+    "operation": "n05–n08",
+    "otherTopical": "n09–n12",
+    "unrelated": "n13–n18"
+  },
+  "verifiedPolicySha256": {
+    "lib/domain/search_price_attribute.dart": "8d760150aab720bbded4e01f4f41c7ca13a0b89b4fd44824561195d16ff5851c",
+    "lib/domain/search_price_ownership.dart": "220ded51d6cf7fad8946ddb24b5834b8d570a2c38ed84efa332fe5572176ac04",
+    "lib/domain/search_price_subject.dart": "d3891a6d1630f6069cf6b10558d81f3debcd3e34f27ad0366886931e88eaabdb",
+    "lib/data/search_paging_store.dart": "8fa1ce3d63655a09394a8db8907bf5925f11a032476c398557db4d921c62c70a"
+  },
+  "finalReceiptSha256": "ed0a596d6ebd3d7154405940b5efb8801a9c63fa37bde12b41fe7e7093bf5d65"
+}

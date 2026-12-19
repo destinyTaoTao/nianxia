@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "1ea0cfc873c26d7c1e2ebbc50857978a2897e73f",
+  "hostWal": {
+    "machine": "Apple M4",
+    "dart": "3.13.7",
+    "sqlite": "3.51.0",
+    "intentsPerRun": 320,
+    "fixture": "Identical 40-character WAV names and preexisting intents in separate fresh raw databases for each pair. The audio vault has no fixture files. A read transaction pins the WAL.",
+    "perIntent": "Each durable intent is acknowledged in its own autocommit DELETE.",
+    "batched": "Resolve the work directory ownership for each staged name and call RestoreStore.cleanup.",
+    "samples": [
+      {
+        "perIntent": 670,
+        "batched": 41
+      },
+      {
+        "batched": 39,
+        "perIntent": 677
+      },
+      {
+        "perIntent": 675,
+        "batched": 37
+      },
+      {
+        "batched": 43,
+        "perIntent": 677
+      },
+      {
+        "perIntent": 676,
+        "batched": 38
+      },
+      {
+        "batched": 43,
+        "perIntent": 675
+      }
+    ],
+    "medianFrames": {
+      "perIntent": 675.5,
+      "batched": 40.0
+    },
+    "variedNamesFollowup": {
+      "samplePairs": 32,
+      "perIntent": {
+        "minFrames": 669,
+        "medianFrames": 675.0,
+        "maxFrames": 680
+      },
+      "batched": {
+        "minFrames": 37,
+        "medianFrames": 40.0,
+        "maxFrames": 43
+      }
+    }
+  },
+  "androidRelease": {
+    "restore-kill-prepared": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "backup",
+      "mode": "release",
+      "apk": {
+        "sha256": "5c1b78214718b160a2e368cc2fa6ace537d4d7391c03106915b9bf3c87912686",
+        "bytes": 46448049
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "0bc992ec-f3e6-4aa2-a5ab-e8c5c0682f9c",
+        "case": "restore-kill-prepared",
+        "passed": true,
+        "metrics": {
+          "verifiedOpens": 2,
+          "sourceRowsOnFirstOpen": 1,
+          "sourceRowsAfterRetry": 3,
+          "mediaBytesVerified": 32044,
+          "verifiedIdempotentRetry": 1,
+          "verifiedOriginalEdit": 1,
+          "verifiedCleanupIntent": 1,
+          "bulkCleanupWalFrames": 15,
+          "bulkCleanupIntents": 320,
+          "restoreCleanupWalFrames": 38,
+          "restoreCleanupIntents": 320,
+          "processRestarted": 1,
+          "recoveryPid": 1947
+        }
+      },
+      "processRestart": {
+        "checkpoint": "restore-media-prepared",
+        "initialPid": 1774,
+        "restartedPid": 1947
+      }
+    },
+    "restore-kill-transaction": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "backup",
+      "mode": "release",
+      "apk": {
+        "sha256": "8158317888f6661c1818a9c588c86472a4e4e7138c52761d703382433f92c95c",
+        "bytes": 46448049
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "418d932a-ad09-4a93-bd18-cec9a218a7a1",
+        "case": "restore-kill-transaction",
+        "passed": true,
+        "metrics": {
+          "verifiedOpens": 2,
+          "sourceRowsOnFirstOpen": 1,
+          "sourceRowsAfterRetry": 3,
+          "mediaBytesVerified": 32044,
+          "verifiedIdempotentRetry": 1,
+          "verifiedOriginalEdit": 1,
+          "verifiedCleanupIntent": 1,
+          "bulkCleanupWalFrames": 15,
+          "bulkCleanupIntents": 320,
+          "restoreCleanupWalFrames": 40,
+          "restoreCleanupIntents": 320,
+          "processRestarted": 1,
+          "recoveryPid": 2237
+        }
+      },
+      "processRestart": {
+        "checkpoint": "restore-in-transaction",
+        "initialPid": 2102,
+        "restartedPid": 2237
+      }
+    },
+    "restore-kill-committed": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "backup",
+      "mode": "release",
+      "apk": {
+        "sha256": "6e0c89b0eee1fbf251176b25eebadb59445146c20d110a18fcd229f0db1ca677",
+        "bytes": 46448049
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "5fb8631e-d9e9-4470-b575-17220333c692",
+        "case": "restore-kill-committed",
+        "passed": true,
+        "metrics": {
+          "verifiedOpens": 2,
+          "sourceRowsOnFirstOpen": 3,
+          "sourceRowsAfterRetry": 3,
+          "mediaBytesVerified": 32044,
+          "verifiedIdempotentRetry": 1,
+          "verifiedOriginalEdit": 1,
+          "verifiedCleanupIntent": 1,
+          "bulkCleanupWalFrames": 15,
+          "bulkCleanupIntents": 320,
+          "restoreCleanupWalFrames": 39,
+          "restoreCleanupIntents": 320,
+          "processRestarted": 1,
+          "recoveryPid": 2525
+        }
+      },
+      "processRestart": {
+        "checkpoint": "restore-source-committed",
+        "initialPid": 2403,
+        "restartedPid": 2525
+      }
+    },
+    "backup-matrix": {
+      "schemaVersion": 1,
+      "platform": "android",
+      "target": "backup",
+      "mode": "release",
+      "apk": {
+        "sha256": "91ae58afe1db6fdfb6252b5711a0a3c3640a0a61a9b6e210f75237a666d9cf5c",
+        "bytes": 47349252
+      },
+      "formalPackagePaths": "present-paths-unchanged",
+      "offline": "not-requested",
+      "result": {
+        "applicationId": "app.nianxia.nianxia.test",
+        "runId": "ba80bf93-7f6f-4258-8d0e-f3acc109bf4d",
+        "case": "backup-matrix",
+        "passed": true,
+        "metrics": {
+          "danglingLinkCleanup": 1,
+          "passwordCallback": 1,
+          "backupChainMs": 2286,
+          "restoredRecords": 3,
+          "audioBytes": 32044
+        }
+      }
+    }
+  },
+  "sourcesSha256": {
+    "lib/app/backup.dart": "bc1e29be46ca4d7be3ee5278e444015dbdee24938e84c2f90bd71995f9a14294",
+    "lib/data/restore_store.dart": "bdcc4fea3aadf66d6f06a56a8ee656768393ed07de4582069b801bae6f9f9584",
+    "lib/data/media_cleanup.dart": "358449b49f855039f10a50cf2078616261080b0b973daf3043f9469d84f2032f",
+    "lib/data/record_repository.dart": "4b647909dad033de9a69a877f4a12b26ebc79a2a9b0c6ae680d16e543aebcd84",
+    "lib/data/storage.dart": "9b65c365b93b1732ba29360cd126a2b4b2e88b1936b495b3cd44576ba7a992d2",
+    "lib/data/backup_codec.dart": "38b0b19a5a28d3bda6de68fb9a7f273eaa9591d502b66ba5738f2cccf8fe1e05",
+    "test/backup_v2_test.dart": "0b9c15e2afd5e1ac557453e28223e4982cf5c41a026ba5d1dc47a650c7feb5ec",
+    "test/support/media_cleanup_fixture.dart": "b5b9a4fbddfc891c35e684700ea9f7a979a7c4d0387c23d7fa09d33bd2f507d8",
+    "test/support/backup_restore_crash_scenario.dart": "8ca228a6ef5552f3eeaf0e84f858f53d1deadfc979f959107512823c6348bd32",
+    "test/backup_restore_crash_test.dart": "8ac38b982a2a1db83860ec741d3721d64423ea6e010461d1fe154135265d11d3",
+    "integration_test/backup_restore_kill_test.dart": "a693422c7a1928343e47c11d834caef061fe30dd52f33e4d1bd26ff636a9d70d",
+    "tool/run_isolated_validation.py": "d6fe913b1183f058e2b3549a2fd0a9c344f9ec519cea5460c4075051b9a5feaf"
+  },
+  "hostVerification": {
+    "targetedFlutterPassed": 63,
+    "checkSh": {
+      "pythonPassed": 84,
+      "flutterPassed": 686,
+      "flutterSkipped": 1,
+      "analyzer": "passed",
+      "historicalSearchResultsRetained": 0,
+      "historicalSearchResultsSampled": 48,
+      "restoreCleanupWalFrames": 41
+    }
+  }
+}

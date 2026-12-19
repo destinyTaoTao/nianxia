@@ -1,0 +1,1989 @@
+{
+  "schemaVersion": 1,
+  "corpusSha256": "781973225919ac0dbbf026a3024b172205a830f600eca44fcee5ffb2b2256f60",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "modelFiles": {
+    "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+    "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+  },
+  "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+  "platform": "macos",
+  "notes": 46,
+  "queries": [
+    {
+      "id": "q01",
+      "expected": [
+        "voice"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "voice"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "voice",
+          "cosine": 0.5022785188875658
+        },
+        {
+          "id": "cloud_new",
+          "cosine": 0.4939235688281143
+        },
+        {
+          "id": "db_new",
+          "cosine": 0.4903398758711071
+        }
+      ],
+      "expectedCosines": {
+        "voice": 0.5022785188875658
+      }
+    },
+    {
+      "id": "q02",
+      "expected": [
+        "offline"
+      ],
+      "unfiltered": {
+        "top3": [
+          "offline"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "offline"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "offline",
+          "cosine": 0.6410663011391239
+        },
+        {
+          "id": "cache",
+          "cosine": 0.5968804133565325
+        },
+        {
+          "id": "db_new",
+          "cosine": 0.5447697707648276
+        }
+      ],
+      "expectedCosines": {
+        "offline": 0.6410663011391239
+      }
+    },
+    {
+      "id": "q03",
+      "expected": [
+        "backup"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "cache",
+          "voice",
+          "db_new"
+        ],
+        "total": 7
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "cache",
+          "cosine": 0.5596007029932845
+        },
+        {
+          "id": "voice",
+          "cosine": 0.5571975666769596
+        },
+        {
+          "id": "db_new",
+          "cosine": 0.5537699833343439
+        }
+      ],
+      "expectedCosines": {
+        "backup": 0.5168771289015369
+      }
+    },
+    {
+      "id": "q04",
+      "expected": [
+        "sqlite"
+      ],
+      "unfiltered": {
+        "top3": [
+          "sqlite"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "sqlite"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "sqlite",
+          "cosine": 0.6580479641184724
+        },
+        {
+          "id": "db_old",
+          "cosine": 0.5670850372311104
+        },
+        {
+          "id": "cache",
+          "cosine": 0.5534569351562902
+        }
+      ],
+      "expectedCosines": {
+        "sqlite": 0.6580479641184724
+      }
+    },
+    {
+      "id": "q05",
+      "expected": [
+        "redis"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "redis"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "redis",
+          "cosine": 0.5725121211069865
+        },
+        {
+          "id": "meeting",
+          "cosine": 0.4903150913475965
+        },
+        {
+          "id": "receipt",
+          "cosine": 0.47182192576136756
+        }
+      ],
+      "expectedCosines": {
+        "redis": 0.5725121211069865
+      }
+    },
+    {
+      "id": "q06",
+      "expected": [
+        "retry"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "retry",
+          "meeting"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "retry",
+          "cosine": 0.5340616436985679
+        },
+        {
+          "id": "meeting",
+          "cosine": 0.5034157577305691
+        },
+        {
+          "id": "bills",
+          "cosine": 0.48210537480837223
+        }
+      ],
+      "expectedCosines": {
+        "retry": 0.5340616436985679
+      }
+    },
+    {
+      "id": "q07",
+      "expected": [
+        "rollout"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "rollout"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "rollout",
+          "cosine": 0.5807493464958302
+        },
+        {
+          "id": "voice",
+          "cosine": 0.4939112901851928
+        },
+        {
+          "id": "db_new",
+          "cosine": 0.4905284127149356
+        }
+      ],
+      "expectedCosines": {
+        "rollout": 0.5807493464958302
+      }
+    },
+    {
+      "id": "q08",
+      "expected": [
+        "calendar"
+      ],
+      "unfiltered": {
+        "top3": [
+          "calendar"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "calendar"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "calendar",
+          "cosine": 0.623397786237387
+        },
+        {
+          "id": "voice_old",
+          "cosine": 0.41672383284689524
+        },
+        {
+          "id": "flight",
+          "cosine": 0.4164154667032989
+        }
+      ],
+      "expectedCosines": {
+        "calendar": 0.623397786237387
+      }
+    },
+    {
+      "id": "q09",
+      "expected": [
+        "coffee"
+      ],
+      "unfiltered": {
+        "top3": [
+          "coffee"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "coffee"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "coffee",
+          "cosine": 0.6341859082170775
+        },
+        {
+          "id": "gift",
+          "cosine": 0.550679742891483
+        },
+        {
+          "id": "receipt",
+          "cosine": 0.4429045918020244
+        }
+      ],
+      "expectedCosines": {
+        "coffee": 0.6341859082170775
+      }
+    },
+    {
+      "id": "q10",
+      "expected": [
+        "pizza"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "pizza"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "pizza",
+          "cosine": 0.5995117907964723
+        },
+        {
+          "id": "flight",
+          "cosine": 0.44785432809330694
+        },
+        {
+          "id": "coffee",
+          "cosine": 0.44292950824501165
+        }
+      ],
+      "expectedCosines": {
+        "pizza": 0.5995117907964723
+      }
+    },
+    {
+      "id": "q11",
+      "expected": [
+        "lights"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "lights"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "lights",
+          "cosine": 0.5765680276357759
+        },
+        {
+          "id": "offline",
+          "cosine": 0.49141374763370005
+        },
+        {
+          "id": "desk",
+          "cosine": 0.40609119442748737
+        }
+      ],
+      "expectedCosines": {
+        "lights": 0.5765680276357759
+      }
+    },
+    {
+      "id": "q12",
+      "expected": [
+        "repair"
+      ],
+      "unfiltered": {
+        "top3": [
+          "repair"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "repair"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "repair",
+          "cosine": 0.6776416469114085
+        },
+        {
+          "id": "coffee",
+          "cosine": 0.5077376746844855
+        },
+        {
+          "id": "gift",
+          "cosine": 0.46044187571948847
+        }
+      ],
+      "expectedCosines": {
+        "repair": 0.6776416469114085
+      }
+    },
+    {
+      "id": "q13",
+      "expected": [
+        "climb"
+      ],
+      "unfiltered": {
+        "top3": [
+          "climb"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "climb"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "climb",
+          "cosine": 0.646836347404034
+        },
+        {
+          "id": "museum",
+          "cosine": 0.45192245000900194
+        },
+        {
+          "id": "calendar",
+          "cosine": 0.3922759210752297
+        }
+      ],
+      "expectedCosines": {
+        "climb": 0.646836347404034
+      }
+    },
+    {
+      "id": "q14",
+      "expected": [
+        "museum"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "museum"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "museum",
+          "cosine": 0.593181442007321
+        },
+        {
+          "id": "route_old",
+          "cosine": 0.4195474870481208
+        },
+        {
+          "id": "ship_old",
+          "cosine": 0.39894211237703414
+        }
+      ],
+      "expectedCosines": {
+        "museum": 0.593181442007321
+      }
+    },
+    {
+      "id": "q15",
+      "expected": [
+        "flight"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "flight"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "flight",
+          "cosine": 0.5171935238135419
+        },
+        {
+          "id": "museum",
+          "cosine": 0.3808291029830902
+        },
+        {
+          "id": "train",
+          "cosine": 0.36983920700200246
+        }
+      ],
+      "expectedCosines": {
+        "flight": 0.5171935238135419
+      }
+    },
+    {
+      "id": "q16",
+      "expected": [
+        "train"
+      ],
+      "unfiltered": {
+        "top3": [
+          "train"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "train"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "train",
+          "cosine": 0.6866450794167456
+        },
+        {
+          "id": "flight",
+          "cosine": 0.4824028365968949
+        },
+        {
+          "id": "stand",
+          "cosine": 0.47876699489682545
+        }
+      ],
+      "expectedCosines": {
+        "train": 0.6866450794167456
+      }
+    },
+    {
+      "id": "q17",
+      "expected": [
+        "meeting"
+      ],
+      "unfiltered": {
+        "top3": [
+          "meeting"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "meeting"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "meeting",
+          "cosine": 0.6720552765060168
+        },
+        {
+          "id": "voice_old",
+          "cosine": 0.5267444243618645
+        },
+        {
+          "id": "cache",
+          "cosine": 0.5181856484170418
+        }
+      ],
+      "expectedCosines": {
+        "meeting": 0.6720552765060168
+      }
+    },
+    {
+      "id": "q18",
+      "expected": [
+        "accessibility"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "accessibility",
+          "privacy",
+          "voice_old"
+        ],
+        "total": 3
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "accessibility",
+          "cosine": 0.5225026308818299
+        },
+        {
+          "id": "privacy",
+          "cosine": 0.5212947934375501
+        },
+        {
+          "id": "voice_old",
+          "cosine": 0.5203721746580855
+        }
+      ],
+      "expectedCosines": {
+        "accessibility": 0.5225026308818299
+      }
+    },
+    {
+      "id": "q19",
+      "expected": [
+        "calendar_export"
+      ],
+      "unfiltered": {
+        "top3": [
+          "calendar_export"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "calendar_export"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "calendar_export",
+          "cosine": 0.763523458051131
+        },
+        {
+          "id": "cloud_new",
+          "cosine": 0.5739570097259774
+        },
+        {
+          "id": "db_new",
+          "cosine": 0.5486127340100249
+        }
+      ],
+      "expectedCosines": {
+        "calendar_export": 0.763523458051131
+      }
+    },
+    {
+      "id": "q20",
+      "expected": [
+        "privacy"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "cloud_old"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "cloud_old",
+          "cosine": 0.5098600851654649
+        },
+        {
+          "id": "voice_old",
+          "cosine": 0.4883746387059723
+        },
+        {
+          "id": "privacy",
+          "cosine": 0.47050368448777125
+        }
+      ],
+      "expectedCosines": {
+        "privacy": 0.47050368448777125
+      }
+    },
+    {
+      "id": "q21",
+      "expected": [
+        "running"
+      ],
+      "unfiltered": {
+        "top3": [
+          "running"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "running"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "running",
+          "cosine": 0.7248184544659578
+        },
+        {
+          "id": "voice_new",
+          "cosine": 0.4954634814925142
+        },
+        {
+          "id": "repair",
+          "cosine": 0.4895268368554675
+        }
+      ],
+      "expectedCosines": {
+        "running": 0.7248184544659578
+      }
+    },
+    {
+      "id": "q22",
+      "expected": [
+        "gift"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "gift",
+          "cosine": 0.470432210691031
+        },
+        {
+          "id": "network",
+          "cosine": 0.41827836011432123
+        },
+        {
+          "id": "calendar",
+          "cosine": 0.39213946430627733
+        }
+      ],
+      "expectedCosines": {
+        "gift": 0.470432210691031
+      }
+    },
+    {
+      "id": "q23",
+      "expected": [
+        "rent"
+      ],
+      "unfiltered": {
+        "top3": [
+          "rent"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "rent"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "rent",
+          "cosine": 0.6678970070308119
+        },
+        {
+          "id": "book",
+          "cosine": 0.46631586345437304
+        },
+        {
+          "id": "bills",
+          "cosine": 0.4474324231198282
+        }
+      ],
+      "expectedCosines": {
+        "rent": 0.6678970070308119
+      }
+    },
+    {
+      "id": "q24",
+      "expected": [
+        "receipt"
+      ],
+      "unfiltered": {
+        "top3": [
+          "receipt"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "receipt"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "receipt",
+          "cosine": 0.6788504370482827
+        },
+        {
+          "id": "ship_old",
+          "cosine": 0.5035132886058651
+        },
+        {
+          "id": "offline",
+          "cosine": 0.49416210363912133
+        }
+      ],
+      "expectedCosines": {
+        "receipt": 0.6788504370482827
+      }
+    },
+    {
+      "id": "q25",
+      "expected": [
+        "book"
+      ],
+      "unfiltered": {
+        "top3": [
+          "book"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "book"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "book",
+          "cosine": 0.6922004825924586
+        },
+        {
+          "id": "route_old",
+          "cosine": 0.4544281233684897
+        },
+        {
+          "id": "meeting",
+          "cosine": 0.44924792996916213
+        }
+      ],
+      "expectedCosines": {
+        "book": 0.6922004825924586
+      }
+    },
+    {
+      "id": "q26",
+      "expected": [
+        "keyboard"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "keyboard",
+          "swift"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "keyboard",
+          "cosine": 0.5983164214907316
+        },
+        {
+          "id": "swift",
+          "cosine": 0.5497420615813353
+        },
+        {
+          "id": "voice_new",
+          "cosine": 0.4681816017335338
+        }
+      ],
+      "expectedCosines": {
+        "keyboard": 0.5983164214907316
+      }
+    },
+    {
+      "id": "q27",
+      "expected": [
+        "swift"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "swift",
+          "db_old",
+          "calendar_export"
+        ],
+        "total": 3
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "swift",
+          "cosine": 0.5593920825834598
+        },
+        {
+          "id": "db_old",
+          "cosine": 0.5130317676734516
+        },
+        {
+          "id": "calendar_export",
+          "cosine": 0.5058182633443871
+        }
+      ],
+      "expectedCosines": {
+        "swift": 0.5593920825834598
+      }
+    },
+    {
+      "id": "q28",
+      "expected": [
+        "network"
+      ],
+      "unfiltered": {
+        "top3": [
+          "network"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "network"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "network",
+          "cosine": 0.6625116202715867
+        },
+        {
+          "id": "voice",
+          "cosine": 0.513933456280795
+        },
+        {
+          "id": "offline",
+          "cosine": 0.510292490937984
+        }
+      ],
+      "expectedCosines": {
+        "network": 0.6625116202715867
+      }
+    },
+    {
+      "id": "q29",
+      "expected": [
+        "bills"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "bills"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "bills",
+          "cosine": 0.5559299232806311
+        },
+        {
+          "id": "coffee",
+          "cosine": 0.44484620831247323
+        },
+        {
+          "id": "receipt",
+          "cosine": 0.4002730090086615
+        }
+      ],
+      "expectedCosines": {
+        "bills": 0.5559299232806311
+      }
+    },
+    {
+      "id": "q30",
+      "expected": [
+        "recipe"
+      ],
+      "unfiltered": {
+        "top3": [
+          "recipe"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "recipe"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "recipe",
+          "cosine": 0.6636443897288521
+        },
+        {
+          "id": "meeting",
+          "cosine": 0.401911486640947
+        },
+        {
+          "id": "keyboard",
+          "cosine": 0.39996700590099293
+        }
+      ],
+      "expectedCosines": {
+        "recipe": 0.6636443897288521
+      }
+    },
+    {
+      "id": "q31",
+      "expected": [
+        "cache"
+      ],
+      "unfiltered": {
+        "top3": [
+          "cache"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "cache"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "cache",
+          "cosine": 0.6862270355349032
+        },
+        {
+          "id": "db_old",
+          "cosine": 0.5768191860901518
+        },
+        {
+          "id": "privacy",
+          "cosine": 0.5567460857751084
+        }
+      ],
+      "expectedCosines": {
+        "cache": 0.6862270355349032
+      }
+    },
+    {
+      "id": "q32",
+      "expected": [
+        "ci"
+      ],
+      "unfiltered": {
+        "top3": [
+          "ci"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "ci"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "ci",
+          "cosine": 0.6036755982557338
+        },
+        {
+          "id": "sqlite",
+          "cosine": 0.5654635402565276
+        },
+        {
+          "id": "meeting",
+          "cosine": 0.5621878147691094
+        }
+      ],
+      "expectedCosines": {
+        "ci": 0.6036755982557338
+      }
+    },
+    {
+      "id": "q33",
+      "expected": [
+        "stand"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "stand",
+          "desk"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "stand",
+          "cosine": 0.5906117499399326
+        },
+        {
+          "id": "desk",
+          "cosine": 0.5710800811661677
+        },
+        {
+          "id": "voice_old",
+          "cosine": 0.43382604163846017
+        }
+      ],
+      "expectedCosines": {
+        "stand": 0.5906117499399326
+      }
+    },
+    {
+      "id": "q34",
+      "expected": [
+        "desk"
+      ],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "desk",
+          "keyboard"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "desk",
+          "cosine": 0.5481006740384601
+        },
+        {
+          "id": "keyboard",
+          "cosine": 0.5229074246464406
+        },
+        {
+          "id": "rollout",
+          "cosine": 0.47366026780413445
+        }
+      ],
+      "expectedCosines": {
+        "desk": 0.5481006740384601
+      }
+    },
+    {
+      "id": "n01",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "flight"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "flight",
+          "cosine": 0.5936439018229669
+        },
+        {
+          "id": "stand",
+          "cosine": 0.4836054540077148
+        },
+        {
+          "id": "train",
+          "cosine": 0.4486453796594021
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n02",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "climb"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "climb"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "climb",
+          "cosine": 0.6185897735416415
+        },
+        {
+          "id": "receipt",
+          "cosine": 0.5119521009678547
+        },
+        {
+          "id": "museum",
+          "cosine": 0.43538260755962765
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n03",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "calendar"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "calendar"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "calendar",
+          "cosine": 0.6771542098261089
+        },
+        {
+          "id": "bills",
+          "cosine": 0.46828371107654415
+        },
+        {
+          "id": "meeting",
+          "cosine": 0.45778417403406513
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n04",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "coffee",
+          "cosine": 0.48764739950520647
+        },
+        {
+          "id": "receipt",
+          "cosine": 0.48029910133251086
+        },
+        {
+          "id": "gift",
+          "cosine": 0.4627904946092303
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n05",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "meeting",
+          "cosine": 0.4822709963529568
+        },
+        {
+          "id": "route_old",
+          "cosine": 0.47195317240707313
+        },
+        {
+          "id": "rent",
+          "cosine": 0.44873012141662927
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n06",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "privacy"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "privacy",
+          "cosine": 0.5031643061057982
+        },
+        {
+          "id": "network",
+          "cosine": 0.49520912839950343
+        },
+        {
+          "id": "sqlite",
+          "cosine": 0.45675779092870483
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n07",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "museum"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "museum",
+          "cosine": 0.5306485589188805
+        },
+        {
+          "id": "route_old",
+          "cosine": 0.42176772221722647
+        },
+        {
+          "id": "sqlite",
+          "cosine": 0.4188563532675489
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n08",
+      "expected": [],
+      "unfiltered": {
+        "top3": [
+          "receipt"
+        ],
+        "total": 1
+      },
+      "dateExact": {
+        "top3": [
+          "receipt"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "receipt",
+          "cosine": 0.6089084989353548
+        },
+        {
+          "id": "cloud_new",
+          "cosine": 0.42705509131842206
+        },
+        {
+          "id": "meeting",
+          "cosine": 0.4234750576528356
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n09",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "ci",
+          "cosine": 0.47615186537051685
+        },
+        {
+          "id": "meeting",
+          "cosine": 0.4728820391868403
+        },
+        {
+          "id": "sqlite",
+          "cosine": 0.4686177661473374
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n10",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [
+          "offline"
+        ],
+        "total": 1
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "offline",
+          "cosine": 0.5144022830923909
+        },
+        {
+          "id": "flight",
+          "cosine": 0.48574415376292596
+        },
+        {
+          "id": "lights",
+          "cosine": 0.46698141190101394
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n11",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "museum",
+          "cosine": 0.4147508715770069
+        },
+        {
+          "id": "ship_old",
+          "cosine": 0.39666903467892844
+        },
+        {
+          "id": "receipt",
+          "cosine": 0.38567624215444746
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n12",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "desk",
+          "cosine": 0.46519891814013964
+        },
+        {
+          "id": "calendar_export",
+          "cosine": 0.45072689848992076
+        },
+        {
+          "id": "voice",
+          "cosine": 0.448521587442997
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n13",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "route_old",
+          "cosine": 0.4713962450525657
+        },
+        {
+          "id": "route_new",
+          "cosine": 0.43070617330297106
+        },
+        {
+          "id": "rent",
+          "cosine": 0.42284470413908487
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n14",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "ci",
+          "cosine": 0.4531167517663929
+        },
+        {
+          "id": "ship_new",
+          "cosine": 0.43892542034740334
+        },
+        {
+          "id": "calendar",
+          "cosine": 0.42716332226508935
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n15",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "flight",
+          "cosine": 0.4072605633385689
+        },
+        {
+          "id": "museum",
+          "cosine": 0.4041534024771894
+        },
+        {
+          "id": "route_old",
+          "cosine": 0.40244973451702715
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "n16",
+      "expected": [],
+      "unfiltered": {
+        "top3": [],
+        "total": 0
+      },
+      "dateExact": {
+        "top3": [],
+        "total": 0
+      },
+      "relatedWhenEmpty": {
+        "top3": [],
+        "total": 0
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "museum",
+          "cosine": 0.48452842086206377
+        },
+        {
+          "id": "flight",
+          "cosine": 0.4359351473274563
+        },
+        {
+          "id": "route_old",
+          "cosine": 0.4285987132169243
+        }
+      ],
+      "expectedCosines": {}
+    },
+    {
+      "id": "c01",
+      "expected": [
+        "voice_old",
+        "voice_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "voice_new",
+          "voice_old"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "voice_new",
+          "voice_old"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "voice_new",
+          "cosine": 0.6991614328168455
+        },
+        {
+          "id": "voice_old",
+          "cosine": 0.6003052418128304
+        },
+        {
+          "id": "cache",
+          "cosine": 0.5573835005098342
+        }
+      ],
+      "expectedCosines": {
+        "voice_new": 0.6991614328168455,
+        "voice_old": 0.6003052418128304
+      }
+    },
+    {
+      "id": "c02",
+      "expected": [
+        "ship_old",
+        "ship_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "ship_old",
+          "ship_new"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "ship_old",
+          "ship_new"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "ship_old",
+          "cosine": 0.6612953236649358
+        },
+        {
+          "id": "ship_new",
+          "cosine": 0.6022920999778375
+        },
+        {
+          "id": "calendar",
+          "cosine": 0.511601133335699
+        }
+      ],
+      "expectedCosines": {
+        "ship_old": 0.6612953236649358,
+        "ship_new": 0.6022920999778375
+      }
+    },
+    {
+      "id": "c03",
+      "expected": [
+        "travel_old",
+        "travel_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "travel_new",
+          "travel_old"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "travel_new",
+          "travel_old"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "travel_new",
+          "cosine": 0.7731959855160507
+        },
+        {
+          "id": "travel_old",
+          "cosine": 0.668918006044173
+        },
+        {
+          "id": "flight",
+          "cosine": 0.5626230572526684
+        }
+      ],
+      "expectedCosines": {
+        "travel_new": 0.7731959855160507,
+        "travel_old": 0.668918006044173
+      }
+    },
+    {
+      "id": "c04",
+      "expected": [
+        "cloud_old",
+        "cloud_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "cloud_old",
+          "cloud_new",
+          "privacy"
+        ],
+        "total": 3
+      },
+      "dateExact": {
+        "top3": [
+          "cloud_old",
+          "cloud_new",
+          "privacy"
+        ],
+        "total": 3
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "cloud_old",
+          "cosine": 0.6600377589525456
+        },
+        {
+          "id": "cloud_new",
+          "cosine": 0.6538994225211449
+        },
+        {
+          "id": "privacy",
+          "cosine": 0.6132999707422183
+        }
+      ],
+      "expectedCosines": {
+        "cloud_old": 0.6600377589525456,
+        "cloud_new": 0.6538994225211449
+      }
+    },
+    {
+      "id": "c05",
+      "expected": [
+        "db_old",
+        "db_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "db_old",
+          "db_new",
+          "cache"
+        ],
+        "total": 4
+      },
+      "dateExact": {
+        "top3": [
+          "db_old",
+          "db_new",
+          "cache"
+        ],
+        "total": 4
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "db_old",
+          "cosine": 0.7432797209564205
+        },
+        {
+          "id": "db_new",
+          "cosine": 0.6783685823684007
+        },
+        {
+          "id": "cache",
+          "cosine": 0.6477464266297649
+        }
+      ],
+      "expectedCosines": {
+        "db_old": 0.7432797209564205,
+        "db_new": 0.6783685823684007
+      }
+    },
+    {
+      "id": "c06",
+      "expected": [
+        "route_old",
+        "route_new"
+      ],
+      "unfiltered": {
+        "top3": [
+          "route_old",
+          "route_new"
+        ],
+        "total": 2
+      },
+      "dateExact": {
+        "top3": [
+          "route_old",
+          "route_new"
+        ],
+        "total": 2
+      },
+      "unthresholdedTop3": [
+        {
+          "id": "route_old",
+          "cosine": 0.6316583066141896
+        },
+        {
+          "id": "route_new",
+          "cosine": 0.6162913757257072
+        },
+        {
+          "id": "cloud_new",
+          "cosine": 0.5450754013237503
+        }
+      ],
+      "expectedCosines": {
+        "route_old": 0.6316583066141896,
+        "route_new": 0.6162913757257072
+      }
+    }
+  ],
+  "dartHttpAttempts": 0
+}

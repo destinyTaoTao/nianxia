@@ -1,0 +1,72 @@
+{
+  "corpusSha256": "8f578112c6ce92c7b4e82623ca59c15cd8f0f62000b5c2649db1d1fc680e3286",
+  "baselineReceiptSha256": "46671867125e76ac284c02de68aa73dfb0ce357bc005c2debb7fc65e94f7b869",
+  "productReceiptSha256": "ad58849aa89c4b03d6ecf3948ed0f896fa5363c095e808c9f85d69e633fb1225",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "queries": 45,
+  "ordinaryAndDatedMatch": true,
+  "dartHttpAttempts": 0,
+  "metrics": {
+    "answerable": {
+      "before": 23,
+      "after": 23,
+      "total": 24,
+      "newlyEmpty": []
+    },
+    "conflict": {
+      "before": 3,
+      "after": 3,
+      "total": 3,
+      "newlyEmpty": []
+    },
+    "nearTopic": {
+      "before": 8,
+      "after": 6,
+      "total": 12,
+      "newlyEmpty": [
+        "n02",
+        "n05"
+      ]
+    },
+    "unrelated": {
+      "before": 1,
+      "after": 1,
+      "total": 6,
+      "newlyEmpty": []
+    }
+  },
+  "previouslySuccessfulLost": [],
+  "newUnrelatedFalseReturns": [],
+  "changedQueries": [
+    {
+      "id": "n02",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p02"
+        ],
+        "total": 1
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    },
+    {
+      "id": "n05",
+      "group": "nearTopic",
+      "before": {
+        "top3": [
+          "p05",
+          "p07"
+        ],
+        "total": 2
+      },
+      "after": {
+        "top3": [],
+        "total": 0
+      }
+    }
+  ],
+  "passesSelection": true
+}

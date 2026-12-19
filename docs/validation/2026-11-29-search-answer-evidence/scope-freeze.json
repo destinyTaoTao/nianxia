@@ -1,0 +1,15 @@
+{
+  "previousFreezeSha256": "3e78b9b00c6f07248a1ddaeab0027e987b5b6d0c29df5f69a47f1cde574becd0",
+  "productionPolicySha256": "c24609b2a147afa7b8ba13ed06a2281a37d5384a654075d2ccbb7a3d0807feeb",
+  "excludedField": "amount: real-price phrasing easily drops currency and has no reliable simple necessary form",
+  "fields": [
+    "clock",
+    "duration",
+    "temperature",
+    "basisWeight",
+    "length",
+    "telephone",
+    "totalCount"
+  ],
+  "criterion": "On the new unopened holdout reduce same-topic nonempty queries, retain every previous single-answer Top-3 and both-source conflict Top-3, and add zero unrelated false returns."
+}

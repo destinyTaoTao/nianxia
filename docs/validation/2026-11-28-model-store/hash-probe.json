@@ -1,0 +1,13 @@
+{
+  "bytes": 239233841,
+  "before": [
+    {"elapsedUs": 1307044, "maxTimerGapUs": 4521, "samples": 653},
+    {"elapsedUs": 1293111, "maxTimerGapUs": 4153, "samples": 646},
+    {"elapsedUs": 1250951, "maxTimerGapUs": 4390, "samples": 625}
+  ],
+  "after": [
+    {"elapsedUs": 1156082, "maxTimerGapUs": 3193, "samples": 578},
+    {"elapsedUs": 1151550, "maxTimerGapUs": 3913, "samples": 575},
+    {"elapsedUs": 1154803, "maxTimerGapUs": 3901, "samples": 577}
+  ]
+}

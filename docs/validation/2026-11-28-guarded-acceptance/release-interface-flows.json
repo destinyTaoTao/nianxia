@@ -1,0 +1,612 @@
+{
+  "schemaVersion": 1,
+  "gitBase": "1ea0cfc873c26d7c1e2ebbc50857978a2897e73f",
+  "target": {
+    "platform": "android",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "flutter": "3.47.9"
+  },
+  "preChange": {
+    "sourceSha256": {
+      "integration_test/continuous_home_test.dart": "ee1312b01ee373015473120ce7186b258c87d2bcbf595281dfb5f1a958ff80a3",
+      "integration_test/continuous_workflow_test.dart": "09bc37d82716172c4abf51b601e690d67a9fc790d92d4bf93e6ad2961ad9620a",
+      "integration_test/delete_confirmation_test.dart": "697a733ce6dd99c252507957142f697b16bb0d39a5d992d29ea128fc37898873",
+      "integration_test/detail_edit_test.dart": "5828b52684e07e4085fd5fb02ce82b494b6ef71ec345a7bbb3d3fb9510b8e7af",
+      "integration_test/explicit_search_test.dart": "5778b289935e3ff817b2e941b1ac3a4a4f17542c1141b43e459d558a8b0ad164",
+      "integration_test/search_origin_test.dart": "53375fa5a22f71266b314824276a924578f238cf02cd83f158ca8c1a027a16c3",
+      "integration_test/text_append_test.dart": "22bcb9d790f4cff61657f12b2cdc702735a6c978c6d9e591528b1f94ff3754e2",
+      "integration_test/ui_flows_test.dart": "d50e8f93ef8108f9c66e3410aaea2fb2e7fdae3ede8cebb26f9e8c381cca64fb",
+      "integration_test/voice_query_test.dart": "a3239aa6b5cc6210d0fe484b0cde4d0b300c1e90b77c6e7bd21fc0f02986327f"
+    },
+    "explicitSearchReleaseFailure": {
+      "exception": "MissingPluginException",
+      "method": "convertFlutterSurfaceToImage",
+      "channel": "plugins.flutter.io/integration_test"
+    },
+    "uiFlowsReleaseAfterScreenshotMigrationFailure": {
+      "exception": "Bad state: No element",
+      "step": "theme check before home control was mounted"
+    }
+  },
+  "verifiedSourceSha256": {
+    "integration_test/continuous_workflow_test.dart": "0d3064f8634e8d0b2fa80a4136a77aa4f810603ade6f92edf317bb12b8887f9d",
+    "integration_test/delete_confirmation_test.dart": "9c21319cea40576b85851c6fe2a3decbabb9c7d1dfdf3bf5ed38ae4254122ac2",
+    "integration_test/detail_edit_test.dart": "81cc52f97aed0f20511f80732a756d43df00a94afdbb80fc2fde8d38a26a177a",
+    "integration_test/explicit_search_test.dart": "a229ce6771ea5b59a2770b5029d22a10112794416a1694b0c25fa34d5d88d229",
+    "integration_test/search_origin_test.dart": "d4ed64ec3c91c7ba4a6910147c55e058ae19ad4e998d440c029974f5f3aeb87c",
+    "integration_test/text_append_test.dart": "99059c8865d4ff8c701dba42cf1b4f09ad943fee9dac583ed1c558cc61df2665",
+    "integration_test/voice_query_test.dart": "7d3ebfa325c4a485c84d23d3807779c6ca7f271de7d5be3f2fbef2cb8214a722",
+    "integration_test/continuous_home_test.dart": "de790865d612d51c4dff7502bf38f17d67e1cb1860d00da820483a24c7a41a70",
+    "integration_test/ui_flows_test.dart": "1ac1564a2c493be013ab2b654a492814b11ce56f5ce52653a73435b4ba86e802",
+    "integration_test/support/validation_screenshots.dart": "75dbb017638bd3993efbd139cc974e3d9570db47415550fa6ba6f9818f40d3d2"
+  },
+  "keyboardEnvironment": {
+    "existingEmulatorZeroHeightIme": "type=ime frame=[0,2400][1080,2400] visibleFrame=[0,2400][1080,2400] visible=true",
+    "freshEmulatorNonzeroIme": "type=ime frame=[0,1517][1080,2400] visibleFrame=[0,1517][1080,2400] visible=true",
+    "freshEmulatorKeyboardHeightPixels": 883,
+    "existingEmulatorShowImeWithHardKeyboard": {
+      "before": 0,
+      "duringRetry": 1,
+      "after": 0
+    }
+  },
+  "pngAudit": {
+    "files": 191,
+    "checks": [
+      "signature",
+      "chunk-crc",
+      "image-chunks",
+      "count-per-run"
+    ],
+    "manifestFormat": "UTF-8 sha256 plus two spaces plus PNG basename plus LF for each entry, sorted by basename"
+  },
+  "hostGate": {
+    "command": "bash tool/check.sh",
+    "passed": true,
+    "pythonPassed": 76,
+    "flutterPassed": 636,
+    "flutterSkipped": 1,
+    "staticAnalysisPassed": true,
+    "retentionCheckPassed": true,
+    "retainedSearchResults": 0,
+    "retentionSampleSize": 48
+  },
+  "runs": {
+    "explicit-search-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "b6de4f27609597ead6b81ce342d3b59227084f0813b1299460fcb409e70c332b",
+          "bytes": 51990937
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "baeffef0-a35d-4335-917b-ae0fe76455d9",
+          "case": "explicit-search",
+          "passed": true,
+          "metrics": {
+            "sourceRows": 3,
+            "themes": 2,
+            "screenshots": 22,
+            "flutterSurfaceScreenshots": 22,
+            "explicitSubmission": 1,
+            "dateShortcuts": 1,
+            "oldResultsDuringLoading": 1,
+            "failureAndRetry": 1,
+            "detailReturn": 1,
+            "queryCreatedNoRecords": 1,
+            "relatedSearchOptIn": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 22,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "c776a965cddbf579362fdc448bba25d5a8412ca20e151fe5fda7d11a80c0f5e0",
+        "visuallyReviewed": {
+          "loading-dark.png": "c0b3e8ad2637a4a1171503ab0f8b8ada0b06f88e409c3c141250e6f4ff80ae7e",
+          "related-light.png": "db9c50726e47436df31f3119266db027ec6336cc96ae7f81b6a6f892406cdfcb"
+        }
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "detail-edit-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "0675143f9fb12d1a05800a3ed557175c36b084d97edc96afae08866a933c81af",
+          "bytes": 51990889
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "a6db9867-6d93-44dc-bd12-4c1dae62700f",
+          "case": "detail-edit",
+          "passed": true,
+          "metrics": {
+            "themes": 2,
+            "sourceRows": 4,
+            "screenshots": 24,
+            "flutterSurfaceScreenshots": 24,
+            "actualPlayback": 1,
+            "pauseAndSeek": 1,
+            "actualKeyboard": 1,
+            "keyboardFontScale": 2,
+            "actualMicrophone": 1,
+            "casConflict": 1,
+            "originalAudioAndTranscriptUnchanged": 1,
+            "failedSwitchRecoveredCorrectParent": 1,
+            "noAutoplayAfterNavigation": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 24,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "2f5efe96886321b559087068bfb79dce796a722382e8b6b39526857265bda07e",
+        "visuallyReviewed": {
+          "editor-keyboard-light.png": "5b4046b590364541f35998c58bb692bd6bfe2896469bb13c332a8789ee3cea13"
+        }
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "continuous-workflow-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "74bb4ff019c342a006571c58583f48b2cff71870ce07d63e5ae855b4c18e0a08",
+          "bytes": 52253033
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "default-network-disconnected-settings-restored",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "ae79353d-a7d3-4766-9f98-6a0dd452af2d",
+          "case": "continuous-workflow",
+          "passed": true,
+          "metrics": {
+            "screenshots": 8,
+            "flutterSurfaceScreenshots": 8,
+            "actualASR": 2,
+            "actualBGE": 1,
+            "networkAttempts": 0,
+            "textVoiceAppend": 1,
+            "failureRetry": 1,
+            "confirmedScopeDelete": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 8,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "a5cfde0f69dd4c0eebe9b4f2db85fb1dd1f8543893b37690f8b4175f91133ebf",
+        "visuallyReviewed": {
+          "found.png": "2fb1e3c3eafeb7a06c68f904cf4546be6ea5b7bf63d9e2883dc8f3dc16210054"
+        }
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "delete-confirmation-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "772f18a946fdd6534c2fdc67abc8675fc93e45d84f1626af768372a600172295",
+          "bytes": 51990889
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "93da9476-e5cc-4991-919e-cbe91a2dc98e",
+          "case": "delete-confirmation",
+          "passed": true,
+          "metrics": {
+            "screenshots": 14,
+            "flutterSurfaceScreenshots": 14,
+            "themes": 2,
+            "atomicScope": 1,
+            "singlePreservesParent": 1,
+            "audioCleaned": 1,
+            "sqlFailureRollback": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 14,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "ee851a17a43c76ffd2f8a069ff932bae559dc1dfa9aa4603ac8059295588087b",
+        "visuallyReviewed": {
+          "failed-light.png": "03520f7484588cd0aa4056fab365099b4fa03812fc134f80f5fac670601e2e44"
+        }
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "continuous-home-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "6595e01aad2a5779c3c5784a774251d69616d6dbddc02c619d70531fe6bc98a5",
+          "bytes": 51990889
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "1412c580-1d8d-44c7-bc88-4e8329ccf237",
+          "case": "continuous-home",
+          "passed": true,
+          "metrics": {
+            "sourceRows": 4,
+            "lightAndDarkScreens": 1,
+            "nativeScreenshots": 0,
+            "screenshots": 8,
+            "flutterSurfaceScreenshots": 8,
+            "actualKeyboardInsetsObserved": 1,
+            "largeTextScale": 2,
+            "timelineRows": 85,
+            "timelinePages": 3,
+            "favoriteRows": 41,
+            "favoritePages": 2,
+            "timelinePatchedRows": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 8,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "c4b705e15c07a7b87997d7a36b0ef5e2f7caef0e6e00e6017283bf140e637cc5",
+        "visuallyReviewed": {
+          "text-real-keyboard.png": "28ae40700b68b4f2ed7242fa377ab2b105096444d442ad87ce8cc256cbd9ac5e"
+        }
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "ui-flows-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "d6e452204aca05739045b2d9eb6fd248caafcbd96ed4f183b1bbc0e3593f0fe3",
+          "bytes": 52056473
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "1a3c34f6-d5fa-43c2-88a9-2a2b6178fcf4",
+          "case": "ui-flows",
+          "passed": true,
+          "metrics": {
+            "sourceRows": 5,
+            "recordedBytes": 102444,
+            "singleSessionAfterCollapse": 1,
+            "sourceCommittedBeforeSaved": 1,
+            "summarySearchResults": 1,
+            "capturedAudioTranscribed": 0,
+            "largeTextScale": 2,
+            "largeTextStopMinHeight": 48,
+            "actualKeyboardInsetsObserved": 1,
+            "lightAndDarkScreens": 1,
+            "screenshots": 9,
+            "flutterSurfaceScreenshots": 9,
+            "nativeJournalFaultRetried": 1,
+            "closedWaveBeforeJournalRecovery": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 9,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "a97cfeab23a8f6b1d40ffd44d9b4032601ea819bb24bee009431d68de9208a6b"
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "text-append-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "66473c7a75ec664cdf6df2247ebf7d38375a9d79dc7cf79ad0a663dde35a2ccd",
+          "bytes": 51990889
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "9a986b68-b3f6-475f-9b66-e5237fef78be",
+          "case": "text-append",
+          "passed": true,
+          "metrics": {
+            "themes": 2,
+            "screenshots": 22,
+            "flutterSurfaceScreenshots": 22,
+            "initialAppendsPerTheme": 95,
+            "savedIdentityLocated": 1,
+            "boundedWindowMaximum": 40,
+            "previousAndNextWindows": 1,
+            "saveFailureRetry": 1,
+            "explicitStandaloneAfterParentDeletion": 1,
+            "parentBodyUnchanged": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 22,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "131a4484f33d0397aed627b8c1df84230ccde5e601703f363f35d46fc46cd743"
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "voice-query-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "3900cdd1a02a60c51982a5d5ebe34419cff717b2e6f55e6e7751ee26e0ae2c13",
+          "bytes": 51990889
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "9d447dd4-5d3d-47e2-873e-2e0ec839a09e",
+          "case": "voice-query",
+          "passed": true,
+          "metrics": {
+            "sourceRows": 2,
+            "deviceMicrophone": 1,
+            "controlledTranscription": 1,
+            "themes": 2,
+            "screenshots": 12,
+            "flutterSurfaceScreenshots": 12,
+            "confirmBeforeLookup": 1,
+            "cancelAndFailureCleaned": 1,
+            "queryCreatedNoRecords": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 12,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "dacc4b3aefbb130d20f34304d1db24d8a82fe48e7392a52b06da3d484823d3a2"
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "search-origin-release": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "release",
+        "apk": {
+          "sha256": "4b4867675fa261bcd314b2de9f580f9a9ecf8f416d07786cc1701e3df6315b65",
+          "bytes": 51990889
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "9252a2d2-0a01-4b08-b1e5-ee686ec4f916",
+          "case": "search-origin",
+          "passed": true,
+          "metrics": {
+            "screenshots": 18,
+            "flutterSurfaceScreenshots": 18,
+            "themes": 2,
+            "realPlayer": 1,
+            "lazySource": 1,
+            "sourceRemoved": 1,
+            "sourceRefresh": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 18,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "6447522570f071568a3ee5eb30de528a269b7f632e6ea6c6cc720cc70b2308c4"
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "explicit-search-profile": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "profile",
+        "apk": {
+          "sha256": "83ef1d63a586de837c3afb9a47682350e474b0176e9f1a39d41b4fe877f78cc1",
+          "bytes": 71878020
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "4addb156-439d-4880-81ec-ca343d72e70b",
+          "case": "explicit-search",
+          "passed": true,
+          "metrics": {
+            "sourceRows": 3,
+            "themes": 2,
+            "screenshots": 22,
+            "flutterSurfaceScreenshots": 0,
+            "explicitSubmission": 1,
+            "dateShortcuts": 1,
+            "oldResultsDuringLoading": 1,
+            "failureAndRetry": 1,
+            "detailReturn": 1,
+            "queryCreatedNoRecords": 1,
+            "relatedSearchOptIn": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 22,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "d63a8b074213b263cbcc715bd1df9a85a7b5c04043e515763f36732a7a4073d3"
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "continuous-workflow-profile": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "profile",
+        "apk": {
+          "sha256": "2b51229a95f8e77fa66064b398bad6098c479970def1ebb54fbce0e26de8769d",
+          "bytes": 72205700
+        },
+        "formalPackagePaths": "present-paths-unchanged",
+        "offline": "default-network-disconnected-settings-restored",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "85728d39-749a-4c5b-b617-66478baedc2e",
+          "case": "continuous-workflow",
+          "passed": true,
+          "metrics": {
+            "screenshots": 8,
+            "flutterSurfaceScreenshots": 0,
+            "actualASR": 2,
+            "actualBGE": 1,
+            "networkAttempts": 0,
+            "textVoiceAppend": 1,
+            "failureRetry": 1,
+            "confirmedScopeDelete": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 8,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "10ba434a970577374b2eccbc5a79fd3108a6108a570374a069658fa5abaf04b3"
+      },
+      "testSourceDirectoryRemoved": true
+    },
+    "detail-edit-profile": {
+      "guardedReceipt": {
+        "schemaVersion": 1,
+        "platform": "android",
+        "target": "acceptance",
+        "mode": "profile",
+        "apk": {
+          "sha256": "865fb28c72ce5bc91a135919c43828f65dda49dad18159b991b9b4422013905c",
+          "bytes": 71878020
+        },
+        "formalPackagePaths": "absent-before-and-after",
+        "offline": "not-requested",
+        "result": {
+          "applicationId": "app.nianxia.nianxia.test",
+          "runId": "02433311-66ca-4bf1-bbab-3e26b4ed88ba",
+          "case": "detail-edit",
+          "passed": true,
+          "metrics": {
+            "themes": 2,
+            "sourceRows": 4,
+            "screenshots": 24,
+            "flutterSurfaceScreenshots": 0,
+            "actualPlayback": 1,
+            "pauseAndSeek": 1,
+            "actualKeyboard": 1,
+            "keyboardFontScale": 2,
+            "actualMicrophone": 1,
+            "casConflict": 1,
+            "originalAudioAndTranscriptUnchanged": 1,
+            "failedSwitchRecoveredCorrectParent": 1,
+            "noAutoplayAfterNavigation": 1
+          }
+        }
+      },
+      "pngAudit": {
+        "count": 24,
+        "dimensions": [
+          [
+            1080,
+            2400
+          ]
+        ],
+        "manifestSha256": "1e6f6865efc87e737325664815616e8f55c32d5700fcef792d9731871ddd90da"
+      },
+      "testSourceDirectoryRemoved": true
+    }
+  }
+}

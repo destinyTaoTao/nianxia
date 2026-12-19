@@ -1,0 +1,16 @@
+{
+  "queriesVerified": 69,
+  "changedQueries": [
+    "q05",
+    "q30"
+  ],
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "modelFiles": {
+    "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+    "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+  },
+  "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+  "dartHttpAttempts": 0,
+  "platform": "macos",
+  "productReceiptSha256": "173d8a7e9627cbf436a1388576221674e84b0ee6b0ae3cbd33f8c28bccf0b8bb"
+}

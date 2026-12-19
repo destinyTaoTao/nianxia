@@ -1,0 +1,32 @@
+{
+  "models": {
+    "sensevoice-2365baeacb507f821a0c8120fcee3d484dba7a07/model.int8.onnx": {
+      "bytes": 239233841,
+      "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+    },
+    "sensevoice-2365baeacb507f821a0c8120fcee3d484dba7a07/tokens.txt": {
+      "bytes": 315894,
+      "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+    },
+    "bge-75c43b069aac4d136ba6bc1122f995fedcfd2781/model.int8.onnx": {
+      "bytes": 23903394,
+      "sha256": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5"
+    },
+    "bge-75c43b069aac4d136ba6bc1122f995fedcfd2781/vocab.txt": {
+      "bytes": 109540,
+      "sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+    }
+  },
+  "audio": {
+    "note.wav": {
+      "frames": 64438,
+      "sampleRate": 16000,
+      "sha256": "66193cde83125d2e060bea352296fb9062f5759092807edd502a0c090a05a34e"
+    },
+    "query.wav": {
+      "frames": 44286,
+      "sampleRate": 16000,
+      "sha256": "16a597f658db7b1a14d705fd286480e848f6d54b6c185f1ffff78de219f844ce"
+    }
+  }
+}

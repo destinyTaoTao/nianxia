@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "platform": "android",
+  "target": "acceptance",
+  "mode": "release",
+  "apk": {
+    "sha256": "3220e10d9f9342a647f3e072cd726c82f904734e863c7f67906d94069340ac61",
+    "bytes": 46710193
+  },
+  "formalPackagePaths": "present-paths-unchanged",
+  "offline": "default-network-disconnected-settings-restored",
+  "result": {
+    "applicationId": "app.nianxia.nianxia.test",
+    "runId": "9b284511-5d5e-45d9-94e7-1ba2cc21a758",
+    "case": "offline-end-to-end",
+    "passed": true,
+    "metrics": {
+      "fixturePcmBytesVerified": 128876,
+      "fixtureAsrMs": 2957,
+      "relatedRealModelQueries": 1,
+      "datedRealModelQueries": 1,
+      "confirmedRealModelQueries": 1,
+      "unsupportedFactRejected": 1,
+      "wrongPriceOwnerRejected": 1,
+      "aliasedPriceFound": 1,
+      "fiberPriceScopeVerified": 1,
+      "operationPriceScopeVerified": 1,
+      "workpieceReceiptScopeVerified": 1,
+      "fixtureRecordingSaved": 1,
+      "nativeAsr": 1,
+      "nativeSemanticSearch": 1,
+      "voiceKeywordOnlyMiss": 1,
+      "unrelatedSemanticNoHit": 1,
+      "nativePlaybackCompleted": 1,
+      "lateEditPreserved": 1,
+      "lateDeleteNotResurrected": 1,
+      "microphoneIsPublicFixture": 1,
+      "sampledFullProcessRssBytes": 534925312,
+      "verifiedModelBytes": 263562669,
+      "sourceDiskBytes": 617504,
+      "derivedAndTemporaryDiskBytes": 1746832,
+      "dartNetworkAttempts": 0
+    }
+  }
+}

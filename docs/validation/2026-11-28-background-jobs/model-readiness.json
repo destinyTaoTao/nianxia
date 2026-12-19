@@ -1,0 +1,66 @@
+{
+  "hostGate": {
+    "command": "bash tool/check.sh",
+    "focusedPassed": 32,
+    "pythonPassed": 76,
+    "flutterPassed": 650,
+    "flutterSkipped": 1,
+    "analysisPassed": true,
+    "heapRetained": 0,
+    "heapSampleSize": 48
+  },
+  "redTests": [
+    "speech readiness exceptions stalled the available embedding capability",
+    "one failing semantic readiness check required external notification",
+    "an old-generation embedding discarded before commit was not identified as stale"
+  ],
+  "scheduler": {
+    "readiness": {
+      "initialBackoffMs": 1000,
+      "maxBackoffMs": 30000,
+      "clock": "monotonic",
+      "perCapability": true
+    },
+    "diagnostics": {
+      "exceptionKind": "closed enum",
+      "readinessResult": "deferred",
+      "supersededResult": "stale"
+    },
+    "schemaSource": 2,
+    "schemaJobs": 1
+  },
+  "android": {
+    "schemaVersion": 1,
+    "platform": "android",
+    "target": "acceptance",
+    "mode": "release",
+    "apk": {
+      "sha256": "ef12c3c0c1985d688e8d281a887a3c3a258596c90efc8bcb5ab3ea42cff4ad80",
+      "bytes": 45530545
+    },
+    "formalPackagePaths": "present-paths-unchanged",
+    "offline": "not-requested",
+    "result": {
+      "applicationId": "app.nianxia.nianxia.test",
+      "runId": "7f383321-3ba4-4a0c-9ff4-1e387d4222ce",
+      "case": "local-jobs",
+      "passed": true,
+      "metrics": {
+        "sourceRows": 2,
+        "committedTranscriptReplayed": 0,
+        "staleLeaseRejected": 1,
+        "inFlightActionReleased": 1,
+        "sourceSchema": 2,
+        "captureStateWakeup": 1,
+        "transientReadinessRecovered": 1,
+        "ownerLeaseProtected": 1
+      }
+    }
+  },
+  "sourceSha256": {
+    "baselineScheduler": "e8ed5265928c10c3dc7beb9c29cd2ec9d9abfeec8b36449b274457d1894968ca",
+    "scheduler": "9802dd8519b49446975c1f4792b51feb5d64b9182b492238fd742a0fc3d7383d",
+    "hostRegression": "e959ce304a83eb4db33f99d5d15d262b759a24be380d75d8ec4498afd2b3f85e",
+    "deviceRegression": "cc9db4da93aa4e65e494be5c21569f5c3a936ad382f368db7128fa33df763833"
+  }
+}
