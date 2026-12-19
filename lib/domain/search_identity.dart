@@ -63,26 +63,61 @@ class SearchIdentity {
 
   // Compare identifiers only under the same explicit label. In particular,
   // "工单 120 元" is an amount and "工单 2026-05-04" may be a date.
+  static const _kind = r'(工单|订单|发票|运单|快递单|合同|资产|货单|入藏|登记|批次)';
+  static final _label = RegExp(_kind);
   static final _referencePattern = RegExp(
-    r'(工单|订单|发票|运单|快递单|合同|资产|货单|入藏|登记|批次)'
+    '$_kind'
     r'(?:单号|编号|号码?)?\s*(?:为|是|[:#])?\s*'
     r'([a-z0-9]{1,20}(?:[-_][a-z0-9]{1,20}){0,3})'
-    r'(?![a-z0-9_-]|\s*(?:[年月日元块点时天周个张件份台号楼层]|分钟|小时|[.,:/]\d))',
+    r'(?![a-z0-9_-]|\s*(?:[年月日元块点时天周个张件份台号楼层]|分钟|小时|人民币|美元|港币|欧元|rmb|cny|[.,:/]\d))',
   );
   static final _date = RegExp(r'^[12]\d{3}-\d{1,2}(-\d{1,2})?$');
+  static final _currency = RegExp(r'^(?:(?:rmb|cny)\d+|\d+(?:rmb|cny))$');
   static final _digits = RegExp(r'\d');
   static final _separator = RegExp(r'[-_]');
+
+  static bool _isCode(String code) =>
+      code.length >= 2 &&
+      _digits.hasMatch(code) &&
+      !_date.hasMatch(code) &&
+      !_currency.hasMatch(code);
 
   static Iterable<({String kind, String value})> _references(
     String folded,
   ) sync* {
     for (final m in _referencePattern.allMatches(folded)) {
       final code = m[2]!;
-      if (code.length < 2 || !_digits.hasMatch(code) || _date.hasMatch(code)) {
-        continue;
-      }
+      if (!_isCode(code)) continue;
       yield (kind: m[1]!, value: code.replaceAll(_separator, ''));
     }
+  }
+
+  // Only the payment evidence reader sees the masked text. The full code
+  // is still available for identity checks, keyword matching and snippets.
+  static String withoutReferenceCodes(String body) {
+    if (!_label.hasMatch(body)) return body;
+    final folded = foldSearchText(body);
+    return folded.replaceAllMapped(
+      _referencePattern,
+      (m) => _isCode(m[2]!) ? m[1]! : m[0]!,
+    );
+  }
+
+  // Distinct from the "1:", "2:" and "3:" literal posting namespaces.
+  static String _term(({String kind, String value}) key) =>
+      'ref:${key.kind}:${key.value}';
+
+  static Set<String> referenceTerms(String folded) {
+    if (folded.length > 4096 || !_label.hasMatch(folded)) return const {};
+    return _references(folded).map(_term).toSet();
+  }
+
+  String? get referenceTerm => _reference == null ? null : _term(_reference);
+
+  static SearchIdentity? forReferenceQuery(String query) {
+    if (query.length > 256 || !_label.hasMatch(query)) return null;
+    final identity = forQuery(query);
+    return identity?._reference == null ? null : identity;
   }
 
   static SearchIdentity? forQuery(String query) {

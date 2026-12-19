@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../domain/record.dart';
+import '../domain/search_identity.dart';
 import '../domain/search_page.dart';
 import '../domain/search_text.dart';
 import '../domain/semantic_vector.dart';
@@ -30,7 +31,15 @@ class SemanticRanks {
     this.limit,
     this.visitor, {
     this.preserveTiedOrder = false,
-  });
+    required SearchMatchMode matchMode,
+  }) : reference = visitor != null && matchMode == SearchMatchMode.standard
+           ? SearchIdentity.forReferenceQuery(query)
+           : null;
+
+  // Conflicting receipts must not evict the requested one from a bounded
+  // heap. Literal ranks bypass this heap. Related and legacy searches are
+  // deliberately unchanged.
+  final SearchIdentity? reference;
   final String query;
   final int? limit;
   final SearchRankVisitor? visitor;
@@ -55,7 +64,7 @@ class SemanticRanks {
 
   void add(Record record, double score, {String? folded}) {
     final max = limit;
-    if (max == 0) return;
+    if (max == 0 || reference?.permits(record.body) == false) return;
     if (preserveTiedOrder) {
       // Unfiltered full-record search has a frozen order for ANN ties.
       final candidate = (record: record, score: score);
@@ -82,8 +91,9 @@ class SemanticRanks {
     );
   }
 
-  void addKey(String id, int createdAt, double score) {
+  void addKey(String id, int createdAt, double score, {required String? body}) {
     assert(visitor != null && !preserveTiedOrder);
+    if (body != null && reference?.permits(body) == false) return;
     _addKey(id, createdAt, score, null);
   }
 
@@ -517,6 +527,7 @@ class RecordSearchStore {
       q,
       semanticLimit,
       onRank,
+      matchMode: matchMode,
       preserveTiedOrder: legacyOrder,
     );
     Object version() =>

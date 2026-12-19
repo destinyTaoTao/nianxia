@@ -157,7 +157,7 @@ void main() {
               .single
               .values
               .single,
-          '1',
+          '2',
         );
         expect(checked.select('SELECT * FROM nodes'), graph);
         expect(checked.select('SELECT * FROM vector_blocks'), blocks);

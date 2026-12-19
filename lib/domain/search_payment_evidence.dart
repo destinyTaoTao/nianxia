@@ -1,4 +1,5 @@
 import 'search_answer_evidence.dart';
+import 'search_identity.dart';
 import 'search_price_workpiece.dart';
 
 /// Test whether a short note could supply the requested payment. A price can
@@ -36,7 +37,7 @@ class SearchPaymentEvidence {
   static final _bundle = RegExp(r'打包价|合在一张|合收|一批|总价|一起算|合计');
   static final _numeric = RegExp(_number);
   static final _currency = RegExp(
-    r'^(?:人民币|港币|美元|欧元|RMB|CNY|分钱|元(?!素|件|组|数据)|圆|块钱|块(?!布|板|砖|玻璃|木|地)|[毛角](?!巾|落|度))',
+    r'^(?:人民币|港币|美元|欧元|RMB|CNY|rmb|cny|分钱|元(?!素|件|组|数据)|圆|块钱|块(?!布|板|砖|玻璃|木|地)|[毛角](?!巾|落|度))',
   );
   static final _countedPiece = RegExp(
     r'(?:买|挑|拿|拎|捡|捎|带|放|切|吃|做)(?:了|来|到|过|了大约)?$',
@@ -138,6 +139,7 @@ class SearchPaymentEvidence {
 
   bool permits(String body) {
     if (body.length > 4096 || _free.hasMatch(body)) return true;
+    body = SearchIdentity.withoutReferenceCodes(body);
     Match? first, last;
     for (final match in _numeric.allMatches(body)) {
       if (!_possibleAmount(body, match)) continue;

@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../domain/record.dart';
+import '../domain/search_identity.dart';
 import '../domain/search_page.dart';
 import '../domain/semantic_vector.dart';
 import 'derived_store.dart';
@@ -442,12 +443,16 @@ class SearchIndex {
     final sameSource = old?['signature'] == signature;
     if (sameSource && !refreshKeywords) return;
     final body = RecordSearchStore.normalize(row['body'] as String);
-    if (old?['body'] != body || old?['source_rowid'] != row['source_rowid']) {
+    late final references = SearchIdentity.referenceTerms(body);
+    if (old?['body'] != body ||
+        old?['source_rowid'] != row['source_rowid'] ||
+        refreshKeywords && references.isNotEmpty) {
       if (old != null) _removeTerms(old['source_rowid']);
       _insertPosting ??= _db!.prepare(
         'INSERT INTO postings(term,doc) VALUES (?,?)',
       );
-      for (final term in _grams(body)) {
+      final terms = _grams(body)..addAll(references);
+      for (final term in terms) {
         final termId = _termId(term);
         _insertPosting!.execute([termId, row['source_rowid']]);
         _termDelta(termId, 1);
@@ -673,7 +678,7 @@ class SearchIndex {
     final version =
         source.db.select('PRAGMA data_version').single.values.first as int;
     final refreshKeywords = db
-        .select("SELECT 1 FROM metadata WHERE key='keyword_fold' AND value='1'")
+        .select("SELECT 1 FROM metadata WHERE key='keyword_fold' AND value='2'")
         .isEmpty;
     if (!_ready ||
         _fullReconcile ||
@@ -687,7 +692,7 @@ class SearchIndex {
       // The marker is written only after every durable batch has completed.
       if (refreshKeywords) {
         db.execute(
-          "INSERT OR REPLACE INTO metadata VALUES ('keyword_fold','1')",
+          "INSERT OR REPLACE INTO metadata VALUES ('keyword_fold','2')",
         );
       }
       _externalVersion = version;
@@ -945,6 +950,33 @@ class SearchIndex {
     }
   }
 
+  // Read at most one posting page even when none has a current vector.
+  // The caller checks generation and cancellation between pages.
+  ({int? next, List<Record> records}) _referenceBatch(
+    String term,
+    int dimension,
+    Set<String> seen,
+    int? cursor,
+  ) {
+    final rows = _db!.select(
+      '''SELECT p.doc,d.id,d.dimension=? AND d.vector_key IS NOT NULL AS indexed
+         FROM postings p JOIN docs d ON d.source_rowid=p.doc
+         WHERE p.term=(SELECT id FROM terms WHERE term=?)
+           ${cursor == null ? '' : 'AND p.doc>?'}
+         ORDER BY p.doc LIMIT 64''',
+      [dimension, term, ?cursor],
+    );
+    final ids = [
+      for (final row in rows)
+        if (row['indexed'] == 1 && !seen.contains(row['id']))
+          row['id'] as String,
+    ];
+    return (
+      next: rows.length == 64 ? rows.last['doc'] as int : null,
+      records: source.searchRecords(ids, includeTranscript: false),
+    );
+  }
+
   Future<SearchResults> _query(
     String q,
     DateTime? from,
@@ -1011,18 +1043,20 @@ class SearchIndex {
     final projectedWorkspace = projectedQuery == null
         ? null
         : Float64List(projectedQuery.length);
-    // Keyword folding preserves Han ideographs. A basic Han ideograph in the
-    // normalized query must already occur verbatim in any exact match.
-    final requiredHan = projectedQuery == null
-        ? null
-        : _han.firstMatch(q)?.group(0);
     final legacyOrder = !dated && onRank == null;
     final semanticRanks = SemanticRanks(
       q,
       semanticLimit,
       onRank,
+      matchMode: matchMode,
       preserveTiedOrder: legacyOrder,
     );
+    final referenceTerm = semanticRanks.reference?.referenceTerm;
+    // A named reference also needs the source text to reject conflicts
+    // before truncation, even when an unrelated query character is absent.
+    final requiredHan = projectedQuery == null || referenceTerm != null
+        ? null
+        : _han.firstMatch(q)?.group(0);
     double acceptedBonus(double cosine) =>
         cosine >= matchMode.minimumCosine ? cosine.clamp(-1.0, 1.0) : 0;
 
@@ -1094,6 +1128,7 @@ class SearchIndex {
             row['id'] as String,
             created.microsecondsSinceEpoch,
             bonus,
+            body: body,
           );
         } else if (candidate) {
           onConfirmationCandidate!(
@@ -1374,6 +1409,7 @@ class SearchIndex {
           final candidates = HnswIndex(store)
               .search(vector, limit: semanticLimit, ef: searchEf);
           distanceEvaluations = candidates.distanceEvaluations;
+          final seen = referenceTerm == null ? null : <String>{};
           // Bound full-record/organization materialization while amortizing
           // SQLite read transactions, statement setup and model metadata reads.
           // Hydrate in SQL batches, but score in the original ANN order.
@@ -1412,7 +1448,33 @@ class SearchIndex {
               if (id == null) continue;
               sourceRecordsRead++;
               final record = records[id];
+              seen?.add(id);
               if (record != null) considerRecord(record, keyword: false);
+            }
+          }
+          // A full ANN shortlist can contain only adjacent order numbers.
+          // Supplement it from one typed posting, never from a digit
+          // substring. The ordinary source revision, cosine and evidence
+          // checks still apply. Pending vectors were scored above.
+          if (referenceTerm != null && seen != null && graphAvailable) {
+            int? cursor;
+            while (generation == _generation) {
+              if (cancelled?.call() == true) {
+                throw const NotebookException('查找已取消。');
+              }
+              final batch = _referenceBatch(
+                referenceTerm,
+                vector.length,
+                seen,
+                cursor,
+              );
+              sourceRecordsRead += batch.records.length;
+              for (final record in batch.records) {
+                considerRecord(record, keyword: false);
+              }
+              cursor = batch.next;
+              if (cursor == null) break;
+              await Future<void>.delayed(Duration.zero);
             }
           }
         }

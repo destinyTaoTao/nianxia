@@ -17,6 +17,10 @@ class _ConstantVector implements Embedder {
 void main() {
   test('money questions need payment evidence, not counts or identifiers', () {
     for (final (query, body) in [
+      ('调谐旋钮维修多少钱？', '工单号：ＡＢ‐３０１。收音机的拨轮在维修台。'),
+      ('洗衣机的运费多少？', '运单 88320953，洗衣机已出库。'),
+      ('补寄发票花了多少钱？', '发票号码001235。补寄一份。'),
+      ('订单怎么收费？', '订单号AB-10_233，明细另寄。'),
       ('露营灯换支架花了多少钱？', '给 3 个露营灯换了支架。都能亮了。'),
       ('客栈储物柜每小时怎么收费？', '住在 503 上铺，储物柜在三楼。'),
       ('我给活动交多少报名费？', '周六上午八点半集合，十二月六日那场。'),
@@ -44,6 +48,13 @@ void main() {
   test('cash shorthand, spoken amounts and explicit zero remain visible', () {
     final price = SearchPaymentEvidence.forQuery('这个当时多少钱？')!;
     for (final body in [
+      '工单 320 元。',
+      '订单 240 美元。',
+      '工单编号 240。维修费 90。',
+      '发票号AB-391，补寄收了十元。',
+      '工单 123.50 元。',
+      '订单 320CNY。',
+      '订单 320 CNY。',
       '材料自带，免费做。',
       '小朋友免票。',
       '费用全免。',

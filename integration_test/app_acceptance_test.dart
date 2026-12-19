@@ -19,6 +19,7 @@ import 'package:nianxia/platform/capture_controller.dart';
 import 'package:nianxia/platform/local_models.dart';
 import 'package:record/record.dart';
 
+import 'support/crowded_search.dart';
 import 'support/fixture_record_platform.dart';
 import 'support/isolated_validation.dart';
 import 'support/timing_distribution.dart';
@@ -224,6 +225,9 @@ void main() {
             await readPcmWave(notePath),
             await readPcmWave(queryPath),
           ),
+        );
+        metrics.addAll(
+          await measureCrowdedSearch(models, models.searchModelVersion!),
         );
       } else if (testCase == 'offline-end-to-end') {
         final fixture = FixtureRecordPlatform(notePath);
