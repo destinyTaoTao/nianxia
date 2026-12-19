@@ -15,6 +15,76 @@ class _ConstantVector implements Embedder {
 }
 
 void main() {
+  test('digits in the repeated topic are not an unlabelled price', () {
+    for (final (q, body, valid) in [
+      ('二手音箱原价多少？', '那对二手音箱放到前台。', '二手音箱原价550。'),
+      ('百花园的车票收多少钱？', '百花园那班车改线了。', '百花园 35，单程。'),
+      ('三元桥附近午饭要花多少钱？', '三元桥附近有个新饭馆。', '三元桥午饭30元。'),
+      ('八角亭的维修要多少钱？', '八角亭需要重新上漆。', '刷八角亭预估五千。'),
+      ('六和塔的门票多少元？', '六和塔周末不开放。', '六和塔门票六元。'),
+      ('四季青的拿货价多少钱？', '去四季青得提前讲。', '四季青报价八十起。'),
+      ('同事借款的本金是多少？', '同事只还了利息，约好年息 2.5%。', '同事借款本金一万。'),
+    ]) {
+      final evidence = SearchPaymentEvidence.forQuery(q);
+      expect(evidence?.permits(body), isFalse, reason: q);
+      expect(evidence?.permits(valid), isTrue, reason: valid);
+    }
+    for (final (q, body) in [
+      ('公交车票三块钱吗？', '车票三块钱一张。'),
+      ('拿货多少钱？', '标的是三块五。'),
+      ('洗车多少钱？', '收三十，会员半价。'),
+      ('三元桥修理店的补胎多少钱？', '补胎一辆三元钱。'),
+      ('笔多少钱？', '三块五所以我就买了。'),
+      ('补卡费收多少？', '收了十块所以留了发票。'),
+      ('这碗面多少钱？', '十五所以还有零钱。'),
+      ('七角钱吗？', '七角钱一张。'),
+      ('三元钱够不够，笔多少钱？', '三元钱一支。'),
+      ('五彩色卡要花多少钱？', '这款五彩色卡五块。'),
+    ]) {
+      expect(
+        SearchPaymentEvidence.forQuery(q)?.permits(body),
+        isTrue,
+        reason: q,
+      );
+    }
+  });
+
+  test(
+    'specific wage periods, bonuses and service fees need compatible evidence',
+    () {
+      for (final (q, body, valid) in [
+        ('培训师月薪是多少？', '培训师时薪三十，周末双休。', '培训师工资 5200。'),
+        ('代驾的时薪有多少？', '代驾日薪 280。', '代驾每小时工资是 25。'),
+        ('项目负责人奖金有多少？', '项目负责人月薪一万。', '项目负责人年终奖一万。'),
+        ('翻译的年薪有多少？', '月薪是 1.5 万，视情况上调。', '年薪十八万。'),
+        ('技术员月薪是多少？', '技术员年终奖 8 千。', '月薪 1万2。'),
+        ('技术员的年薪有多少？', '技术员奖金2万。', '技术员的年薪 24 万。'),
+        ('大堂保安的日薪多少钱？', '大堂保安月工资4500。', '大堂保安工钱一百八。'),
+        ('健身卡年费收多少？', '健身卡补卡费全免。', '健身卡会费五百。'),
+        ('停车卡补办费多少？', '免收年费。', '年费两百，补卡费免了。'),
+        ('找教练办卡会员费多少钱？', '教练说补办费是十块。', '教练说会员费这次 170。'),
+      ]) {
+        final evidence = SearchPaymentEvidence.forQuery(q);
+        expect(evidence?.permits(body), isFalse, reason: q);
+        expect(evidence?.permits(valid), isTrue, reason: valid);
+      }
+      for (final (q, body) in [
+        ('老师的工资有多少？', '老师的月薪是五千。'),
+        ('这份工作的月薪多少？', '时薪先给 36，转正月薪 6000。'),
+        ('店里的时薪多少钱？', '日薪 200，兼职 30 元一小时。'),
+        ('公司奖金有多少？', '2 万元的奖金，月薪六千。'),
+        ('会费是多少？', '办卡免费。'),
+        ('这份兼职日薪多少？', '谈到最后是180。'),
+      ]) {
+        expect(
+          SearchPaymentEvidence.forQuery(q)?.permits(body),
+          isTrue,
+          reason: q,
+        );
+      }
+    },
+  );
+
   test('commercial words do not supply prices, even with Chinese numerals', () {
     for (final (query, source) in [
       ('工业品零售店收了多少？', '零售店这次只看了货。'),

@@ -6,6 +6,7 @@ import 'search_price_workpiece.dart';
 /// be written without a currency, but a room number, time or count is not one.
 class SearchPaymentEvidence {
   const SearchPaymentEvidence._(
+    this._query,
     this._settled,
     this._itemized,
     this._refund,
@@ -13,23 +14,26 @@ class SearchPaymentEvidence {
     this._charge,
   );
 
+  final String _query;
   final bool _settled;
   final bool _itemized;
   final bool _refund;
   final List<String> _topics;
   final _Charge? _charge;
 
+  static const _digits = r'[0-9０-９]{1,15}(?:[.．][0-9０-９]{1,6})?';
   static const _number =
-      r'[0-9０-９]{1,15}(?:[.．][0-9０-９]{1,6})?|[零〇一二三四五六七八九十百千万亿两半壹贰叁肆伍陆柒捌玖拾佰仟]{1,16}';
+      '$_digits|'
+      r'[零〇一二三四五六七八九十百千万亿两半壹贰叁肆伍陆柒捌玖拾佰仟]{1,16}';
   static final _ask = RegExp(
     r'(?:收|付|算|卖|要|租)多少(?:钱)?(?:一|每)(?:小时|天|晚|分钟|次|趟|米|斤|公斤|份|张|个)|'
     r'多少钱|多钱|怎么卖|怎么算钱|怎么收费|什么价|哪档价|'
     r'(?:多少|几)(?:[万亿千百]?元|块钱|个钱|工钱|价款|[㐀-鿿]{0,4}费|租金|押金|保证金|定金|订金|预付款?|尾款|余款|滞纳金)|'
-    r'(?:单价|售价|要价|价格|价钱|报价|均价|总价|成交价|对价|工资|薪资|[时日月年]薪|营收|营业额|注册资本|'
+    r'(?:单价|售价|要价|原价|标价|底价|进价|折后价|价格|价钱|报价|均价|总价|成交价|对价|工资|薪资|薪水|[时日月年]薪|年终奖|奖金|本金|营收|营业额|注册资本|'
     r'工钱|实付|实收|收费(?!率)|费用|金额|费(?!率)|租金|押金|保证金|房租|订金|定金|首付|预付款?|尾款|余款|付款|退款|预算)'
     r'[^，、。？！,?!\n]{0,8}?(?:多少(?=钱|元|块|来着|呢|[?？。]|$)|几块|有记)|'
     r'(?:花|扣|收|卖|付|支付|交|结|转)(?:了|取)?(?:多少|几块)(?=呢|来着|[?？]|$)|'
-    '(?:$_number)\\s*(?:元|块钱|块)(?:[零一二三四五六七八九0-9](?:角|毛)?)?(?=吗|么|对|吧|[?？])',
+    '(?:$_number)\\s*(?:元钱?|块钱?|[毛角]钱?)(?:[零一二三四五六七八九0-9](?:角|毛)?)?(?=吗|么|对|吧|[?？])',
   );
   static final _actual = RegExp(
     r'(?:实际|最后|最终|到底).{0,6}(?:付|花|收|成交|支付)|实[付收]|买下来|结[算账]|到手价',
@@ -50,7 +54,10 @@ class SearchPaymentEvidence {
   );
   static final _paid = RegExp(r'实收|实付|成交价|实际支付|最终支付|到账|扣款成功|付了|交了钱|结清');
   static final _bundle = RegExp(r'打包价|合在一张|合收|一批|总价|一起算|合计');
+  // Keep a mixed amount like 奖金2万 together, so the multiplier
+  // cannot become a second amount with no label.
   static final _numeric = RegExp(
+    '$_digits\\s*(?:万亿|[万亿]|千(?!克|米|瓦|焦))(?:[0-9０-９]{1,4})?|'
     r'[0-9０-９]{1,3}(?:[,，][0-9０-９]{3}){1,4}(?:[.．][0-9０-９]{1,6})?|'
     '$_number',
   );
@@ -65,7 +72,7 @@ class SearchPaymentEvidence {
   static final _otherUnit = RegExp(
     r'^(?:(?:来|多|余)?(?:分钟|小时|秒|天|星期|周|公斤|公分|公里|[个斤米家辆趟张次])|'
     r'毫[升秒米]|厘米|千[克米]|[大小][盒杯瓶罐箱袋份包]|'
-    r'[年月日时点分号层楼回数升克度档排班套片件只双册条瓶份把场扇袋碗支项杯位页批根节组轮段格步种串台棵笔本桶罐晚箱卷盒间颗枚]|'
+    r'[年月日时点分号层楼回数升克度档排班套片件只双册条瓶份把场扇袋碗支项杯位页批根节组轮段格步种串台棵笔本桶罐晚箱卷盒间颗枚户]|'
     r'不锈钢|上铺|下铺|[：:]\s*[0-9０-９]|[%％℃]|[a-zA-Z])',
   );
   static final _identifier = RegExp(
@@ -134,6 +141,7 @@ class SearchPaymentEvidence {
         ? query
         : query.replaceAll(_Charge._names, ' ');
     return SearchPaymentEvidence._(
+      query,
       _actual.hasMatch(query),
       _one.hasMatch(query),
       _refundQuestion.hasMatch(query),
@@ -142,7 +150,12 @@ class SearchPaymentEvidence {
     );
   }
 
-  static bool _possibleAmount(String body, Match m) {
+  // A numeral can be part of a repeated name, e.g. 百花园. Require two
+  // adjoining characters to match, and keep explicitly priced amounts.
+  static final _nameTail = RegExp(r'^[㐀-鿿]{2}');
+  static final _moneyTail = RegExp(r'^(?:[元块角毛圆](?:钱|整|一|每|半)|人民币|港币|美元|欧元)');
+
+  bool _possibleAmount(String body, Match m) {
     // Limit both sides even when a pasted receipt contains very long spaces.
     final before = body
         .substring((m.start - 12).clamp(0, m.start), m.start)
@@ -158,6 +171,13 @@ class SearchPaymentEvidence {
       return false;
     }
     if (_countedPiece.hasMatch(before) && _pieceWithName.hasMatch(after)) {
+      return false;
+    }
+    if (m[0]!.length == 1 &&
+        _nameTail.hasMatch(after) &&
+        !_moneyTail.hasMatch(after) &&
+        !_marked.hasMatch(before) &&
+        _query.contains('${m[0]}${after.substring(0, 2)}')) {
       return false;
     }
     if (_currency.hasMatch(after)) return true;
@@ -215,7 +235,14 @@ enum _Charge {
   rent(r'租金|租费|租钱|日租|月租|年租|房租'),
   advance(r'订金|定金|预付(?:款|金)?|首付'),
   remainder(r'尾款|余款|剩余款'),
-  labour(r'人工费|人工钱|工钱|工费|劳务费', item: true),
+  hourly(r'时薪|每?小时(?:工资|工钱)', item: true),
+  daily(r'日薪|日工资|每天(?:工资|工钱)', item: true),
+  monthly(r'月薪|月工资|每个?月工钱', item: true),
+  annual(r'年薪|年工资', item: true),
+  labour(r'人工费|人工钱|工钱|工费|劳务费|工资|薪水|薪资', item: true),
+  bonus(r'年终奖(?:金)?|奖金', item: true),
+  membership(r'会员费|会费|年费|年卡费', item: true),
+  replacement(r'补卡费|换卡费|补办费|制卡费|工本费', item: true),
   materials(r'材料费|配件费|零件费|物料费', item: true),
   visit(r'上门费|出车费|出诊费', item: true),
   shipping(r'运费|邮费|快递费|配送费|送货费', item: true);
@@ -224,9 +251,16 @@ enum _Charge {
   final String words;
   final bool item;
 
+  static const _wages = {hourly, daily, monthly, annual};
+
   // A down payment or balance can pay for a service or materials. A
   // deposit or rental fee does not cover a separately named line item.
   bool conflictsWith(_Charge other) {
+    // 工钱 or 工资 alone doesn't specify a pay period.
+    if (this == labour && _wages.contains(other) ||
+        other == labour && _wages.contains(this)) {
+      return false;
+    }
     if (item == other.item) return this != other;
     final payment = item ? other : this;
     return payment != advance && payment != remainder;
