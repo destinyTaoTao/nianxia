@@ -475,6 +475,10 @@ void main() {
       trigger.dispose();
     });
     testWidgets('${mode.name} 录音面板使用真实控制器状态并保留取消确认', (tester) async {
+      final palette = mode == ThemeMode.dark
+          ? NotebookPalette.nebula
+          : NotebookPalette.glacier;
+      await storageRead(tester, () => book.saveThemePalette(palette.name));
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);

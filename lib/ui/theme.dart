@@ -14,6 +14,12 @@ enum NotebookPalette {
   static NotebookPalette fromName(String? name) =>
       values.where((v) => v.name == name).firstOrNull ?? graphite;
 
+  Color traceStart(bool dark) => switch (this) {
+    graphite => colors(dark).accent,
+    glacier => Color(dark ? 0xff95afff : 0xff314eb0),
+    nebula => Color(dark ? 0xfff6a9de : 0xff9a3179),
+  };
+
   ({Color canvas, Color soft, Color ink, Color muted, Color accent}) colors(
     bool dark,
   ) => switch (this) {
@@ -70,6 +76,8 @@ ThemeData notebookTheme(
       ).copyWith(
         primary: accent,
         onPrimary: inverse,
+        tertiary: highContrast ? accent : palette.traceStart(dark),
+        onTertiary: inverse,
         secondary: muted,
         onSecondary: inverse,
         secondaryContainer: soft,

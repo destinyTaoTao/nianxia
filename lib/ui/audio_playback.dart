@@ -411,6 +411,7 @@ class _WaveSliderState extends State<_WaveSlider> {
                         painter: _WavePainter(
                           peaks,
                           value / widget.duration,
+                          colors.tertiary,
                           colors.primary,
                           colors.onSurfaceVariant,
                         ),
@@ -468,11 +469,17 @@ class _WaveSliderState extends State<_WaveSlider> {
 }
 
 class _WavePainter extends CustomPainter {
-  const _WavePainter(this.peaks, this.fraction, this.active, this.inactive);
+  const _WavePainter(
+    this.peaks,
+    this.fraction,
+    this.start,
+    this.active,
+    this.inactive,
+  );
 
   final List<double> peaks;
   final double fraction;
-  final Color active, inactive;
+  final Color start, active, inactive;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -486,6 +493,15 @@ class _WavePainter extends CustomPainter {
     paint
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 2.2;
+    final played = Paint()
+      ..color = active
+      ..strokeCap = paint.strokeCap
+      ..strokeWidth = paint.strokeWidth;
+    if (start != active && cursor > 0) {
+      played.shader = LinearGradient(colors: [start, active])
+          .createShader(Rect.fromLTWH(0, 0, cursor, size.height));
+    }
+    paint.color = inactive.withValues(alpha: .65);
     for (var i = 0; i < count; i++) {
       final end = (i + 1) * peaks.length ~/ count;
       var peak = 0.0;
@@ -495,11 +511,10 @@ class _WavePainter extends CustomPainter {
       if (peak <= 0) continue;
       final x = (i + .5) * size.width / count;
       final height = math.sqrt(peak) * (center - 5);
-      paint.color = x <= cursor ? active : inactive.withValues(alpha: .65);
       canvas.drawLine(
         Offset(x, center - height),
         Offset(x, center + height),
-        paint,
+        x <= cursor ? played : paint,
       );
     }
     paint
@@ -512,6 +527,7 @@ class _WavePainter extends CustomPainter {
   bool shouldRepaint(_WavePainter oldDelegate) =>
       oldDelegate.peaks != peaks ||
       oldDelegate.fraction != fraction ||
+      oldDelegate.start != start ||
       oldDelegate.active != active ||
       oldDelegate.inactive != inactive;
 }

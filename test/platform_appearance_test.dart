@@ -9,6 +9,7 @@ import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/app/capture_session_controller.dart';
 import 'package:nianxia/ui/app.dart';
 import 'package:nianxia/ui/native_recorder.dart';
+import 'package:nianxia/ui/recording_signal.dart';
 import 'package:nianxia/ui/theme.dart';
 
 import 'support/ui_native_capture.dart';
@@ -296,6 +297,34 @@ void main() {
       await pumpStorageAndSettle(tester);
     },
   );
+  testWidgets('录音计时只显示真实流逝时间，紧凑或减少动态时保留整秒', (tester) async {
+    Future<void> show(int ms, {bool compact = false, bool reduce = false}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reduce),
+              child: RecordingClock(elapsedMs: ms, compact: compact),
+            ),
+          ),
+        );
+    await show(61990);
+    expect(find.text('01:01.9'), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    try {
+      expect(find.bySemanticsLabel('录音时长 01:01'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('01:01.9'), findsOneWidget);
+    await show(61990, compact: true);
+    expect(find.text('01:01'), findsOneWidget);
+    await show(61990, reduce: true);
+    expect(find.text('01:01'), findsOneWidget);
+    await show(120000);
+    expect(find.text('02:00.0'), findsOneWidget);
+  });
+
   test('body and helper token contrast reaches 4.5 in both themes', () {
     double contrast(Color a, Color b) {
       final x = a.computeLuminance(), y = b.computeLuminance();
@@ -315,12 +344,25 @@ void main() {
             contrast(colors.primary, colors.onPrimary),
             greaterThanOrEqualTo(4.5),
           );
+          if (high || palette == NotebookPalette.graphite) {
+            expect(colors.tertiary, colors.primary);
+          } else {
+            expect(colors.tertiary, isNot(colors.primary));
+          }
           for (final surface in [
             theme.scaffoldBackgroundColor,
             theme.colorScheme.surfaceContainer,
             theme.colorScheme.surface,
             theme.colorScheme.surfaceContainerHigh,
           ]) {
+            for (final value in [0.0, .25, .5, .75, 1.0]) {
+              final trace = Color.lerp(colors.tertiary, colors.primary, value)!;
+              expect(
+                contrast(trace, surface),
+                greaterThanOrEqualTo(4.5),
+                reason: '$palette $brightness $high at $value',
+              );
+            }
             expect(
               contrast(colors.primary, surface),
               greaterThanOrEqualTo(4.5),

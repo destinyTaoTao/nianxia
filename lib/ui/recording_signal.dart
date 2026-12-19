@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'common.dart';
 import 'platform_controls.dart';
 
 /// The circle is a record action. The square is the corresponding stop action.
@@ -33,6 +34,54 @@ class RecordingKey extends StatelessWidget {
               color: color,
               borderRadius: BorderRadius.circular(stop ? 6 : 24),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Uses the recorder's active duration. No independent ticker runs in the
+/// widget, so a pause also freezes the fractional part of the display.
+class RecordingClock extends StatelessWidget {
+  const RecordingClock({
+    super.key,
+    required this.elapsedMs,
+    required this.compact,
+  });
+
+  final int elapsedMs;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final whole = durationText(elapsedMs);
+    return Semantics(
+      label: '录音时长 $whole',
+      excludeSemantics: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
+          TextSpan(
+            text: whole,
+            children: [
+              if (!compact && !PlatformControls.reduceMotion(context))
+                TextSpan(
+                  text: '.${elapsedMs ~/ 100 % 10}',
+                  style: TextStyle(
+                    color: theme.colorScheme.primary,
+                    fontSize: 32,
+                    letterSpacing: 0,
+                  ),
+                ),
+            ],
+          ),
+          style: theme.textTheme.headlineMedium!.copyWith(
+            fontSize: compact ? 34 : 54,
+            fontWeight: FontWeight.w400,
+            letterSpacing: -1,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ),
@@ -109,6 +158,7 @@ class _RecordingSignalState extends State<RecordingSignal> {
                     samples,
                     widget.sequence,
                     widget.paused ? scheme.onSurfaceVariant : scheme.primary,
+                    widget.paused ? scheme.onSurfaceVariant : scheme.tertiary,
                     scheme.outlineVariant,
                   ),
                 ),
@@ -119,11 +169,17 @@ class _RecordingSignalState extends State<RecordingSignal> {
 }
 
 class _SignalPainter extends CustomPainter {
-  const _SignalPainter(this.samples, this.sequence, this.ink, this.line);
+  const _SignalPainter(
+    this.samples,
+    this.sequence,
+    this.ink,
+    this.start,
+    this.line,
+  );
 
   final List<double> samples;
   final int sequence;
-  final Color ink, line;
+  final Color ink, start, line;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -150,6 +206,10 @@ class _SignalPainter extends CustomPainter {
     paint
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
+    if (start != ink && cursor > 0) {
+      paint.shader = LinearGradient(colors: [start, ink])
+          .createShader(Rect.fromLTWH(0, 0, cursor, size.height));
+    }
     for (int i = 0; i < samples.length; i++) {
       final x = cursor - (i + 1) * 5;
       if (x < 1.5) break;
@@ -164,5 +224,6 @@ class _SignalPainter extends CustomPainter {
   bool shouldRepaint(_SignalPainter oldDelegate) =>
       sequence != oldDelegate.sequence ||
       ink != oldDelegate.ink ||
+      start != oldDelegate.start ||
       line != oldDelegate.line;
 }

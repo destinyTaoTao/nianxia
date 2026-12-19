@@ -325,23 +325,7 @@ class _RecorderState extends State<_Recorder> {
                 ),
                 const SizedBox(height: 10),
                 if (capture.hasTake) ...[
-                  Semantics(
-                    label: '录音时长 ${durationText(capture.elapsed)}',
-                    excludeSemantics: true,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        durationText(capture.elapsed),
-                        style: Theme.of(context).textTheme.headlineMedium!
-                            .copyWith(
-                              fontSize: compact ? 34 : 54,
-                              fontWeight: FontWeight.w400,
-                              letterSpacing: -1,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                      ),
-                    ),
-                  ),
+                  RecordingClock(elapsedMs: capture.elapsed, compact: compact),
                   if (!compact) const SizedBox(height: 12),
                   RecordingSignal(
                     level: capture.amplitude,
