@@ -159,6 +159,60 @@ void main() {
       );
     },
   );
+  testWidgets('恢复入口在屏幕底部时，大字下仍能直接读到完整的恢复结果', (tester) async {
+    tester.view.physicalSize = const Size(360, 700);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 32);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    late File archive;
+    await storageRead(tester, () async {
+      await source.saveText('待恢复的内容');
+      archive = await BackupService(source).export();
+    });
+    picker.select = () async => _Picked(archive);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          book: book,
+          themeMode: ThemeMode.light,
+          onTheme: (_) async => true,
+        ),
+      ),
+    );
+    await pumpStorageAndSettle(tester);
+    final button = find.text('恢复备份');
+    await tester.scrollUntilVisible(
+      button,
+      280,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await Scrollable.ensureVisible(tester.element(button), alignment: 1);
+    await pumpStorageAndSettle(tester);
+    await tester.tap(button);
+    await pumpStorageAndSettle(tester);
+    await tester.tap(find.text('选择备份'));
+    final summary = find.textContaining('新增 1，跳过 0，冲突 0');
+    for (var i = 0; i < 90 && summary.evaluate().isEmpty; i++) {
+      await pumpStorageAndSettle(tester);
+    }
+    expect(summary.hitTestable(), findsOneWidget);
+    final rect = tester.getRect(summary);
+    expect(
+      rect.top,
+      greaterThanOrEqualTo(tester.getRect(find.byType(ListView)).top),
+    );
+    expect(rect.bottom, lessThanOrEqualTo(700 - 32));
+    expect(
+      (await storageRead(tester, () => book.records)).single.body,
+      '待恢复的内容',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('diagnostic export requires content preview before sharing', (
     tester,
   ) async {
@@ -210,6 +264,46 @@ void main() {
     await pumpStorageAndSettle(tester);
     expect(shares, 0);
   });
+  testWidgets('诊断不可用时反馈跟随诊断入口，大字下无溢出，也不显示在备份卡片中', (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final diag = LocalDiagnostics(Directory('${home.path}/diagnostics'));
+    await storageRead(tester, diag.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          book: book,
+          themeMode: ThemeMode.dark,
+          onTheme: (_) async => true,
+          diagnostics: diag,
+        ),
+      ),
+    );
+    await pumpStorageAndSettle(tester);
+    final button = find.text('预览诊断导出');
+    await tester.scrollUntilVisible(
+      button,
+      320,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await Scrollable.ensureVisible(tester.element(button), alignment: 1);
+    await pumpStorageAndSettle(tester);
+    await tester.tap(button);
+    await pumpStorageAndSettle(tester);
+    final feedback = find.textContaining('诊断暂不可用');
+    expect(feedback.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(feedback).dy,
+      greaterThan(tester.getBottomLeft(button).dy),
+    );
+    expect(tester.getBottomLeft(feedback).dy, lessThanOrEqualTo(700));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('new backup password confirms exact text and rejects mismatch', (
     tester,
   ) async {
@@ -275,14 +369,18 @@ void main() {
         350,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.text('恢复备份'));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('恢复备份')),
+        alignment: 1,
+      );
       await pumpStorageAndSettle(tester);
       await tester.tap(find.text('恢复备份'));
       await pumpStorageAndSettle(tester);
       await tester.tap(find.text('选择备份'));
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.pump();
-      await tester.ensureVisible(find.text('取消操作'));
-      await tester.pump();
+      expect(find.text('取消操作').hitTestable(), findsOneWidget);
       await tester.tap(find.text('取消操作'));
       await tester.pump();
       selection.complete(_Picked(archive));

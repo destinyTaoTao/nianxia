@@ -62,11 +62,14 @@ class _SettingsPageState extends State<SettingsPage> {
       BackupService(widget.book, diagnostics: widget.diagnostics);
   bool busy = false;
   bool previewingDiagnostics = false;
+  bool feedbackForDiagnostics = false;
+  final feedbackKey = GlobalKey();
   bool cancelRequested = false;
   void requestCancel() {
     cancelRequested = true;
-    backup.cancelled = true;
+    if (!feedbackForDiagnostics) backup.cancelled = true;
     setState(() => status = '正在取消，请等待当前阶段结束');
+    revealFeedback();
   }
 
   double? progress;
@@ -230,13 +233,69 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  // Reveal just the active operation, without jumping on each progress tick.
+  void revealFeedback() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = feedbackKey.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      }
+    });
+  }
+
+  void beginOperation(
+    String? message, {
+    bool diagnostics = false,
+    double? initial,
+  }) {
+    setState(() {
+      feedbackForDiagnostics = diagnostics;
+      busy = true;
+      cancelRequested = false;
+      progress = initial;
+      status = message;
+    });
+    revealFeedback();
+  }
+
+  void finishOperation() {
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      progress = null;
+      previewingDiagnostics = false;
+    });
+    if (status != null) revealFeedback();
+  }
+
+  Widget operationFeedback() => Padding(
+    key: feedbackKey,
+    padding: const EdgeInsets.only(top: 16, bottom: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (busy) ...[
+          LinearProgressIndicator(value: progress),
+          TextButton(
+            onPressed: cancelRequested ? null : requestCancel,
+            child: const Text('取消操作'),
+          ),
+        ],
+        if (status != null) Semantics(liveRegion: true, child: Text(status!)),
+      ],
+    ),
+  );
+
   Future<void> export() => exportChoice();
   Future<void> exportChoice({
     bool encrypted = false,
     bool readable = false,
   }) async {
     if (busy) return;
-    cancelRequested = false;
     Uint8List? password;
     if (encrypted) {
       password = await requestBackupPassword(context, creating: true);
@@ -255,11 +314,7 @@ class _SettingsPageState extends State<SettingsPage> {
       password?.fillRange(0, password.length, 0);
       return;
     }
-    setState(() {
-      busy = true;
-      progress = 0;
-      status = '正在生成${readable ? '可读导出' : '备份'}';
-    });
+    beginOperation('正在生成${readable ? '可读导出' : '备份'}', initial: 0);
     File? file;
     try {
       file = encrypted
@@ -285,12 +340,7 @@ class _SettingsPageState extends State<SettingsPage> {
     } finally {
       password?.fillRange(0, password.length, 0);
       await cleanupExport(file);
-      if (mounted) {
-        setState(() {
-          busy = false;
-          progress = null;
-        });
-      }
+      finishOperation();
     }
   }
 
@@ -339,8 +389,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> diagnosticExport() async {
     final diagnostics = widget.diagnostics;
     if (busy || diagnostics == null) return;
-    cancelRequested = false;
-    setState(() => busy = true);
+    beginOperation(null, diagnostics: true);
     File? file;
     try {
       final preview = await diagnostics.previewExport();
@@ -358,6 +407,7 @@ class _SettingsPageState extends State<SettingsPage> {
       );
       if (!approved || !mounted || cancelRequested) return;
       setState(() => previewingDiagnostics = false);
+      revealFeedback();
       file = await diagnostics.export();
       if (!mounted) return;
       await shareGenerated(file, '念下诊断信息');
@@ -365,12 +415,7 @@ class _SettingsPageState extends State<SettingsPage> {
       if (mounted) setState(() => status = userError(e));
     } finally {
       await cleanupExport(file);
-      if (mounted) {
-        setState(() {
-          busy = false;
-          previewingDiagnostics = false;
-        });
-      }
+      finishOperation();
     }
   }
 
@@ -385,12 +430,7 @@ class _SettingsPageState extends State<SettingsPage> {
       return;
     }
     if (!mounted || busy) return;
-    cancelRequested = false;
-    setState(() {
-      busy = true;
-      progress = null;
-      status = '请选择备份文件';
-    });
+    beginOperation('请选择备份文件');
     PickerCache? cache;
     try {
       final selected = await FilePicker.pickFile(type: FileType.any);
@@ -432,12 +472,7 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     } finally {
       releasePickedCopies(cache);
-      if (mounted) {
-        setState(() {
-          busy = false;
-          progress = null;
-        });
-      }
+      finishOperation();
     }
   }
 
@@ -546,7 +581,14 @@ class _SettingsPageState extends State<SettingsPage> {
     },
     child: Scaffold(
       appBar: AppBar(title: Text(widget.modelsFirst ? '离线功能' : '设置')),
-      body: ReadingWidth(
+      body: settingsContent(context),
+    ),
+  );
+
+  Widget settingsContent(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: ReadingWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
@@ -763,19 +805,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                  if (busy && !previewingDiagnostics) ...[
-                    const SizedBox(height: 16),
-                    LinearProgressIndicator(value: progress),
-                    TextButton(
-                      onPressed: requestCancel,
-                      child: const Text('取消操作'),
-                    ),
-                  ],
-                  if (status != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Semantics(liveRegion: true, child: Text(status!)),
-                    ),
+                  if (!feedbackForDiagnostics && (busy || status != null))
+                    operationFeedback(),
                 ],
               ),
             ),
@@ -796,14 +827,22 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
             if (widget.diagnostics != null)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('本地诊断'),
-                subtitle: const Text('只含阶段、耗时和安全错误码，保留最多 7 天'),
-                trailing: TextButton(
-                  onPressed: busy ? null : diagnosticExport,
-                  child: const Text('预览诊断导出'),
-                ),
+              Column(
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('本地诊断'),
+                    subtitle: const Text('只含阶段、耗时和安全错误码，保留最多 7 天'),
+                    trailing: TextButton(
+                      onPressed: busy ? null : diagnosticExport,
+                      child: const Text('预览诊断导出'),
+                    ),
+                  ),
+                  if (feedbackForDiagnostics &&
+                      !previewingDiagnostics &&
+                      (busy || status != null))
+                    operationFeedback(),
+                ],
               ),
             if (widget.startupNotice != null)
               Padding(
@@ -827,8 +866,8 @@ class _SettingsPageState extends State<SettingsPage> {
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _ImportModelDialog extends StatefulWidget {
