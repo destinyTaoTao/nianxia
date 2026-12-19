@@ -49,7 +49,12 @@ class _AudioPlaybackState extends State<AudioPlayback> {
   void update() {
     final active = playback.owns(owner);
     // Audio position reports should not repaint every row in the timeline.
-    if (!active && !expanded && blocked == playback.blocked) return;
+    if (widget.inlineId != null &&
+        !active &&
+        !expanded &&
+        blocked == playback.blocked) {
+      return;
+    }
     if (active && !expanded) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !playback.owns(owner)) return;
@@ -187,7 +192,25 @@ class _AudioPlaybackState extends State<AudioPlayback> {
             Row(
               children: [
                 Expanded(
-                  child: Text('原始音频', style: theme.textTheme.bodyMedium),
+                  child: LayoutBuilder(
+                    builder: (context, space) {
+                      final style = theme.textTheme.bodyMedium;
+                      final em = MediaQuery.textScalerOf(context)
+                          .scale(style?.fontSize ?? 16);
+                      return Text(
+                        space.maxWidth < 4 * em + 4 ? '原音' : '原始音频',
+                        semanticsLabel: '原始音频',
+                        style: style,
+                      );
+                    },
+                  ),
+                ),
+                _SpeedButton(
+                  speed: playback.speed,
+                  next: playback.nextSpeed,
+                  onPressed: enabled && !playback.changingSpeed
+                      ? () => unawaited(playback.cycleSpeed(owner))
+                      : null,
                 ),
                 if (inline)
                   IconButton(
@@ -234,12 +257,68 @@ class _AudioPlaybackState extends State<AudioPlayback> {
                 ),
               ],
             ),
-            if (current && playback.error != null)
+            if (current && (playback.error ?? playback.speedError) != null)
               Semantics(
                 liveRegion: true,
-                child: Text(playback.error!, style: theme.textTheme.bodySmall),
+                child: Text(
+                  playback.error ?? playback.speedError!,
+                  style: theme.textTheme.bodySmall,
+                ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SpeedButton extends StatelessWidget {
+  const _SpeedButton({
+    required this.speed,
+    required this.next,
+    required this.onPressed,
+  });
+  final double speed, next;
+  final VoidCallback? onPressed;
+
+  String format(double value) =>
+      value == value.truncate() ? value.toInt().toString() : value.toString();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: '切换回放速度',
+      excludeFromSemantics: true,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(52, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+        ),
+        onPressed: onPressed,
+        child: Semantics(
+          label: '回放速度',
+          value: '${format(speed)} 倍',
+          hint: '切换到 ${format(next)} 倍',
+          excludeSemantics: true,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 44, maxWidth: 64),
+            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
+            decoration: ShapeDecoration(
+              shape: const StadiumBorder(),
+              color: colors.primary.withValues(alpha: speed == 1 ? .07 : .14),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${format(speed)}×',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

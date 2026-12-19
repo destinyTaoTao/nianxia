@@ -304,6 +304,10 @@ void main() {
         await tester.tap(find.byTooltip('前进 15 秒'));
         await pumpStorageAndSettle(tester);
         expect(device.position, const Duration(seconds: 15));
+        await tester.tap(find.byTooltip('切换回放速度'));
+        await pumpStorageAndSettle(tester);
+        expect(find.text('1.25×'), findsOneWidget);
+        expect(device.rate, 1.25);
         await capture(tester, 'timeline-${mode.name}');
         tester.view.physicalSize = const Size(320, 800);
         tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -315,6 +319,8 @@ void main() {
         await pumpStorageAndSettle(tester);
         expect(device.playing, isFalse);
         expect(tester.takeException(), isNull);
+        expect(find.text('原音'), findsOneWidget);
+        expect(find.byTooltip('切换回放速度').hitTestable(), findsOneWidget);
         await capture(tester, 'timeline-large-${mode.name}');
         expect(find.byTooltip('收起回放').hitTestable(), findsOneWidget);
         await tester.tap(find.byTooltip('收起回放'));
@@ -337,6 +343,7 @@ void main() {
         await pumpStorageAndSettle(tester);
         expect(find.text('00:18'), findsOneWidget);
         expect(device.starts, 1);
+        expect(find.text('1.25×'), findsOneWidget);
         await capture(tester, 'playback-${mode.name}');
         expect(tester.takeException(), isNull);
       } finally {

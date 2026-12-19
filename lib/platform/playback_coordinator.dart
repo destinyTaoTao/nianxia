@@ -32,6 +32,7 @@ abstract interface class PlaybackOutput implements Listenable {
   Future<void> pause();
   Future<void> stop();
   Future<void> seek(Duration position);
+  Future<void> setSpeed(double speed);
   Future<void> close();
 }
 
@@ -116,6 +117,9 @@ class _DeviceOutput extends ChangeNotifier implements PlaybackOutput {
     // A pause/mute acknowledgement above is the capture safety boundary.
     await player.stop();
   }
+
+  @override
+  Future<void> setSpeed(double speed) => player.setSpeed(speed);
 
   @override
   Future<void> seek(Duration position) {
@@ -212,6 +216,84 @@ class PlaybackCoordinator extends ChangeNotifier {
     changed();
   }
 
+  static const _speeds = [1.0, 1.25, 1.5, 2.0, .75];
+  double _speed = 1;
+  double? _deviceSpeed = 1;
+  double get speed => _speed;
+  double get nextSpeed =>
+      _speeds[(_speeds.indexOf(_speed) + 1) % _speeds.length];
+  bool changingSpeed = false;
+  String? speedError;
+
+  Future<void> cycleSpeed(Object owner) {
+    if (blocked ||
+        busy ||
+        changingSpeed ||
+        currentOwner != null && !owns(owner)) {
+      return Future.value();
+    }
+    final next = nextSpeed;
+    speedError = null;
+    // Selecting a rate in a detail view must not open a decoder. At EOF the
+    // native player may still be marked playing, so defer until explicit Play.
+    if (!owns(owner) ||
+        loadedPath == null ||
+        error != null ||
+        output.completed) {
+      _speed = next;
+      changed();
+      return Future.value();
+    }
+    final epoch = generation;
+    changingSpeed = true;
+    changed();
+    final work = _tail.then((_) async {
+      try {
+        if (closed || epoch != generation || blocked) return;
+        if (output.completed) {
+          _speed = next;
+        } else {
+          await _applySpeed(next, fallback: _speed, epoch: epoch);
+        }
+      } finally {
+        changingSpeed = false;
+        changed();
+      }
+    });
+    _tail = work;
+    return work;
+  }
+
+  Future<void> _applySpeed(
+    double requested, {
+    required double fallback,
+    required int epoch,
+  }) async {
+    bool current() => !closed && epoch == generation && !blocked;
+    // just_audio updates its local clock before the platform acknowledges the
+    // change. An interrupted request can still have changed the next clock.
+    _deviceSpeed = null;
+    try {
+      await output.setSpeed(requested);
+      _deviceSpeed = requested;
+      if (current()) _speed = requested;
+    } catch (_) {
+      if (!current()) return;
+      try {
+        await output.setSpeed(fallback);
+        _deviceSpeed = fallback;
+        if (current()) {
+          _speed = fallback;
+          speedError = '无法切换速度，已恢复可用的速度。';
+        }
+      } catch (_) {
+        if (!current()) return;
+        error = '无法确认回放速度，请重试。';
+        await _confirmStop().catchError((Object _) {});
+      }
+    }
+  }
+
   Future<void> toggle(
     Object owner,
     String path, {
@@ -226,6 +308,7 @@ class PlaybackCoordinator extends ChangeNotifier {
     currentOwner = owner;
     busy = true;
     error = null;
+    speedError = null;
     changed();
     final work = _tail.then((_) async {
       if (closed || epoch != generation || blocked) return;
@@ -264,6 +347,12 @@ class PlaybackCoordinator extends ChangeNotifier {
             await device.seek(startAt ?? Duration.zero);
           }
           if (closed || epoch != generation || blocked) return;
+          if (_deviceSpeed != _speed) {
+            await _applySpeed(_speed, fallback: 1, epoch: epoch);
+            if (closed || epoch != generation || blocked || error != null) {
+              return;
+            }
+          }
           // just_audio's play future completes at EOF, not when play begins.
           unawaited(
             device.play().catchError((Object _) {

@@ -109,6 +109,15 @@ Future<void> writeRecordingCheckpoint() async {
   await partial.rename(output.path);
 }
 
+// Match ValidationResultProvider before writing a receipt. An unreadable
+// metric otherwise looks like a missing result to the device runner.
+bool validValidationMetrics(Map<String, num> metrics) {
+  final key = RegExp(r'^[A-Za-z0-9_]{1,64}$');
+  return metrics.length <= 128 &&
+      metrics.keys.every(key.hasMatch) &&
+      metrics.values.every((value) => value.isFinite);
+}
+
 Map<String, Object?> validationResult({
   required bool passed,
   Map<String, num> metrics = const {},
@@ -118,9 +127,11 @@ Map<String, Object?> validationResult({
   if (!RegExp(
         r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
       ).hasMatch(runId) ||
-      !RegExp(r'^[a-z-]{1,64}$').hasMatch(testCase) ||
-      metrics.values.any((value) => !value.isFinite)) {
+      !RegExp(r'^[a-z-]{1,64}$').hasMatch(testCase)) {
     throw StateError('缺少有效的验证运行标识。');
+  }
+  if (!validValidationMetrics(metrics)) {
+    throw StateError('验证指标格式无效。');
   }
   return {
     'applicationId': validationApplicationId,

@@ -137,6 +137,7 @@ void main() {
       const external = '另一个版本\n保留条件，不自动得出结论。';
       const edited = '核对后的正文\n保留原话，并核对新的条件。';
       final input = find.byKey(const Key('body-editor'));
+      final rateMetrics = <String, int>{};
       try {
         final parent = await clip(original);
         now = DateTime(2026, 11, 19, 10, 15);
@@ -173,8 +174,44 @@ void main() {
                 playback.position.inMilliseconds > 100 &&
                 find.byKey(const Key('audio-waveform')).evaluate().isNotEmpty,
           );
+          Future<void> changeSpeed(double expected) async {
+            await tester.tap(find.byTooltip('切换回放速度'));
+            await waitFor(
+              () => playback.speed == expected && !playback.changingSpeed,
+            );
+            expect(playback.speedError, isNull);
+            expect(playback.error, isNull);
+          }
+
+          final beforeSpeed = playback.position;
+          for (final speed in [1.25, 1.5, 2.0]) {
+            await changeSpeed(speed);
+            expect(playback.playing, isTrue);
+          }
+          final start = playback.position;
+          expect(
+            start.inMilliseconds,
+            greaterThanOrEqualTo(beforeSpeed.inMilliseconds - 75),
+          );
+          final watch = Stopwatch()..start();
+          await Future<void>.delayed(const Duration(milliseconds: 600));
+          final progress = (playback.position - start).inMilliseconds;
+          watch.stop();
+          rateMetrics['doubleSpeedPermille_${mode.name}'] =
+              (1000 * progress / watch.elapsedMilliseconds).round();
+          expect(
+            progress / watch.elapsedMilliseconds,
+            inInclusiveRange(1.5, 2.5),
+          );
           await tester.tap(find.byTooltip('暂停原音频'));
           await waitFor(() => !playback.playing);
+          final atPause = playback.position;
+          await changeSpeed(.75);
+          expect(playback.playing, isFalse);
+          expect(
+            (playback.position - atPause).inMilliseconds.abs(),
+            lessThan(150),
+          );
           await tester.tap(find.byTooltip('前进 15 秒'));
           await waitFor(() => playback.position.inMilliseconds >= 7800);
           await tester.tap(find.byTooltip('后退 15 秒'));
@@ -185,6 +222,9 @@ void main() {
           await waitFor(() => find.byType(Slider).evaluate().isEmpty);
           await tapText(latest.title);
           await shot('detail-${mode.name}');
+          expect(find.text('0.75×'), findsOneWidget);
+          await changeSpeed(1);
+          expect(playback.playing, isFalse);
           await play();
           expect(playback.loadedPath, book.audioPath(parent));
           await shot('playing-${mode.name}');
@@ -349,6 +389,8 @@ void main() {
             'sourceRows': rows,
             ...screenshots.metrics,
             'actualPlayback': 1,
+            'speedLevels': 5,
+            ...rateMetrics,
             'pauseAndSeek': 1,
             'timelinePlayback': 1,
             'waveformFromPcm': 1,

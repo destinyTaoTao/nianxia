@@ -11,6 +11,18 @@ void main() {
     'temporaryRoots': [root, '/data/user/0/$app/code_cache'],
   };
 
+  test('回执指标遵守 Android 读取边界，拒绝设备端无法发布的结果', () {
+    expect(validValidationMetrics({'doubleSpeedPermille_dark': 2000}), isTrue);
+    expect(validValidationMetrics({'a' * 64: 1.25}), isTrue);
+    for (final key in ['', 'speed.dark', 'speed-dark', 'x' * 65, '速度']) {
+      expect(validValidationMetrics({key: 1}), isFalse);
+    }
+    expect(validValidationMetrics({'speed': double.infinity}), isFalse);
+    final metrics = {for (var i = 0; i < 128; i++) 'sample_$i': i};
+    expect(validValidationMetrics(metrics), isTrue);
+    expect(validValidationMetrics({...metrics, 'extra': 0}), isFalse);
+  });
+
   test('真实测试包及其私有缓存才能通过验证边界', () {
     expect(
       isIsolatedValidationIdentity(

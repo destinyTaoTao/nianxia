@@ -257,6 +257,17 @@ elif ('read' in sys.argv or 'cat' in sys.argv) and os.environ.get('FAKE_RELEASE_
         self.assertNotIn('Traceback', result.stderr)
         self.assertFalse(any('build' in c or 'install' in c for c in self.calls()))
 
+    def test_metrics_match_android_provider_key_limits(self):
+        report = self.root / 'metrics.json'
+        for key in ('', 'speed.dark', 'speed-dark', 'x' * 65, '速度', 1):
+            with self.subTest(key=key), self.assertRaises(validation.ValidationError):
+                validation.write_evidence(
+                    report, args=SimpleNamespace(target='acceptance', mode='release'),
+                    apk={'sha256': 'a' * 64, 'bytes': 100}, formal_before='', offline=False,
+                    data={'applicationId': validation.TEST_ID, 'runId': 'synthetic',
+                          'case': 'detail-edit', 'passed': True, 'metrics': {key: 2000}})
+            self.assertFalse(report.exists())
+
     def test_post_publication_cleanup_failure_does_not_misreport_receipt(self):
         class CleanupFailure(tempfile.TemporaryDirectory):
             def cleanup(self):

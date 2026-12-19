@@ -152,7 +152,7 @@ def write_evidence(path, *, args, apk, data, formal_before, offline,
                    process_restart=None):
     metrics = data.get('metrics', {})
     if (not isinstance(metrics, dict) or len(metrics) > 128
-            or any(not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}', name)
+            or any(not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_]{1,64}', name)
                    or type(value) not in (int, float)
                    or (isinstance(value, float) and not math.isfinite(value))
                    for name, value in metrics.items())):

@@ -30,6 +30,22 @@ class OutputFixture extends ChangeNotifier implements PlaybackOutput {
   Object? failure;
   Completer<void>? stopGate, loadGate, seekGate;
   final seekRequests = <Duration>[];
+  final rates = <double>[];
+  Completer<void>? speedGate;
+  double rate = 1;
+  int speedFailures = 0;
+  @override
+  Future<void> setSpeed(double value) async {
+    rates.add(value);
+    // just_audio updates its clock before the native result is known.
+    rate = value;
+    await speedGate?.future;
+    if (speedFailures > 0) {
+      speedFailures--;
+      throw StateError('Unable to apply speed');
+    }
+  }
+
   bool failLoad = false, failStop = false, failSeek = false, failClose = false;
   final loads = <String>[];
   final heard = <String>[];
@@ -203,6 +219,9 @@ void main() {
             AppLifecycleState.resumed,
           );
         }
+        if (output.speedGate != null && !output.speedGate!.isCompleted) {
+          output.speedGate!.complete();
+        }
         if (output.seekGate != null && !output.seekGate!.isCompleted) {
           output.seekGate!.complete();
         }
@@ -298,6 +317,114 @@ void main() {
     expect(output.loads, isEmpty);
     await play(tester);
     expect(output.position.inMilliseconds, inInclusiveRange(400, 600));
+  });
+
+  checkPlayback('详情预选、播放及暂停时可变速，不重载也不跳转', (tester) async {
+    await launch(tester);
+    final button = find.byTooltip('切换回放速度');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(48));
+    expect(find.text('1×'), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    try {
+      final rate = tester.getSemantics(find.bySemanticsLabel('回放速度'));
+      expect(rate.value, '1 倍');
+      expect(rate.hint, '切换到 1.25 倍');
+    } finally {
+      semantics.dispose();
+    }
+    await tester.tap(button);
+    await tester.pump();
+    expect(find.text('1.25×'), findsOneWidget);
+    expect(output.rates, isEmpty);
+    expect(output.loads, isEmpty);
+    await play(tester);
+    expect(output.rate, 1.25);
+    output.position = const Duration(milliseconds: 430);
+    await tester.tap(button);
+    await until(tester, () => output.rate == 1.5 && !owner.changingSpeed);
+    expect(output.playing, isTrue);
+    await tester.tap(find.byTooltip('暂停原音频'));
+    await until(tester, () => !output.playing);
+    for (final value in [2.0, .75, 1.0]) {
+      await tester.tap(button);
+      await until(tester, () => output.rate == value && !owner.changingSpeed);
+      expect(output.playing, isFalse);
+    }
+    expect(output.rates, [1.25, 1.5, 2, .75, 1]);
+    expect(output.starts, 1);
+    expect(output.loads, hasLength(1));
+    expect(output.seekRequests, isEmpty);
+    expect(output.position.inMilliseconds, 430);
+  });
+
+  checkPlayback('变速失败会补偿播放器时钟，原音可继续播放并重试', (tester) async {
+    await launch(tester);
+    await play(tester);
+    final button = find.byTooltip('切换回放速度');
+    output.speedFailures = 1;
+    await tester.tap(button);
+    await until(tester, () => owner.speedError != null);
+    expect(output.rates, [1.25, 1]);
+    expect(output.rate, 1);
+    expect(output.playing, isTrue);
+    expect(owner.error, isNull);
+    expect(find.textContaining('无法切换速度'), findsOneWidget);
+    await tester.tap(button);
+    await until(tester, () => owner.speed == 1.25);
+    expect(owner.speedError, isNull);
+    expect(output.starts, 1);
+  });
+
+  checkPlayback('两次变速均失败时停止输出，重试后确认使用原速', (tester) async {
+    final token = Object();
+    await drive(tester, owner.toggle(token, book.audioPath(root)));
+    output.speedFailures = 2;
+    await drive(tester, owner.cycleSpeed(token));
+    expect(owner.error, contains('速度'));
+    expect(output.playing, isFalse);
+    await drive(tester, owner.toggle(token, book.audioPath(root)));
+    expect(output.rates, [1.25, 1, 1]);
+    expect(output.playing, isTrue);
+    expect(owner.error, isNull);
+  });
+
+  checkPlayback('末尾切换速度不会让设备在未经点按时恢复播放', (tester) async {
+    final token = Object();
+    await drive(tester, owner.toggle(token, book.audioPath(root)));
+    output.end();
+    await drive(tester, owner.cycleSpeed(token));
+    expect(owner.speed, 1.25);
+    expect(output.rates, isEmpty);
+    expect(output.starts, 1);
+    expect(owner.playing, isFalse);
+    await drive(tester, owner.toggle(token, book.audioPath(root)));
+    expect(output.rates, [1.25]);
+    expect(output.starts, 2);
+  });
+
+  checkPlayback('迟到的变速不会污染下一条记录，麦克风不等待变速', (tester) async {
+    final first = Object(), second = Object();
+    await drive(tester, owner.toggle(first, book.audioPath(root)));
+    final gate = output.speedGate = Completer<void>();
+    final pending = owner.cycleSpeed(first);
+    await until(tester, () => output.rates.isNotEmpty);
+    await drive(
+      tester,
+      PlaybackCoordinator.startCapture(book, () async {
+        expect(output.playing, isFalse);
+        expect(gate.isCompleted, isFalse);
+        await owner.cycleSpeed(first);
+      }),
+    );
+    final next = owner.toggle(second, book.audioPath(child));
+    gate.complete();
+    await drive(tester, Future.wait([next, pending]));
+    expect(output.rates, [1.25, 1]);
+    expect(output.rate, 1);
+    expect(owner.speed, 1);
+    expect(output.heard, [book.audioPath(root), book.audioPath(child)]);
   });
 
   checkPlayback('播放到末尾后拖回前面，只定位不自动出声', (tester) async {
