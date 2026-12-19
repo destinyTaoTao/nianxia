@@ -62,6 +62,10 @@ class IosIsolatedConfigurationTest(unittest.TestCase):
         common = (ROOT / 'ios/Flutter/Runtime.xcconfig').read_text()
         self.assertIn('#include "Generated.xcconfig"', common)
         self.assertIn('OTHER_LDFLAGS = $(inherited) -Wl,-u,_OrtGetApiBase', common)
+        flags = [line.split('=', 1)[1].split() for line in common.splitlines()
+                 if line.startswith('OTHER_LDFLAGS =')]
+        self.assertEqual(len(flags), 1)
+        self.assertIn('-Wl,-u,_SherpaOnnxCreateOfflineRecognizer', flags[0])
 
 
 class IosRuntimeSourceTest(unittest.TestCase):

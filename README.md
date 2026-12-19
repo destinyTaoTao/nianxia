@@ -249,7 +249,7 @@ flutter build ios --config-only --release --no-codesign
 flutter build ios --release --no-codesign
 ```
 
-iOS 使用 `Runner.xcworkspace`，隔离验证用 `--flavor isolated`。原 ONNX Runtime Pod 归档已返回 404。`ios/Specs` 保留原依赖关系和 1.15.1 版本，C 接口取自[微软 NuGet 包](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.15.1)，Objective-C 包装取自[该版本对应提交](https://github.com/microsoft/onnxruntime/tree/baeece44ba075009c6bfe95891a8c1b3d4571cb3/objectivec)。两份归档都锁定 SHA-256，首次安装需下载约 313 MiB，应用只链接目标 iOS 组件。更新时应一起核对版本、源码提交、摘要及两类架构的 `OrtGetApiBase`，并用真机实际加载两个模型。归档前仍需在 Xcode 检查合并后的隐私报告及可选云服务的数据披露。
+iOS 使用 `Runner.xcworkspace`，隔离验证用 `--flavor isolated`。原 ONNX Runtime Pod 归档已返回 404。`ios/Specs` 保留原依赖关系和 1.15.1 版本，C 接口取自[微软 NuGet 包](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.15.1)，Objective-C 包装取自[该版本对应提交](https://github.com/microsoft/onnxruntime/tree/baeece44ba075009c6bfe95891a8c1b3d4571cb3/objectivec)。两份归档都锁定 SHA-256，首次安装需下载约 313 MiB，应用只链接目标 iOS 组件。[运行时链接配置](ios/Flutter/Runtime.xcconfig)在所有构建模式保留 `OrtGetApiBase` 和 `SherpaOnnxCreateOfflineRecognizer`，后者用于防止裁剪仅由 Dart 动态调用的语音框架。更新依赖时应一起核对版本、源码提交、摘要和设备与模拟器架构的符号。构建后用 `otool -L` 检查 Runner 是否加载 `SherpaOnnxC`，再在真机实际加载两个模型。归档前仍需在 Xcode 检查合并后的隐私报告及可选云服务的数据披露。
 
 Android 采用已通过配置阶段的 Gradle **8.14.3** / AGP **8.13.1** / Kotlin **2.2.21**。Flutter 对这组版本有将来移除支持的提示；升级时须重新跑插件与同包推理验证。本次没有跳过依赖检查或降低验证断言。若 Gradle 插件仓库握手失败，可在**本机专用** Gradle user home 的 init.d 中优先配置官方 Maven Central / Google，保持工程仓库不指向非官方镜像。GitHub 资产下载失败时，可从同一官方 release 的 assets API 获取文件，并保留 wrapper / SQLite 既有 SHA-256 核验。
 

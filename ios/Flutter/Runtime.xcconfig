@@ -1,3 +1,4 @@
 #include "Generated.xcconfig"
-// The ONNX Runtime plugin resolves this C symbol with Dart FFI at runtime.
-OTHER_LDFLAGS = $(inherited) -Wl,-u,_OrtGetApiBase
+// Dart FFI looks up both libraries at runtime. Keep the static ORT entry
+// point and a reference to the dynamic speech framework under dead stripping.
+OTHER_LDFLAGS = $(inherited) -Wl,-u,_OrtGetApiBase -Wl,-u,_SherpaOnnxCreateOfflineRecognizer
