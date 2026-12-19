@@ -1,10 +1,31 @@
 # 念下 · nianxia
 
-本地优先的语音灵感本。Android / iOS Flutter 工程，记录与查找分开，原文始终保留。当前为开发试用版本，真机验收尚未完成。
+本地优先的语音灵感本。无需登录即可录音和写字，准备好离线模型后可以在设备上转写、按语义查找。原音、原始转写与编辑后的正文分别保留。
+
+## 0.1.0 试用
+
+- **记一下**　底部点按开始录音。向下滑动可收起面板，暂停后继续写入同一条录音。两分钟到时自动收尾。也可以按住说话、松手保存，或直接写文字。
+- **回听**　点时间线上的录音时长，原地播放。拖动波形定位，可前后跳 15 秒或切换倍速。点正文查看原始转写、追加内容或添加日历事项。
+- **找一下**　输入关键词或点搜索框右侧的话筒。语音识别结果可以修改，点「查找」后才执行。查询不会新增记录。
+- **外观**　默认「石墨」跟随系统。设置中可选择「冰川」或「星云」，也可单独固定浅色、深色。
+
+<p>
+  <img src="docs/validation/2026-12-19-voice-memos/empty-light.png" width="23%" alt="石墨配色的首次启动页面">
+  <img src="docs/validation/2026-12-19-voice-memos/recorder-dark.png" width="23%" alt="录音面板、波形与计时">
+  <img src="docs/validation/2026-12-19-voice-memos/timeline-dark.png" width="23%" alt="星云配色的时间线内回放">
+  <img src="docs/validation/2026-12-19-voice-memos/home-glacier-light.png" width="23%" alt="冰川配色的连续手记">
+</p>
+
+Android ARM64 体验包使用独立应用 ID 和调试签名。构建见 [Android 交付](#android-交付)。正式签名、完整 iOS 构建与双端真机验收仍待完成。录音前无需下载模型，备份默认可直接读取，请妥善保存。
+
+主机检查运行 `bash tool/check.sh`。查看 [本轮界面与验收结果](docs/validation/2026-12-19-voice-memos/README.md)、[交互设计](docs/mvp-design.md) 或 [数据与模型说明](#模型与隐私)。
+
+<details>
+<summary>历史验收与架构记录（2026 年 11 月）</summary>
 
 当前主机门禁运行 `bash tool/check.sh`。近期证据见 [首页与收藏深页加载](docs/validation/2026-11-28-record-timeline/README.md)、[查找结果一致性](docs/validation/2026-11-28-search-refresh/README.md)、[搜索原文与分页](docs/validation/2026-11-28-search-evidence/README.md)、[可选云整理](docs/validation/2026-11-28-cloud-transport/README.md)、[日历核对](docs/validation/2026-11-28-calendar/README.md)、[Android 隔离验收](docs/validation/2026-11-28-guarded-acceptance/README.md)、[转写与音频校验](docs/validation/2026-11-28-speech-runtime/README.md)、[语义推理](docs/validation/2026-11-28-semantic-runtime/README.md)、[模型准备](docs/validation/2026-11-28-model-store/README.md)、[后台任务](docs/validation/2026-11-28-background-jobs/README.md)、[录音保存与恢复](docs/validation/2026-11-27-capture-recovery/README.md) 和 [备份与存储](docs/validation/2026-11-27-backup-storage/README.md)。双端验收范围见 [T14 验收矩阵](docs/validation/2026-11-26-t14-automatic/acceptance-matrix.md)。
 
-## 当前架构与 UI 验证（2026-11-14）
+## 架构与 UI 验证（2026-11-14）
 
 已落地摘要分页、可恢复本地任务、有界脱敏诊断，以及批准的深浅主题、录音收起/返回、恢复资料管理、备份密码与取消流程。Android独立包通过真实锁屏采集、实际120秒上限、强杀恢复、Flutter引擎销毁重连；实验age备份通过互操作及完整恢复链路。完整清单、复现和未执行项目见 [最终验收报告](docs/validation/2026-11-13-architecture-ui/final-report.md)。
 
@@ -96,7 +117,7 @@ Android API36 / SQLite 3.54.1：独立 `.test` 包通过 2 个检索业务场景
 
 本机收音故障已定位到 API36 虚拟音频层的小缓冲导致 `pcm_readi I/O error` 后持续补静音。使用经过 SHA 校验的私有系统镜像副本调整缓冲，保留原 SDK、同一 AVD 数据盘和正式 App。实体扬声器→MOONDROP Rays USB 真麦克风→正式 App 的 24.576 秒录音、完整转写和回放通过，语音查询与确认查找通过，冷启动后再次通过。用户暂时不方便口述，个人自然语音质量留待体验。
 
-原有5条记录、5个音频和全部模型文件字段/哈希保持一致；新增保留1条标明麦克风测试的录音，当前6条。下次重启须使用 `ANDROID_SDK_ROOT=... python3 tool/emulator_microphone.py`，避免普通启动恢复旧配置。工具不结束正在运行的模拟器、不清数据，14项工具测试通过。具体命令、适用版本、截图和回退见 [模拟器麦克风说明](docs/android-emulator-microphone.md)。下方保留之前的排查与验收记录。
+当时核对了原始资料和模型摘要，并保留了一条标明麦克风测试的录音。缓冲区设置、镜像摘要校验与本机适用范围见 [模拟器麦克风工具](tool/emulator_microphone.py)。该工具的默认启动参数针对当时的专用环境，会启用宿主麦克风。当前隔离验收只使用合成音频。
 
 ## 数据安全与升级保障（2026-11-12）
 
@@ -108,15 +129,15 @@ Android API36 / SQLite 3.54.1：独立 `.test` 包通过 2 个检索业务场景
 
 ## 模拟器覆盖升级验收（2026-11-12）
 
-已使用 `adb -s emulator-5554 install -r` 覆盖安装正式 Release，未卸载或清数据；新旧签名一致，安装后 APK SHA 与本次构建一致。升级前先归档数据库、WAL、音频与模型。schema 1→2 后及全部验收结束时，原4条记录的12个原始字段逐值一致，原4个WAV和6个模型目录文件SHA-256均一致。当前保留原4条及1条标为“升级回归测试”的带音频样例，5条语义索引就绪；正式App停在深色首页。
+当时在专用模拟器上做了正式 Release 覆盖安装，未卸载或清数据；新旧签名一致，安装后 APK SHA 与本次构建一致。升级前先归档数据库、WAL、音频与模型。schema 1→2 后及全部验收结束时，原4条记录的12个原始字段逐值一致，原4个WAV和6个模型目录文件SHA-256均一致。当前保留原4条及1条标为“升级回归测试”的带音频样例，5条语义索引就绪；正式App停在深色首页。
 
 实际操作：原生录音停止落盘、失败保留、测试音频恢复后自动转写、回放到结尾和重新转写、关键词与非原文语义查询均已检查。正向转写使用已知合成WAV经系统文件选择器导入，不能代表自然麦克风口述通过；SDK注入未得到有效语音，不宣称收音问题已解决。测试结束恢复宿主麦克风入口为开启，无录音或注入任务运行。
 
 正式设置页生成v2备份（5条/5音频）；系统分享无本地保存目标，使用ADB将已生成包另存到Downloads，并取消分享，没有发送到云服务。ZIP CRC、原始字段和音频SHA校验通过。系统选择器重复导入显示“新增0、跳过5、冲突0”；只删除本轮新增样例后再恢复显示“新增1、跳过4、冲突0”，样例正文/转写/修订与音频SHA恢复一致。最终完整性检查通过，无临时查询文件或待清理日志。Downloads保留 `nianxia-upgrade-roundtrip-v2.zip` 供手动体验。
 
-发现并修复两处提示：无正文的失败录音不再显示“等待转写”；共享识别引擎不再声称查询音频已保留，文件保留由业务层处理。两处均有回归；`tool/check.sh`通过（122 Flutter、7 Python、analyzer clean），Android隔离模型5场景重新通过，ARM64 Release构建并再次覆盖安装。截图：[升级后首页](docs/screenshots/android-upgraded-home.png)、[样例转写详情](docs/screenshots/android-upgraded-transcription.png)、[语义找回](docs/screenshots/android-upgraded-semantic.png)、[删除样例后恢复](docs/screenshots/android-upgraded-restore.png)、[查询失败提示](docs/screenshots/android-upgraded-query-error.png)。
+发现并修复两处提示：无正文的失败录音不再显示“等待转写”；共享识别引擎不再声称查询音频已保留，文件保留由业务层处理。两处均有回归；`tool/check.sh`通过（122 Flutter、7 Python、analyzer clean），Android隔离模型5场景重新通过，ARM64 Release构建并再次覆盖安装。
 
-## 当前完成度（2026-11-10 核查）
+## 完成度（2026-11-10 核查）
 
 整体设计适合个人和小范围试用：快捷记录与查找分开，正文、原始音频和派生结果独立，SQLite 与应用操作层承接一致性，硬件和外部系统留在适配边界。当前首页主次入口明确，沿用中性主题；本轮优先补齐失败恢复，未引入新的架构或控件框架。
 
@@ -141,38 +162,43 @@ Android API36 / SQLite 3.54.1：独立 `.test` 包通过 2 个检索业务场景
 
 采集失败和平台异常由适配边界注入验证，容量回归使用真实临时 SQLite、有效 WAV 和文件；未将模拟器静音音频后端计为真实麦克风验证。Android 构建仍有既有 Gradle/AGP/Kotlin 后续支持和 SDK XML 工具版本提示，未跳过校验。
 
+</details>
+
 ## 已接入的流程
 
 - 文字记录、时间线、详情、修订、收藏、独立追加与整组删除；SQLite 和私有音频持久化。
-- 两分钟短录音、原音频回放、启动恢复检查；先保存，再本地转写。
+- 两分钟短录音、暂停和继续、波形回听、启动恢复检查。音频保存后再本地转写。
 - 关键词/日期查找、BGE 语义增强、临时语音查询；模型不可用保留文字路径。
 - 可信清单固定模型文件和 SHA-256，流式下载后原子启用，默认不下载模型。
-- 系统桌面“记一下 / 找一下”快捷动作、Android 快捷设置录音磁贴与透明胶囊、iOS App Intents 接入、原创声纹便笺图标、黑白灰浅深主题。
+- 系统桌面「记一下 / 找一下」快捷动作、Android 快捷设置录音磁贴与录音胶囊、iOS App Intents、原创声纹便笺图标和三套深浅配色。
 - 手动事项或整理候选进入系统日历编辑器；Android 保存结果显示未确认，iOS 仅 saved 回调表示成功。
 - 用户自带 DeepSeek Key，每次确认单条正文后整理；结果与正文分开，编辑后标过期。不自动重放付费请求。
 - 未加密 ZIP 备份（包含可读文本与 WAV），重复跳过、冲突副本和追加关系重映射。索引可重建。
 
-## 当前视觉样式（便笺布局）
+<details>
+<summary>旧版便笺布局与首页演进（2026 年 11 月）</summary>
 
-按已确认的单列便笺预览落地现有 Flutter UI，继续使用系统控件与项目原创标记，没有新增运行时依赖。默认深色，首页右上角可切换深浅主题，设置仍保留浅色、深色和跟随系统；选择保存在本地，重启后继续使用。首页直接切换全部/收藏，滚动查看完整记录，底部固定“记一下 / 写文字”；收藏追加记录仍可单独找回所属记录。
+## 便笺布局（2026-11-11）
+
+当时采用单列便笺、默认深色，首页右上角可以切换明暗。新版入口与默认值见上方试用说明。
 
 深色使用 #212121 画布、#303030 便笺与输入区、#393939 选中层、#F5F5F5 正文和主按钮、#B4B4B4 辅助文字；浅色使用 #FFFFFF 画布、#F7F7F8 列表、白色便笺、#171717 正文和主按钮、#666666 辅助文字。这些是项目自定 token，不是官方 ChatGPT 标准。便笺 22px 圆角、胶囊按钮，保留 48dp 触控和两倍字体布局。
 
 录音面板使用真实时长与音量，停止成功落盘才反馈；失败仍可重试、确认丢弃或转文字。查找保留关键词即时检索、日期和降级路径，语音识别后可先修改查询，再明确确认查找；查询不会成为笔记。详情保留原文、音频和原始转写，底部固定编辑/追加入口，日历、云端发送确认及独立追加的数据语义保持不变。原始音频播放器在首次播放时才创建，未加载时不开放拖动进度；播放结束恢复播放按钮，单击即可从头重播。
 
-本轮主机 widget 截图：[浅色首页](docs/screenshots/notecard-home-light.png)、[深色首页](docs/screenshots/notecard-home-dark.png)、[录音面板](docs/screenshots/notecard-recorder-dark.png)、[查找](docs/screenshots/notecard-search-dark.png)、[详情](docs/screenshots/notecard-detail-dark.png)。截图使用临时样例与测试采集适配，不表示真机录音、回放或模型质量已经验收。下方保留此前界面迭代和平台验证记录。
+现行设计见 [录音与回听的视觉方向](docs/mvp-design.md#录音与回听的视觉方向2026-12-19)。
 
-2026-11-11：`flutter test` 69 项通过、`flutter analyze` 无问题、Android ARM64 Release 构建并覆盖安装到 `nianxia-api36` / `emulator-5554`（Android 16 / API 36）。实际点击验证录音停止保存、两分钟自动保存、丢弃确认/继续录制、播放/暂停/跳转，文字查找/无结果/模型缺失提示，详情编辑/追加/所属记录，深浅主题、主题冷启动保留以及系统两倍字体。系统字体已恢复 1.0，麦克风权限已恢复，模拟器停在深色首页；原有数据保留，新增合成测试记录仍保留。
+2026-11-11：`flutter test` 69 项通过、`flutter analyze` 无问题、Android ARM64 Release 构建并覆盖安装到 `nianxia-api36`（Android 16 / API 36）。实际点击验证录音停止保存、两分钟自动保存、丢弃确认/继续录制、播放/暂停/跳转，文字查找/无结果/模型缺失提示，详情编辑/追加/所属记录，深浅主题、主题冷启动保留以及系统两倍字体。系统字体已恢复 1.0，麦克风权限已恢复，模拟器停在深色首页；原有数据保留，新增合成测试记录仍保留。
 
 实测修复：明确查找后收起键盘，保留输入期间即时检索；多行摘要不重复标题，也不误删正文中的真实重复首行；新建录音/文字及录音失败转文字保存成功后退出收藏并回到列表顶部，取消保留上下文；主题选择持久化，写入失败时提示且保留原选择。回归覆盖这些路径及 SQLite 只读故障。
 
-本轮 Android 实际截图：[深色首页](docs/screenshots/android-notecard-home-dark.png)、[浅色首页](docs/screenshots/android-notecard-home-light.png)、[录音](docs/screenshots/android-notecard-recorder.png)、[查找](docs/screenshots/android-notecard-search.png)、[详情](docs/screenshots/android-notecard-detail.png)、[系统两倍字体](docs/screenshots/android-notecard-large-font.png)。模拟器采用 `-audio none` 绕过宿主 CoreAudio 初始化阻塞，因此录制/回放验证的是静音音频链路和交互，不代表真实收音或音质通过；上述 UI 检查阶段尚未准备模型；后续完整模型验收结果见“验证”一节。iOS、真机仍未执行。
+模拟器采用 `-audio none` 绕过宿主 CoreAudio 初始化阻塞，因此录制/回放验证的是静音音频链路和交互，不代表真实收音或音质通过；上述 UI 检查阶段尚未准备模型；后续完整模型验收结果见“验证”一节。iOS、真机仍未执行。
 
 视觉验证扩展到浅/深色的首页、查找、详情、设置、编辑和日历表单，并检查小屏、两倍字体及实际可命中的设置入口。52 项主机测试和静态检查通过；独立 Standards / Spec 评审及后续缩放回归已完成。Android 原生运行与截图见当前交付记录，iOS 和真机继续按原安排后移。
 
 后续流程打磨：查找支持一键清空、结果数量、无结果时放宽日期和失败重试；搜索框与结果共同滚动，修复小屏大字加键盘的溢出。录音面板以真实时长、音量和中文状态为中心；日历按事项、时间提醒分组，并修复大字体提醒选项横向溢出。检索算法、录音控制器及系统日历桥未变。
 
-当前截图：[Android 浅色首页](docs/screenshots/android-polish-home-light.png)、[深色首页](docs/screenshots/android-polish-home-dark.png)、[详情](docs/screenshots/android-polish-detail.png)、[设置分组](docs/screenshots/android-polish-settings.png)；[深色编辑页](docs/screenshots/widget-polish-editor-dark.png)为主机 widget 渲染。原生导航验证完成后已返回首页，回放进度轨道与 48dp 手势区域保持可用。
+当时的截图：[Android 浅色首页](docs/screenshots/android-polish-home-light.png)、[深色首页](docs/screenshots/android-polish-home-dark.png)、[详情](docs/screenshots/android-polish-detail.png)、[设置分组](docs/screenshots/android-polish-settings.png)；[深色编辑页](docs/screenshots/widget-polish-editor-dark.png)为主机 widget 渲染。原生导航验证完成后已返回首页，回放进度轨道与 48dp 手势区域保持可用。
 
 本轮流程截图：[查找无结果](docs/screenshots/android-flow-search-empty.png)、[日历分组](docs/screenshots/android-flow-calendar.png)、[两倍字体日历](docs/screenshots/android-flow-calendar-large-type.png)、[浅色录音](docs/screenshots/android-flow-recorder-light.png)、[深色录音](docs/screenshots/android-flow-recorder-dark.png)。录音截图与确认丢弃流程使用模拟器临时 `-audio none` 后端，不能作为真实采集或回放验收。
 
@@ -185,6 +211,8 @@ Android API36 / SQLite 3.54.1：独立 `.test` 包通过 2 个检索业务场景
 沿用现有中性色、系统字体、原创标记及减少动态效果；记录行缩短间距，查找页减少技术术语。两倍字体时次级动作纵向排列。新增应用操作回归覆盖最近三条与完整列表、模型未准备到就绪的提示变化，并扩大记录列表的大字及触控验证。44 项主机测试、分析器和 ARM64 Release 构建通过；本轮 Standards / Spec 独立静态评审均未发现新增确定性问题，不代表 iOS 或真机已验收。
 
 运行截图：[新版首页](docs/screenshots/android-dashboard-light.png)、[深色首页](docs/screenshots/android-dashboard-dark.png)、[离线功能准备](docs/screenshots/android-model-preparation.png)。Android 模拟器实际检查了模型准备入口、完整列表及收藏、文字编辑返回、已有记录查找和深浅主题切换；当前模拟器保留在新版首页。
+
+</details>
 
 ## 快捷呼出录音
 
@@ -206,11 +234,15 @@ iOS 接入“记一下/找一下”App Intents，可供系统快捷指令及操�
 
 ```sh
 flutter pub get
-flutter analyze
-flutter test
-flutter run -d <device-id>
+bash tool/check.sh
 flutter build apk --debug --target-platform android-arm64
-# 下面三步需要完整 Xcode、Flutter 默认 Swift Package Manager 和 CocoaPods
+```
+
+仅需调试时，用 `flutter devices` 核对专用测试设备。Android 可运行 `flutter run -d "${ANDROID_SERIAL:?请显式指定专用测试设备}"`，iOS 隔离环境另加 `--flavor isolated`。
+
+iOS 构建需要完整 Xcode、Flutter 默认 Swift Package Manager 和 CocoaPods。
+
+```sh
 flutter build ios --config-only --release --no-codesign
 (cd ios && pod install --deployment --no-repo-update)
 flutter build ios --release --no-codesign
@@ -244,11 +276,18 @@ Android 语音和 embedding 使用 sherpa 携带的 ORT 1.28.2；embedding 通�
 
 ## 验证
 
+当前 Android 隔离测试、离线用例及适用环境见 [验收记录](docs/validation/2026-12-19-voice-memos/README.md)。在专用测试设备上使用 `tool/run_isolated_validation.py`，明确指定设备和独立测试包。请勿对含个人资料的应用运行原生集成测试。
+
+<details>
+<summary>2026 年 11 月模型补验与安全复盘</summary>
+
 2026-11-11 完整模型补验：Android API 36 ARM64 中，SenseVoice 与 BGE 已在正式应用私有目录就绪，四个文件 SHA-256 与固定清单一致。飞行模式、Wi-Fi/移动数据关闭、`Active default network: none` 下，五个原生场景通过：ASR/BGE 同包推理、原生 PCM 录音与回放、公开及已知 TTS 语音识别、录音落盘→后台转写→语音查询确认→语义结果→编辑/删除索引、静音失败仍保留原音频且查询不入库。完整场景在 integration debug 包执行，正式 Release 覆盖安装后再次确认模型就绪及正常入口；主机测试 70 项、静态检查和 ARM64 Release 构建通过。
 
-实测修复模型校验尚未完成时提前显示“下载模型”的问题：现在显示“正在检查本地模型…”，完成后显示已就绪或下载入口，避免误触重复下载；延期校验回归先失败再通过。截图：[模型就绪](docs/screenshots/android-models-ready.png)、[录音转写详情](docs/screenshots/android-model-recording-transcribed-detail.png)、[语音查询确认](docs/screenshots/android-model-voice-query-review.png)、[语义结果](docs/screenshots/android-model-semantic-voice-result.png)、[无关查询无结果](docs/screenshots/android-model-semantic-unrelated-empty.png)。
+实测修复模型校验尚未完成时提前显示“下载模型”的问题：现在显示“正在检查本地模型…”，完成后显示已就绪或下载入口，避免误触重复下载；延期校验回归先失败再通过。
 
 测试执行事故：首次 `flutter drive` 未带 `--keep-app-running`，驱动结束时默认卸载并清除了模拟器应用数据，旧记录未能从备份/快照恢复。模型已从同 SHA-256 的公开缓存恢复；该次结束时正式笔记库为空，未恢复旧记录。现已通过恢复入口加入下文四条新音频样例。测试已改为独立包和私有目录，并实测运行前后正式笔记、音频的完整归档 SHA-256 一致；以下命令使用隔离入口。网络、正常字体和麦克风授权已恢复，最终回到深色首页；未做真机收音或自然口述质量验收。
+
+</details>
 
 主测试边界是应用操作与可观察持久结果，主机测试使用真实临时 SQLite/文件。原生能力单独验证，替身结果不表示硬件或系统通过。运行截图可通过以下可选参数生成，字体文件仅用于本地视觉检查，不打包或提交系统字体：
 
@@ -261,12 +300,16 @@ flutter test test/visual_test.dart \
 
 Android 模型测试使用独立包 `app.nianxia.nianxia.test`（桌面名“念下·测试”）。所有 `integration_test/` 目标和 `tool/manual_audio_demo.dart` 目标在任何构建模式中都固定使用该包名；普通 Debug 也与正式 Release 隔离。测试入口校验自身私有缓存路径，仅使用 `/data/local/tmp/nianxia-models` 的可信公开模型，笔记写入测试包的临时目录。正式 App 的私有数据目录不参与测试。
 
-先按固定清单准备模型及官方 `zh.wav` 到本机，`MODEL_FIXTURES` 包含 `sensevoice.int8.onnx`、`tokens.txt`、`bge.int8.onnx`、`vocab.txt`、`zh.wav`，然后使用唯一推荐入口：
+先按固定清单准备模型及官方 `zh.wav` 到本机，`MODEL_FIXTURES` 包含 `sensevoice.int8.onnx`、`tokens.txt`、`bge.int8.onnx`、`vocab.txt`、`zh.wav`，在下列命令执行前，将 `ANDROID_SERIAL` 显式设为已核对的专用模拟器序列号。
 
 ```sh
-ANDROID_SERIAL=emulator-5554 ANDROID_SDK_ROOT=/absolute/android MODEL_FIXTURES=/absolute/fixtures tool/stage_android_models.sh
-python3 tool/run_android_model_tests.py --target smoke
-python3 tool/run_android_model_tests.py --target full
+: "${ANDROID_SERIAL:?请显式指定专用测试模拟器}"
+export ANDROID_SERIAL
+export ANDROID_SDK_ROOT=/absolute/android
+export MODEL_FIXTURES=/absolute/fixtures
+tool/stage_android_models.sh
+python3 tool/run_android_model_tests.py --device "$ANDROID_SERIAL" --target smoke
+# full 需先准备下方三段测试音频。
 ```
 
 脚本固定 Debug、模型目标白名单和 `--keep-app-running`，只接受 QEMU 模拟器；安装前通过 aapt 核对 `.test` 包名，使用 `adb install -r`，安装失败即停止，无卸载/清数据回退。安装、授权或驱动失败也会再次核对正式 App 的安装路径。`ANDROID_SDK_ROOT` 与 Flutter/JDK 按本机配置，Flutter 不在 PATH 时可设置 `FLUTTER_BIN`。脚本的错误包、真实设备、安装/授权/驱动失败分支由 `python3 -m unittest discover -s tool/tests` 验证，已加入 `tool/check.sh`。
@@ -279,14 +322,18 @@ say -v Tingting -r 165 -o /tmp/nianxia-query.aiff '怎样优化数据库的查�
 ffmpeg -y -i /tmp/nianxia-note.aiff -ar 16000 -ac 1 -c:a pcm_s16le /tmp/nianxia-note.wav
 ffmpeg -y -i /tmp/nianxia-query.aiff -ar 16000 -ac 1 -c:a pcm_s16le /tmp/nianxia-query.wav
 ffmpeg -y -f lavfi -i anullsrc=r=16000:cl=mono -t 1 -c:a pcm_s16le /tmp/nianxia-silence.wav
-adb -s emulator-5554 push /tmp/nianxia-note.wav /data/local/tmp/nianxia-models/note.wav
-adb -s emulator-5554 push /tmp/nianxia-query.wav /data/local/tmp/nianxia-models/query.wav
-adb -s emulator-5554 push /tmp/nianxia-silence.wav /data/local/tmp/nianxia-models/silence.wav
+adb -s "${ANDROID_SERIAL:?请显式指定专用测试模拟器}" push /tmp/nianxia-note.wav /data/local/tmp/nianxia-models/note.wav
+adb -s "${ANDROID_SERIAL:?请显式指定专用测试模拟器}" push /tmp/nianxia-query.wav /data/local/tmp/nianxia-models/query.wav
+adb -s "${ANDROID_SERIAL:?请显式指定专用测试模拟器}" push /tmp/nianxia-silence.wav /data/local/tmp/nianxia-models/silence.wav
+python3 tool/run_android_model_tests.py --device "$ANDROID_SERIAL" --target full
 ```
 
 完整集成包含真实 ASR/BGE、原生 PCM/回放、录音后台转写、语音确认后查找、查询清理、语义正负对照和编辑/删除索引。测试音频仅替换麦克风输入边界，模型、文件、SQLite与控件均真实。截图位于测试包的 `code_cache/model-check-results`，通过 `adb exec-out run-as app.nianxia.nianxia.test cat <路径>` 提取。测试结束无需覆盖安装正式 App。
 
 这条测试是原生推理与采集/回放的适配测试，不能代替 50 条真实口述、30 条人工标注查询、离线网络检查、来电/锁屏/强杀、真实日历提醒、性能与发热验收。荣耀 Magic8、iPhone 17 的设备结果、iOS 签名安装与真实付费调用仍需相应设备和用户主动提供的测试条件。未完成的 GitHub Issue 保持打开。
+
+<details>
+<summary>2026 年 11 月的音频样例和麦克风排查</summary>
 
 ## 模拟器手动体验音频样例
 
@@ -298,17 +345,22 @@ adb -s emulator-5554 push /tmp/nianxia-silence.wav /data/local/tmp/nianxia-model
 
 预置查询为“怎样加快数据库的查询速度”“周末去公园走走拍照”“讨论产品原型和交互方案”“番茄炒蛋怎么做”。这些与记录全文不同，供语义找回对照。预置输入不代表真实麦克风收音通过。
 
-本次安全测试回归：7 项 Python 脚本测试、71 项 Flutter 主机测试、静态检查通过，五个原生场景通过（包含播放结束后单击重播）。在正式 App 已有四条新样例时运行隔离测试，运行前后笔记与音频完整归档 SHA-256 均为 `705f8b6c2c2a5292f46432d648bfc8a9942e870c6a4eec3d3b300d79b9389544`。四种预置语音查询均已实际点击识别并找回对应记录，详情重新转写通过。截图：[正式样例](docs/screenshots/android-safe-formal-samples.png)、[语音确认](docs/screenshots/android-safe-voice-review.png)、[语义结果](docs/screenshots/android-safe-semantic-result.png)。
+本次安全测试回归：7 项 Python 脚本测试、71 项 Flutter 主机测试、静态检查通过，五个原生场景通过（包含播放结束后单击重播）。在正式 App 已有四条新样例时运行隔离测试，运行前后笔记与音频完整归档 SHA-256 均为 `705f8b6c2c2a5292f46432d648bfc8a9942e870c6a4eec3d3b300d79b9389544`。四种预置语音查询均已实际点击识别并找回对应记录，详情重新转写通过。
 
 ### 真实麦克风补验（2026-11-11）
 
 已取消模拟器进程的 `QEMU_AUDIO_IN_DRV=none`，恢复 `coreaudio` 并启用 `-allow-host-audio`。当前宿主输入为 MOONDROP Rays USB；macOS 直接采集正常，本轮 Android 读取音频未再复现 CoreAudio 初始化卡住。但实体扬声器拾音对照在 Android 端电平仍偏低，未通过有效语音检查；48kHz 输入与 SDK 注入对照也未解决，已撤回实验设置，不运行实时桥接服务。用户当前不方便口述，因此真实说话转写和语音查找仍未验收，不能将入口已开启视为修复完成。正式 App 现有数据已先备份，未重装或清除；生产录音逻辑和语音检测门槛未变。
+
+</details>
 
 ## 来源与许可
 
 模型归属：SenseVoiceSmall / FunASR，BGE / BAAI；转换分发：k2-fsa 的 csukuangfj 与 Xenova。SenseVoice 依据 [官方模型卡](https://huggingface.co/FunAudioLLM/SenseVoiceSmall)及 [FunASR 模型许可](docs/licenses/FunASR-MODEL-LICENSE.txt)，BGE 为 [MIT](https://huggingface.co/BAAI/bge-small-zh-v1.5)。运行时及 Dart 依赖许可可在应用“版本与开源许可”中查看。源码归属和模型许可分别核对，不能将 sherpa 的 Apache-2.0 直接当作权重许可。
 
 DeepSeek 请求使用 `deepseek-v4-flash` 兼容别名，明确关闭思考并使用非流式 JSON 输出。2026-11-10 核对[官方模型说明](https://api-docs.deepseek.com/quick_start/pricing/)：该旧别名仍被接受，原对应模型已退役，实际由 DeepSeek-V4.1-Flash-1017 提供服务；因此不能将请求中的别名视为锁定的模型版本。[请求参数](https://api-docs.deepseek.com/api/create-chat-completion/)与[JSON 输出规则](https://api-docs.deepseek.com/guides/json_mode/)仍兼容当前实现，包括空白响应检查。固定官方 HTTPS 地址，不允许任意 Base URL。此核对未调用付费 API；格式与来源校验不保证语义完全正确，整理结果仍需用户核对。
+
+<details>
+<summary>早期实现检查、评审与模拟器记录</summary>
 
 ## Standards
 
@@ -374,3 +426,5 @@ Release 包还在模拟器中通过实际界面完成了文字创建、持久显
 本阶段独立审阅未发现新增的确定性规格偏差。提醒核对、息屏保存、重复入口保护保持既定范围；iOS 和真机延期项不计为已完成。本阶段新增确定性问题：Standards 0，Spec 0。
 
 本阶段运行截图：[提醒计划](docs/screenshots/android-calendar-plan.png)、[接收端字段](docs/screenshots/android-calendar-editor.png)、[通知](docs/screenshots/android-calendar-notification.png)、[取消回执](docs/screenshots/android-calendar-cancel.png)、[强杀恢复](docs/screenshots/android-recovery.png)、[息屏保存](docs/screenshots/android-screen-off-saved.png)、[条件性定时通知](docs/screenshots/android-calendar-scheduled.png)、[来电保存](docs/screenshots/android-call-saved.png)。
+
+</details>

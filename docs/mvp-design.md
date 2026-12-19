@@ -2,9 +2,9 @@
 
 状态：已发布为 [GitHub Issue #1](https://github.com/destinyTaoTao/nianxia/issues/1)，标记 ready-for-agent，以该规格为实施基线。技术候选仍需验证，正式名称和图标定稿不阻塞技术验证。
 
-## 当前实施补充（2026-11-14）
+## 当前实施补充（2026-12-19）
 
-本文件保留原MVP范围；本轮架构与UI决策以 [批准规格](superpowers/specs/2026-11-13-architecture-and-interaction-design.md) 为补充，最新实际结果见 [验收报告](validation/2026-11-13-architecture-ui/final-report.md)。核心使用深浅中性主题、顶部查找/写文字、底部单一录音；Android Material3，iOS无原生玻璃验收证据时使用实色，并遵循减少动态/透明度与高对比偏好。
+范围沿用 [架构与交互规格](superpowers/specs/2026-11-13-architecture-and-interaction-design.md)。首页顶部查找，底部按住说话、点按录音和写文字。默认石墨配色，明暗跟随系统。保留减少动态效果、高对比度和不透明背景。当前界面以第 3 节录音与回听设计为准，见 [本轮验收](validation/2026-12-19-voice-memos/README.md) 和 [早期架构验证](validation/2026-11-13-architecture-ui/final-report.md)。
 
 原始资料schema2与备份v2保持；摘要分页、独立任务缓存、脱敏诊断及恢复管理已实现。原生后台录音与age密码备份处于受控门禁：Android独立包有实测证据，完整iOS/Xcode及两台真机尚未接入，因此普通应用没有默认启用它们。早期候选技术的历史文字不作为本轮已达标承诺；真实手机质量、P95、热量/电池、系统日历保存/提醒仍需实机验收。
 
@@ -77,7 +77,7 @@
 
 三个主要页面：时间线首页、查找页、记录详情；设置为次级入口，录音为底部面板。无需登录、首页仪表盘或独立 AI 标签页。
 
-静态方向草图见 [SVG](ui-direction.svg) / [PNG 预览](ui-direction.png)。它说明布局与配色，不是可交互原型或已实现界面。
+初版布局保留为设计历史。当前实现见 [界面与录音截图](validation/2026-12-19-voice-memos/README.md)。
 
 | 界面 | 布局与操作 |
 | --- | --- |
@@ -214,4 +214,4 @@
 | [Flutter 架构建议](https://docs.flutter.dev/app-architecture/recommendations) | UI/数据分层，领域层按需要引入 |
 | [OWASP 移动安全](https://cheatsheetseries.owasp.org/cheatsheets/Mobile_Application_Security_Cheat_Sheet.html) | 凭证不硬编码、安全存储、最小数据暴露 |
 
-模型与平台接口见[技术核验记录](mvp-technical-findings.md)。官方资料说明可行路径，不表示本仓库已集成或真机已达标。
+固定的模型来源、文件名和摘要见 [模型清单](../assets/models.json)。平台能力的验证范围见 [验收记录](validation/2026-12-19-voice-memos/README.md)。
