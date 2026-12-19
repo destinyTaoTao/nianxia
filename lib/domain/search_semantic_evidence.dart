@@ -1,6 +1,7 @@
 import 'search_answer_evidence.dart';
 import 'search_event_time.dart';
 import 'search_fact_context.dart';
+import 'search_field_evidence.dart';
 import 'search_payment_evidence.dart';
 import 'search_price_ownership.dart';
 import 'search_value_binding.dart';
@@ -22,19 +23,25 @@ SearchEvidenceFilter? semanticEvidenceFor(String normalized) {
   final event = price == null && payment == null
       ? SearchEventTime.forQuery(normalized, shape: shape)
       : null;
+  final field =
+      shape == null && price == null && payment == null && event == null
+      ? SearchFieldEvidence.forQuery(normalized)
+      : null;
   final asksValue =
       shape != null ||
       binding != null ||
       claim != null ||
       price != null ||
       payment != null ||
-      event != null;
+      event != null ||
+      field != null;
   final context = SearchFactContext.forQuery(normalized, asksValue: asksValue);
   if (!asksValue && context == null) return null;
   return (body, score) =>
       (score == null || context == null || context.permits(body, score)) &&
       (shape == null || shape.hasValue(body, question: normalized)) &&
       (event == null || event.permits(body)) &&
+      (field == null || field.permits(body)) &&
       (binding == null || binding.permits(body)) &&
       (claim == null || claim.permits(body)) &&
       (payment == null || payment.permits(body)) &&
