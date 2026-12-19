@@ -293,6 +293,21 @@ elif ('read' in sys.argv or 'cat' in sys.argv) and os.environ.get('FAKE_RELEASE_
         self.assertIn('emulator', result.stderr)
         self.assertFalse(any('build' in c or 'install' in c for c in self.calls()))
 
+    def test_offline_latency_requires_disconnected_release_emulator_without_mic_grant(self):
+        self.env['FAKE_RELEASE_CASE'] = 'offline-latency'
+        args = ('--target', 'acceptance', '--case', 'offline-latency')
+        for extra in ((), ('--mode', 'release', '--device', 'android-phone')):
+            refused = self.invoke(*args, *extra)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertFalse(any('build' in c or 'install' in c for c in self.calls()))
+        report = self.root / 'latency.json'
+        result = self.invoke(*args, '--mode', 'release', '--evidence', str(report))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        evidence = json.loads(report.read_text())
+        self.assertEqual(evidence['result']['case'], 'offline-latency')
+        self.assertEqual(evidence['offline'], 'default-network-disconnected-settings-restored')
+        self.assertFalse(any('grant' in c for c in self.calls()))
+
     def test_evidence_is_not_published_if_formal_paths_change(self):
         self.env['FORMAL_PATH_CHANGED'] = '1'
         report = self.root / 'evidence.json'

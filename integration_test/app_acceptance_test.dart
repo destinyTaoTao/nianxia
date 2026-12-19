@@ -10,6 +10,8 @@ import 'package:just_audio/just_audio.dart';
 import 'package:nianxia/app/backup.dart';
 import 'package:nianxia/app/notebook.dart';
 import 'package:nianxia/data/model_store.dart';
+import 'package:nianxia/data/pcm_wave.dart';
+import 'package:nianxia/data/pcm_wave_writer.dart';
 import 'package:nianxia/data/record_repository.dart';
 import 'package:nianxia/domain/ports.dart';
 import 'package:nianxia/domain/search_page.dart';
@@ -19,6 +21,7 @@ import 'package:record/record.dart';
 
 import 'support/fixture_record_platform.dart';
 import 'support/isolated_validation.dart';
+import 'support/timing_distribution.dart';
 
 class _NoNetwork extends HttpOverrides {
   int attempts = 0;
@@ -52,12 +55,132 @@ class _HeldResult implements Transcriber {
   }
 }
 
+// Exercise first-page latency with 1000 short rows. Like the 10k load case,
+// this reuses one known vector. It tests lookup cost, not retrieval quality.
+Future<Map<String, int>> _measureShortSearches(
+  Notebook book,
+  LocalModels models,
+  Directory home,
+) async {
+  const size = 1000, samples = 20;
+  const body = '给数据库建立索引，可以加快查询速度。';
+  final vector = await models.embed(body, query: false);
+  final source = RecordRepository(home);
+  try {
+    source.transaction(() {
+      for (var i = 0; i < size; i++) {
+        final record = Record(
+          id: 'short-${i.toString().padLeft(4, '0')}',
+          body: '项目组${(i % samples).toString().padLeft(2, '0')} $body',
+          createdAt: DateTime.utc(2026).add(Duration(seconds: i)),
+          timezone: 'UTC',
+          offsetMinutes: 0,
+        );
+        source.insert(record);
+        source.embedding(record.id, 1, vector);
+      }
+    });
+  } finally {
+    source.close();
+  }
+  await book.repository.waitForSearchIndex();
+  final keyword = <int>[], withModel = <int>[];
+  // Warm storage, model and query execution once. Time distinct query texts.
+  final warm = await book.searchPage(SearchQuery(text: '索引'), embedder: models);
+  expect(warm.entries, hasLength(40));
+  expect(warm.fallbackReason, isNull);
+  for (var i = 0; i < samples; i++) {
+    final token = '项目组${i.toString().padLeft(2, '0')}';
+    final query = SearchQuery(text: token);
+    final timer = Stopwatch()..start();
+    final matches = await book.searchPage(query);
+    timer.stop();
+    keyword.add(timer.elapsedMicroseconds);
+    expect(matches.entries, hasLength(40));
+    expect(matches.entries.every((hit) => hit.snippet.contains(token)), isTrue);
+    timer
+      ..reset()
+      ..start();
+    final ranked = await book.searchPage(query, embedder: models);
+    timer.stop();
+    withModel.add(timer.elapsedMicroseconds);
+    expect(ranked.fallbackReason, isNull);
+    expect(ranked.entries.first.snippet, contains(token));
+  }
+  return {
+    'warmSearchRows': size,
+    'warmSearchSamples': samples,
+    ...timingDistribution('warmKeyword', keyword),
+    ...timingDistribution('warmModelSearch', withModel),
+  };
+}
+
+// This measures synthetic 30 s notes. Keeping a different phrase at
+// the end also catches truncation that a repeated opening sentence would hide.
+Future<Map<String, int>> _measureLongNote(
+  Notebook book,
+  LocalModels models,
+  Uint8List note,
+  Uint8List question,
+) async {
+  const bytesPerSecond = 2 * pcmSampleRate;
+  const gap = bytesPerSecond ~/ 4;
+  final pcm = Uint8List(30 * bytesPerSecond);
+  final tail = pcm.length - question.length;
+  expect(tail, greaterThanOrEqualTo(2 * (note.length + gap)));
+  var copies = 0;
+  for (
+    var offset = 0;
+    offset + note.length + gap <= tail;
+    offset += note.length + gap
+  ) {
+    pcm.setRange(offset, offset + note.length, note);
+    copies++;
+  }
+  pcm.setRange(tail, pcm.length, question);
+  final timings = <int>[];
+  for (var i = 0; i < 20; i++) {
+    final draft = await book.beginCapture();
+    final writer = await PcmWaveWriter.open(
+      draft.path,
+      onLimit: () => fail('30 s is shorter than the recording limit'),
+      onFailure: () => fail('Unable to write synthetic PCM'),
+    );
+    try {
+      writer.add(pcm);
+    } finally {
+      await writer.close();
+    }
+    final saved = await book.finishCapture(draft);
+    expect(saved.durationMs, 30000);
+    final timer = Stopwatch()..start();
+    final accepted = await book.transcribe(saved.id, models);
+    timer.stop();
+    timings.add(timer.elapsedMicroseconds);
+    expect(accepted, isTrue);
+    final text = (await book.get(saved.id))!.transcript!;
+    expect('查询速度'.allMatches(text).length, greaterThanOrEqualTo(2));
+    expect(text.lastIndexOf('性能'), greaterThan(text.lastIndexOf('查询速度')));
+  }
+  return {
+    'longFixtureDurationMs': 30000,
+    'longFixtureRepeatedSentences': copies,
+    'longFixtureEndsVerified': timings.length,
+    ...timingDistribution('longFixtureAsr', timings),
+  };
+}
+
 void main() {
+  const testCase = String.fromEnvironment('VALIDATION_CASE');
+  const minutes = testCase == 'offline-latency' ? 9 : 4;
   final binding = initializeIsolatedValidation();
   testWidgets('isolated offline workflow and measured search', (tester) async {
     await requireIsolatedValidation();
-    const testCase = String.fromEnvironment('VALIDATION_CASE');
-    if (!{'offline-end-to-end', 'performance'}.contains(testCase)) {
+    if (!{
+      'offline-end-to-end',
+      'offline-latency',
+      'performance',
+    }.contains(testCase)) {
       throw StateError('No ordinary smoke substitution for this case');
     }
     await tester.pumpWidget(
@@ -90,8 +213,19 @@ void main() {
       ); // pinned SHA-256 verification
       expect(await store.ready('bge'), isTrue);
       await book.setSearchModelVersion(models.searchModelVersion!);
-      if (testCase == 'offline-end-to-end') {
-        const notePath = '/data/local/tmp/nianxia-models/note.wav';
+      const notePath = '/data/local/tmp/nianxia-models/note.wav';
+      const queryPath = '/data/local/tmp/nianxia-models/query.wav';
+      if (testCase == 'offline-latency') {
+        metrics.addAll(await _measureShortSearches(book, models, home));
+        metrics.addAll(
+          await _measureLongNote(
+            book,
+            models,
+            await readPcmWave(notePath),
+            await readPcmWave(queryPath),
+          ),
+        );
+      } else if (testCase == 'offline-end-to-end') {
         final fixture = FixtureRecordPlatform(notePath);
         RecordPlatform.instance = fixture;
         capture = CaptureController(book);
@@ -140,9 +274,9 @@ void main() {
           (await book.searchPage(SearchQuery(text: '索引'))).entries.single.id,
           source.id,
         );
-        final voiceText = await models.transcribe(
-          '/data/local/tmp/nianxia-models/query.wav',
-        );
+        final voiceTimer = Stopwatch()..start();
+        final voiceText = await models.transcribe(queryPath);
+        metrics['voiceQueryAsrUs'] = voiceTimer.elapsedMicroseconds;
         expect(voiceText, contains('数据库'));
         final voiceQuery = SearchQuery(text: voiceText);
         expect((await book.searchPage(voiceQuery)).entries, isEmpty);
@@ -450,5 +584,5 @@ void main() {
       HttpOverrides.global = previous;
       await home.delete(recursive: true);
     }
-  }, timeout: const Timeout(Duration(minutes: 4)));
+  }, timeout: const Timeout(Duration(minutes: minutes)));
 }

@@ -9,6 +9,7 @@ import 'package:nianxia/platform/capture_controller.dart';
 import 'package:nianxia/ui/app.dart';
 
 import 'support/isolated_validation.dart';
+import 'support/timing_distribution.dart';
 
 class _Sample {
   final timer = Stopwatch();
@@ -38,17 +39,6 @@ class _MeasuredMicrophone extends DeviceMicrophone {
       return block;
     });
   }
-}
-
-Map<String, int> _distribution(String name, List<int> values) {
-  final sorted = values.toList()..sort();
-  int percentile(double p) => sorted[(p * sorted.length).ceil() - 1];
-  return {
-    '${name}FirstUs': values.first,
-    '${name}P50Us': percentile(.50),
-    '${name}P95Us': percentile(.95),
-    '${name}MaxUs': sorted.last,
-  };
 }
 
 void main() {
@@ -158,8 +148,8 @@ void main() {
             'samples': samples,
             'validatedWavs': saved.length,
             'compactPauseResume': 1,
-            ..._distribution('tapToFirstPcm', startUs),
-            ..._distribution('stopToVisibleSave', saveUs),
+            ...timingDistribution('tapToFirstPcm', startUs),
+            ...timingDistribution('stopToVisibleSave', saveUs),
           },
         );
       } catch (_) {

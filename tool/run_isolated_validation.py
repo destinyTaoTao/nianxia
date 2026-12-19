@@ -39,11 +39,11 @@ CASES = {
                 'kill-after-source-commit', 'engine-reconnect', *CAPTURE_RELEASE_KILL_PHASES),
     'backup': ('isolation-smoke', 'cipher-smoke', 'cipher-resources', 'backup-matrix',
                *BACKUP_RELEASE_KILL_PHASES),
-    'acceptance': ('isolation-smoke', 'offline-end-to-end', 'performance', 'search-paging', 'diagnostics', 'local-jobs', 'ui-flows', 'continuous-home', 'theme-performance', 'hold-recording', 'memo-capture', 'explicit-search', 'voice-query', 'detail-edit', 'text-append', 'voice-append', 'search-origin', 'delete-confirmation', 'continuous-workflow'),
+    'acceptance': ('isolation-smoke', 'offline-end-to-end', 'offline-latency', 'performance', 'search-paging', 'diagnostics', 'local-jobs', 'ui-flows', 'continuous-home', 'theme-performance', 'hold-recording', 'memo-capture', 'explicit-search', 'voice-query', 'detail-edit', 'text-append', 'voice-append', 'search-origin', 'delete-confirmation', 'continuous-workflow'),
 }
 TARGETS = {'capture': 'background_capture_test.dart', 'backup': 'backup_crypto_test.dart',
            'acceptance': 'app_acceptance_test.dart'}
-OFFLINE_CASES = ('offline-end-to-end', 'continuous-workflow')
+OFFLINE_CASES = ('offline-end-to-end', 'offline-latency', 'continuous-workflow')
 API24_OFFLINE = 'api24-preconfigured-offline-verified-before-and-after'
 
 
@@ -116,8 +116,9 @@ def parse_args():
     if args.case in RELEASE_KILL_PHASES and (args.platform != 'android'
                                             or args.mode != 'release'):
         parser.error('process recovery requires Android Release')
-    if args.case == 'memo-capture' and (args.platform != 'android' or args.mode != 'release'):
-        parser.error('memo capture sampling requires Android Release')
+    if args.case in ('memo-capture', 'offline-latency') and (args.platform != 'android'
+                                                            or args.mode != 'release'):
+        parser.error('latency sampling requires Android Release')
     if args.theme_trace and (args.platform != 'android' or args.mode != 'profile'
                              or args.target != 'acceptance' or args.case != 'theme-performance'):
         parser.error('theme trace requires Android Profile theme-performance')
@@ -558,7 +559,8 @@ def validate(args, root, flutter, device, emulator_only):
             _start_isolated(adb)
             if args.case in RELEASE_KILL_PHASES:
                 process_restart = restart_isolated_release(adb, run_id, args.case)
-            deadline = time.monotonic() + 240
+            # Allow 20 full 30-second transcriptions even near the 15 s/sample budget.
+            deadline = time.monotonic() + (600 if args.case == 'offline-latency' else 240)
             data = None
             while time.monotonic() < deadline:
                 result_command = ([*adb, 'shell', 'content', 'read', '--uri',
