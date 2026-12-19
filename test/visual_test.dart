@@ -315,12 +315,15 @@ void main() {
         null,
         microphone: mic,
       ).whenComplete(() => recorderClosed = true);
-      for (var i = 0; i < 50 && find.text('停止并保存').evaluate().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
+      Future<void> settleRecording(bool Function() done) async {
+        // Cancellation commits a discard journal and dismisses two routes.
+        // Service both the storage isolate and Flutter's animation clock.
+        for (var i = 0; i < 100 && !done(); i++) {
+          await pumpStorageAndSettle(tester);
+        }
       }
+
+      await settleRecording(() => find.text('停止并保存').evaluate().isNotEmpty);
       await pumpStorageAndSettle(tester);
       expect(find.text('停止并保存'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -373,12 +376,9 @@ void main() {
       await pumpStorageAndSettle(tester);
       expect(find.text('确认丢弃'), findsOneWidget);
       await tester.tap(find.text('确认丢弃'));
-      for (var i = 0; i < 50 && !recorderClosed; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
-      }
+      await settleRecording(() => recorderClosed);
+      expect(book.captureActive, isFalse);
+      expect(find.text('丢弃未完成，请重试。'), findsNothing);
       expect(recorderClosed, isTrue);
       await recorder;
       await pumpStorageAndSettle(tester);
