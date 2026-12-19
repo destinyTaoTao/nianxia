@@ -532,13 +532,14 @@ class _DetailPageState extends State<DetailPage> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 8,
                   children: [
-                    Text(switch (r.transcription) {
-                      'pending' => '待转写，模型就绪后处理',
-                      'running' => '正在本地转写',
-                      'failed' => '转写失败，音频已保留',
-                      'stale' => '正文已改变，旧转写未写回',
-                      _ => '原音频已保留',
-                    }, style: Theme.of(context).textTheme.bodySmall),
+                    if (r.body.isNotEmpty)
+                      Text(switch (r.transcription) {
+                        'pending' => '待转写，模型就绪后处理',
+                        'running' => '正在本地转写',
+                        'failed' => '转写失败，音频已保留',
+                        'stale' => '正文已改变，旧转写未写回',
+                        _ => '原音频已保留',
+                      }, style: Theme.of(context).textTheme.bodySmall),
                     if (r.transcription != 'running')
                       TextButton(
                         onPressed: transcribing ? null : () => transcribe(r),
@@ -577,11 +578,12 @@ class _DetailPageState extends State<DetailPage> {
                     icon: const Icon(Icons.event_outlined),
                     label: const Text('加入日历'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: cloudBusy ? null : () => organize(r),
-                    icon: const Icon(Icons.auto_awesome_outlined),
-                    label: Text(cloudBusy ? '整理中' : '云端整理'),
-                  ),
+                  if (r.body.trim().isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: cloudBusy ? null : () => organize(r),
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: Text(cloudBusy ? '整理中' : '云端整理'),
+                    ),
                 ],
               ),
               if (r.organization != null) ...[
@@ -690,7 +692,13 @@ class _DetailPageState extends State<DetailPage> {
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        child.body.isEmpty ? '语音记录，等待转写' : child.body,
+                        child.body.isNotEmpty
+                            ? child.body
+                            : switch (child.transcription) {
+                                'failed' => '语音记录，转写失败',
+                                'running' => '语音记录，正在转写',
+                                _ => '语音记录，等待转写',
+                              },
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),

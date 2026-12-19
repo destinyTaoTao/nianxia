@@ -134,7 +134,7 @@ void main() {
       await failing.up();
       await waitFor(() => find.text('重试保存').evaluate().isNotEmpty);
       expect((await book.records).length, count);
-      expect(find.text('音频已保存，等待转写'), findsNothing);
+      expect(find.text('音频已保存'), findsNothing);
       expect(
         find.descendant(of: button, matching: find.text('录音未保存')),
         findsOneWidget,

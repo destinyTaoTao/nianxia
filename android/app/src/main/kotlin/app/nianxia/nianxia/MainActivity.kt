@@ -12,6 +12,8 @@ import android.os.Bundle
 import android.os.StatFs
 import android.os.SystemClock
 import android.provider.CalendarContract
+import android.provider.Settings
+import android.net.Uri
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
 import io.flutter.embedding.engine.FlutterEngine
@@ -99,6 +101,20 @@ class MainActivity : FlutterActivity() {
                         launchReady = true
                         result.success(pendingLaunch)
                         pendingLaunch = null
+                    }
+                    "openMicrophoneSettings" -> {
+                        val page = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", packageName, null)
+                        )
+                        try {
+                            startActivity(page)
+                            result.success(true)
+                        } catch (_: ActivityNotFoundException) {
+                            result.success(false)
+                        } catch (_: SecurityException) {
+                            result.success(false)
+                        }
                     }
                     "dismissCapsule" -> { moveTaskToBack(true); result.success(null) }
                     "protectFiles" -> result.success(true) // Private storage; backup disabled in manifest/rules.

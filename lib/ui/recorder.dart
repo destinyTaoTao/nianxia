@@ -235,7 +235,9 @@ class _RecorderState extends State<_Recorder> {
       'resuming' => '正在重新打开麦克风…',
       'discarding' => '正在丢弃…',
       'saving' => widget.query ? '正在本地识别查询' : '正在保存音频',
-      'failed' => widget.query ? '查询未完成' : '录音未保存',
+      'failed' when widget.query => '查询未完成',
+      'failed' when capture.canOpenSettings => '未开始录音',
+      'failed' => '录音未保存',
       _ => '正在准备麦克风',
     };
     return PopScope(
@@ -350,11 +352,12 @@ class _RecorderState extends State<_Recorder> {
                   const SizedBox(height: 14),
                   CaptureLimitHint(elapsedMs: capture.elapsed, recording: true),
                 ],
-                Text(
-                  widget.query ? '仅用于这次查找，不会成为记录' : '最长 2 分钟，到时自动停止保存',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                if (widget.query || capture.state != 'failed')
+                  Text(
+                    widget.query ? '仅用于这次查找，不会成为记录' : '最长 2 分钟，到时自动停止保存',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 if (widget.query && !compact)
                   Text(
                     '结束后删除查询音频',
@@ -454,6 +457,10 @@ class _RecorderState extends State<_Recorder> {
                           },
                           icon: const Icon(Icons.edit_outlined),
                           label: Text(widget.parentId == null ? '写文字' : '追加文字'),
+                        ),
+                      if (capture.canOpenSettings && !parentMissing)
+                        MicrophoneSettingsButton(
+                          onOpened: () => closeRecorder(null),
                         ),
                       if (capture.draft != null && !widget.query)
                         FilledButton(

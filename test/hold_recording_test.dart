@@ -135,7 +135,7 @@ void main() {
       greaterThan(44),
     );
     expect(find.text('等待转写'), findsOneWidget);
-    expect(find.text('音频已保存，等待转写'), findsOneWidget);
+    expect(find.text('音频已保存'), findsOneWidget);
   });
   testWidgets('上滑候选可移回且不重启，滞回内保持取消，区域松手不确认', (tester) async {
     await launch(tester);
@@ -293,7 +293,7 @@ void main() {
     expect(await storageRead(tester, () => book.records), isEmpty);
     expect(mic.starts, 1);
     await gesture.up();
-    await until(tester, () => find.text('音频已保存，等待转写').evaluate().isNotEmpty);
+    await until(tester, () => find.text('音频已保存').evaluate().isNotEmpty);
     expect(await storageRead(tester, () => book.records), hasLength(1));
   });
   testWidgets('原生会话反馈不能替换手指下的入口，截止后不会再次取消', (tester) async {
@@ -356,7 +356,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await gesture.up();
       gesture = null;
-      await until(tester, () => find.text('音频已保存，等待转写').evaluate().isNotEmpty);
+      await until(tester, () => find.text('音频已保存').evaluate().isNotEmpty);
       expect(await storageRead(tester, () => book.records), hasLength(1));
     } finally {
       await gesture?.up();
@@ -422,7 +422,7 @@ void main() {
     expect(await storageRead(tester, () => book.records), isEmpty);
     StorageProbe(book).execute('DROP TRIGGER fail_native_hold');
     await tester.tap(find.text('重试保存'));
-    await until(tester, () => find.text('音频已保存，等待转写').evaluate().isNotEmpty);
+    await until(tester, () => find.text('音频已保存').evaluate().isNotEmpty);
     expect(await storageRead(tester, () => book.records), hasLength(1));
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -551,7 +551,7 @@ void main() {
     await barrier;
     await pumpStorageAndSettle(tester);
     expect(await storageRead(tester, () => book.records), isEmpty);
-    expect(find.text('音频已保存，等待转写'), findsNothing);
+    expect(find.text('音频已保存'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('已有设置键盘焦点不能绕过按住录音期间的导航锁', (tester) async {
@@ -564,7 +564,7 @@ void main() {
     await pumpStorageAndSettle(tester);
     expect(find.byType(SettingsPage), findsNothing);
     await gesture.up();
-    await until(tester, () => find.text('音频已保存，等待转写').evaluate().isNotEmpty);
+    await until(tester, () => find.text('音频已保存').evaluate().isNotEmpty);
     expect(await storageRead(tester, () => book.records), hasLength(1));
   });
   testWidgets('截止后的同批up与新down不能在旧所有者释放前重启', (tester) async {

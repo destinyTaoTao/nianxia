@@ -9,6 +9,7 @@ import '../app/capture_session_controller.dart';
 import '../domain/capture_session.dart';
 import 'native_recorder.dart';
 import 'recording_signal.dart';
+import 'platform_controls.dart';
 
 /// Public links cannot prove who opened the app. Don't mount either
 /// microphone implementation or request permission until the user taps.
@@ -96,6 +97,7 @@ class CaptureCapsule extends StatelessWidget {
     this.microphone,
     required this.onReturn,
     required this.onWrite,
+    this.onSettingsOpened,
     this.captureSession,
   });
   final Notebook book;
@@ -103,6 +105,7 @@ class CaptureCapsule extends StatelessWidget {
   final MicrophoneInput? microphone;
   final Future<void> Function() onReturn;
   final VoidCallback onWrite;
+  final VoidCallback? onSettingsOpened;
   final CaptureSessionController? captureSession;
   @override
   Widget build(BuildContext context) {
@@ -114,6 +117,7 @@ class CaptureCapsule extends StatelessWidget {
         microphone: microphone,
         onReturn: onReturn,
         onWrite: onWrite,
+        onSettingsOpened: onSettingsOpened,
       );
     }
     if (!identical(capture.book, book)) {
@@ -230,6 +234,7 @@ class _NativeCapsuleState extends State<_NativeCapsule> {
 /// A foreground recording surface; no overlay permission or background mic.
 class _LegacyCaptureCapsule extends StatefulWidget {
   const _LegacyCaptureCapsule({
+    required this.onSettingsOpened,
     required this.book,
     this.models,
     this.microphone,
@@ -241,6 +246,7 @@ class _LegacyCaptureCapsule extends StatefulWidget {
   final MicrophoneInput? microphone;
   final Future<void> Function() onReturn;
   final VoidCallback onWrite;
+  final VoidCallback? onSettingsOpened;
   @override
   State<_LegacyCaptureCapsule> createState() => _CaptureCapsuleState();
 }
@@ -310,6 +316,7 @@ class _CaptureCapsuleState extends State<_LegacyCaptureCapsule> {
       'saving' => '正在保存音频',
       'discarding' => '正在丢弃…',
       'cancelled' => '已丢弃',
+      'failed' when capture.canOpenSettings => '未开始录音',
       'failed' => '录音未保存',
       _ => '正在准备',
     };
@@ -441,6 +448,11 @@ class _CaptureCapsuleState extends State<_LegacyCaptureCapsule> {
                                 TextButton(
                                   onPressed: widget.onWrite,
                                   child: const Text('写文字'),
+                                ),
+                              if (capture.canOpenSettings &&
+                                  widget.onSettingsOpened != null)
+                                MicrophoneSettingsButton(
+                                  onOpened: widget.onSettingsOpened!,
                                 ),
                               if (failed && capture.draft != null)
                                 FilledButton(

@@ -366,10 +366,7 @@ class _HomePageState extends State<HomePage> {
         parentId: parentId,
       );
       if (mounted && r is Record && r.audio != null) {
-        notice(
-          context,
-          speechReady == false ? '音频已保存，下载语音模型后可转写' : '音频已保存，等待转写',
-        );
+        notice(context, speechReady == false ? '音频已保存，准备语音模型后可转写' : '音频已保存');
         if (parentId != null) {
           pendingAppend = r;
           pendingAppendBook = widget.book;

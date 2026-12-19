@@ -107,6 +107,9 @@ void main() {
     book.changed();
     await pumpStorageAndSettle(tester);
     expect(find.text('这段录音暂未转写成功，原音频已保留。'), findsOneWidget);
+    expect(find.text('转写失败，音频已保留'), findsNothing);
+    expect(find.text('重新转写'), findsOneWidget);
+    expect(find.text('云端整理'), findsNothing);
     expect(find.text('音频已保存，等待转写。'), findsNothing);
     (await storageRead(
       tester,

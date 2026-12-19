@@ -186,6 +186,37 @@ void main() {
     expect(book.recoveryDrafts, hasLength(1));
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('拒绝权限后只可主动打开本应用设置，回来不会自行录音', (tester) async {
+    var opens = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('app.nianxia/system'), (
+          call,
+        ) async {
+          if (call.method == 'recordingScreenAvailable') return true;
+          if (call.method == 'openMicrophoneSettings') {
+            expect(call.arguments, isNull);
+            return ++opens > 1;
+          }
+          return null;
+        });
+    await launch(tester, DeniedMicrophone());
+    await untilVisible(tester, '没有麦克风权限');
+    expect(find.text('未开始录音'), findsOneWidget);
+    expect(find.textContaining('最长 2 分钟'), findsNothing);
+    expect(opens, 0);
+    await tester.tap(find.text('打开设置'));
+    await pumpStorageAndSettle(tester);
+    expect(find.text('重试打开设置'), findsOneWidget);
+    expect(find.text('写文字'), findsOneWidget);
+    expect(recorderClosed, isFalse);
+    await tester.tap(find.text('重试打开设置'));
+    await pumpStorageAndSettle(tester);
+    expect(opens, 2);
+    expect(recorderClosed, isTrue);
+    expect(book.captureActive, isFalse);
+    expect(await storageRead(tester, () => book.records), isEmpty);
+  });
+
   for (final append in [false, true]) {
     testWidgets('录音权限拒绝后可直接${append ? '追加文字并保留所属关系' : '写文字并保存'}', (
       tester,
@@ -235,6 +266,7 @@ void main() {
     );
     await untilVisible(tester, '没有麦克风权限');
     expect(find.text('写文字'), findsNothing);
+    expect(find.text('打开设置'), findsOneWidget);
     await tester.tap(find.text('关闭'));
     await pumpStorageAndSettle(tester);
     expect(find.byKey(const Key('body-editor')), findsNothing);
@@ -250,6 +282,7 @@ void main() {
     await tester.tap(find.text('停止并保存'));
     await untilVisible(tester, '重试保存');
     final draft = book.recoveryDrafts.single;
+    expect(find.text('打开设置'), findsNothing);
     await tester.tap(find.byTooltip('丢弃并关闭'));
     await pumpStorageAndSettle(tester);
     expect(find.text('确认丢弃'), findsOneWidget);

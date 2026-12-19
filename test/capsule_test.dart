@@ -281,8 +281,9 @@ void main() {
         },
       ),
     );
-    await untilVisible(tester, '录音未保存');
+    await untilVisible(tester, '未开始录音');
     expect(find.textContaining('没有麦克风权限'), findsOneWidget);
+    expect(find.text('打开设置'), findsOneWidget);
     expect((await storageRead(tester, () => book.records)), isEmpty);
     expect(find.text('音频已保存'), findsNothing);
     await tester.tap(find.text('写文字'));

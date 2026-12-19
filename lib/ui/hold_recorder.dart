@@ -12,6 +12,7 @@ import '../platform/capture_device_fence.dart';
 import '../platform/local_models.dart';
 import 'common.dart';
 import 'recording_signal.dart';
+import 'platform_controls.dart';
 
 /// Owns pointer intent only. Existing capture owners retain audio and commit it.
 class HoldRecorder extends StatefulWidget {
@@ -176,7 +177,7 @@ class _HoldRecorderState extends State<HoldRecorder>
     pendingRecord = record;
     phase = 'done';
     widget.onSaved();
-    notice(context, '音频已保存，等待转写');
+    notice(context, '音频已保存');
     if (pointer == null) {
       deliverSaved();
       reset();
@@ -701,6 +702,8 @@ class _HoldRecorderState extends State<HoldRecorder>
                     onPressed: retry,
                     child: Text(discardRequested ? '重试取消' : '重试保存'),
                   ),
+                if (local?.canOpenSettings == true && !parentMissing)
+                  MicrophoneSettingsButton(onOpened: reset),
                 if (widget.query)
                   TextButton(onPressed: restartQuery, child: const Text('重说'))
                 else

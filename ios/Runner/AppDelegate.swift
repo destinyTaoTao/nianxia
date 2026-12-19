@@ -76,6 +76,11 @@ import EventKitUI
         LaunchActions.ready = true
         result(LaunchActions.pending)
         LaunchActions.pending = nil
+      case "openMicrophoneSettings":
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
+          result(false); return
+        }
+        UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
       case "dismissCapsule":
         // iOS has no public API to return to an arbitrary previous app.
         // Flutter switches to the notebook; no private suspension API is used.

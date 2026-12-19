@@ -323,6 +323,7 @@ void main() {
     await gesture.up();
     await pumpStorageAndSettle(tester);
     expect(find.textContaining('没有麦克风权限'), findsOneWidget);
+    expect(find.text('打开设置'), findsOneWidget);
     await tester.tap(find.text('改用文字'));
     await pumpStorageAndSettle(tester);
     await noQueryData(tester, 0);

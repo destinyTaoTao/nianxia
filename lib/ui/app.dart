@@ -304,6 +304,8 @@ class _NianxiaAppState extends State<NianxiaApp> with WidgetsBindingObserver {
                             microphone: widget.captureMicrophone,
                             onReturn: returnFromCapsule,
                             onWrite: writeFromCapsule,
+                            onSettingsOpened: () =>
+                                setState(() => capsule = false),
                           );
                           if (!reviewCapture) return recorder;
                           return CapturePrompt(

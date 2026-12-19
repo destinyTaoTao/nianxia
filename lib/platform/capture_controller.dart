@@ -108,6 +108,9 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
   CaptureDraft? draft;
   Record? saved;
   String? queryText, error;
+  bool _accessDenied = false;
+  bool get canOpenSettings =>
+      _accessDenied && draft == null && state == 'failed';
   String state = 'starting';
   double amplitude = 0;
   int levelSequence = 0;
@@ -307,6 +310,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
         throw const NotebookException('语音模型未就绪，请先输入文字查找，或在设置下载模型。');
       }
       if (!await microphone.allowed()) {
+        _accessDenied = true;
         throw const NotebookException('没有麦克风权限。可改用文字，或到系统设置允许麦克风。');
       }
       _ensureStartAllowed();

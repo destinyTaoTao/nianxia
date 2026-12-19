@@ -229,6 +229,10 @@ void main() {
             'failed',
           );
           expect(find.byTooltip('暂停原音频'), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await pumpStorageAndSettle(tester);
+          expect(find.text('语音记录，转写失败'), findsOneWidget);
+          expect(find.text('语音记录，等待转写'), findsNothing);
         } finally {
           await unmount(tester);
         }
