@@ -44,7 +44,8 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   paging.SearchCursor? next;
   paging.SearchCancellation? cancellation;
   _SearchViewport? pendingSourceRefresh;
-  bool busy = false, semantic = false, approximate = false, reviewVoice = false;
+  bool busy = false, semantic = false, reviewVoice = false;
+  int semanticHits = 0;
   bool resultUsedSemantic = false;
   bool resultsOutdated = false, errorMore = false, errorAtEnd = false;
   int? knownTotal;
@@ -140,7 +141,7 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
     resultQuery = null;
     fallback = null;
     knownTotal = null;
-    approximate = false;
+    semanticHits = 0;
     resultUsedSemantic = false;
     resultsOutdated = false;
   }
@@ -330,12 +331,18 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
         }
       }
       setState(() {
-        hits = more && !restarted ? [...hits, ...collected] : collected;
+        final append = more && !restarted;
+        hits = append ? [...hits, ...collected] : collected;
+        // Approximate indexing describes retrieval, not the matches on screen.
+        semanticHits =
+            (append ? semanticHits : 0) +
+            collected
+                .where((hit) => hit.kind == paging.MatchKind.semantic)
+                .length;
         resultQuery = requested;
         resultsOutdated = false;
         next = found.next;
         knownTotal = found.knownTotal;
-        approximate = found.semanticApproximate;
         resultUsedSemantic = found.semanticUsed;
         fallback = found.fallbackReason;
         busy = false;
@@ -515,9 +522,18 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
     return '${day(from)} 至 ${day(to!)}';
   }
 
-  String get countText => next != null || knownTotal == null
-      ? '已显示 ${hits.length} 条记录'
-      : '找到 $knownTotal 条记录${approximate ? '，含近似语义匹配' : ''}';
+  String get countText {
+    final complete = next == null && knownTotal != null;
+    final count = complete ? '找到 $knownTotal 条记录' : '已显示 ${hits.length} 条记录';
+    if (semanticHits == 0 ||
+        resultQuery?.matchMode == paging.SearchMatchMode.related) {
+      return count;
+    }
+    if (complete && semanticHits == hits.length) {
+      return '近似匹配 $semanticHits 条，请核对原文';
+    }
+    return '$count，含 $semanticHits 条近似匹配';
+  }
 
   Widget? emptySearchActions() {
     if (!canSearchRelated) {

@@ -71,6 +71,84 @@ void main() {
     await tick(tester);
   }
 
+  testWidgets('按实际命中区分原词、近似与空结果，不用索引类型代替', (tester) async {
+    final runtime = SearchRuntime(holdQueries: false);
+    final capture = CaptureSessionController(
+      UiCaptureEndpoint(book),
+      book,
+      runtime,
+    );
+    addTearDown(() {
+      capture.dispose();
+      runtime.dispose();
+    });
+    await storageRead(tester, () async {
+      await book.setSearchModelVersion('related-ui-v1');
+      final row = await book.saveText('Offline test 2026');
+      await book.repository.embedding(row.id, row.revision, [0, 1]);
+      await book.repository.waitForSearchIndex();
+    });
+    await launch(tester, capture: capture);
+    await tester.enterText(input, 'Offline');
+    await submit(tester);
+    await until(
+      tester,
+      () => find.text('Offline test 2026').evaluate().isNotEmpty,
+    );
+    expect(find.widgetWithText(TextButton, '查找相近手记'), findsOneWidget);
+    expect(find.text('找到 1 条记录'), findsOneWidget);
+    expect(find.textContaining('近似'), findsNothing);
+    await tester.enterText(input, '山顶');
+    await submit(tester);
+    await until(tester, () => find.text('没有找到相关记录').evaluate().isNotEmpty);
+    expect(find.textContaining('近似'), findsNothing);
+  });
+
+  testWidgets('多页混合结果只统计已显示的近似记录，重新提交会清零', (tester) async {
+    final runtime = SearchRuntime(holdQueries: false);
+    final capture = CaptureSessionController(
+      UiCaptureEndpoint(book),
+      book,
+      runtime,
+    );
+    addTearDown(() {
+      capture.dispose();
+      runtime.dispose();
+    });
+    await storageRead(tester, () async {
+      await book.setSearchModelVersion('related-ui-v1');
+      for (var i = 0; i < 42; i++) {
+        final row = await book.saveText(i < 39 ? '离线测试 $i' : '本地测试 $i');
+        await book.repository.embedding(row.id, row.revision, [1, 0]);
+      }
+      await book.repository.waitForSearchIndex();
+    });
+    await launch(tester, capture: capture);
+    await tester.enterText(input, '离线');
+    await submit(tester);
+    await until(
+      tester,
+      () => find.textContaining('已显示 40 条记录').evaluate().isNotEmpty,
+    );
+    expect(find.text('已显示 40 条记录，含 1 条近似匹配'), findsOneWidget);
+    final scroll = tester
+        .widget<CustomScrollView>(find.byKey(const Key('search-scroll')))
+        .controller!;
+    final firstExtent = scroll.position.maxScrollExtent;
+    scroll.jumpTo(firstExtent);
+    await until(tester, () => scroll.position.maxScrollExtent > firstExtent);
+    scroll.jumpTo(0);
+    await tester.pump();
+    await until(
+      tester,
+      () => find.text('找到 42 条记录，含 3 条近似匹配').evaluate().isNotEmpty,
+    );
+    await tester.enterText(input, '测试');
+    await submit(tester);
+    await until(tester, () => find.text('已显示 40 条记录').evaluate().isNotEmpty);
+    expect(find.textContaining('近似'), findsNothing);
+  });
+
   testWidgets('默认空结果后可以主动找相近手记，沿用日期，重新提交回到默认', (tester) async {
     final runtime = SearchRuntime(holdQueries: false);
     final capture = CaptureSessionController(
@@ -186,6 +264,7 @@ void main() {
     await submit(tester);
     await until(tester, () => find.text('新版保留两个并行槽位').evaluate().isNotEmpty);
     expect(find.byType(SearchSummaryRow), findsOneWidget);
+    expect(find.text('近似匹配 1 条，请核对原文'), findsOneWidget);
     final broaden = find.widgetWithText(TextButton, '查找相近手记');
     expect(broaden, findsOneWidget);
 

@@ -162,6 +162,8 @@ void main() {
         await waitFor(
           () => find.textContaining('找到 2 条记录').evaluate().isNotEmpty,
         );
+        expect(find.text('找到 2 条记录'), findsOneWidget);
+        expect(find.textContaining('近似'), findsNothing);
         await shot('results-$suffix');
         await tester.tap(find.byKey(const Key('search-date-today')));
         await waitFor(
@@ -232,6 +234,7 @@ void main() {
         await tester.enterText(input, '离线重建');
         await tester.testTextInput.receiveAction(TextInputAction.search);
         await waitFor(() => find.text('没有找到相关记录').evaluate().isNotEmpty);
+        expect(find.textContaining('近似'), findsNothing);
         await shot('empty-$suffix');
         final broaden = find.widgetWithText(OutlinedButton, '查找相近手记');
         await tester.ensureVisible(broaden);
@@ -261,6 +264,7 @@ void main() {
         await tester.testTextInput.receiveAction(TextInputAction.search);
         await waitFor(() => find.text('新版保留两个并行槽位').evaluate().isNotEmpty);
         expect(find.byType(SearchSummaryRow), findsOneWidget);
+        expect(find.text('近似匹配 1 条，请核对原文'), findsOneWidget);
         await shot('partial-$suffix');
         final broadenPartial = find.widgetWithText(TextButton, '查找相近手记');
         await tester.ensureVisible(broadenPartial);
