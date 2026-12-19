@@ -4,6 +4,7 @@ import 'search_fact_context.dart';
 import 'search_field_evidence.dart';
 import 'search_payment_evidence.dart';
 import 'search_price_ownership.dart';
+import 'search_quantity_scope.dart';
 import 'search_value_binding.dart';
 import 'search_value_claim.dart';
 
@@ -27,6 +28,9 @@ SearchEvidenceFilter? semanticEvidenceFor(String normalized) {
       shape == null && price == null && payment == null && event == null
       ? SearchFieldEvidence.forQuery(normalized)
       : null;
+  final quantity = price == null && payment == null && event == null
+      ? SearchQuantityScope.forQuery(normalized, shape: shape, field: field)
+      : null;
   final asksValue =
       shape != null ||
       binding != null ||
@@ -34,7 +38,8 @@ SearchEvidenceFilter? semanticEvidenceFor(String normalized) {
       price != null ||
       payment != null ||
       event != null ||
-      field != null;
+      field != null ||
+      quantity != null;
   final context = SearchFactContext.forQuery(normalized, asksValue: asksValue);
   if (!asksValue && context == null) return null;
   return (body, score) =>
@@ -42,6 +47,7 @@ SearchEvidenceFilter? semanticEvidenceFor(String normalized) {
       (shape == null || shape.hasValue(body, question: normalized)) &&
       (event == null || event.permits(body)) &&
       (field == null || field.permits(body)) &&
+      (quantity == null || quantity.permits(body)) &&
       (binding == null || binding.permits(body)) &&
       (claim == null || claim.permits(body)) &&
       (payment == null || payment.permits(body)) &&

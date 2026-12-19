@@ -112,7 +112,7 @@ enum SearchAnswerEvidence {
       caseSensitive: false,
     ),
     repetitions: RegExp(
-      '$_number\\s*(?:次|回|遍|趟|轮|圈)|(?:次数|重试|retry|retries)\\s*[=:：]\\s*$_number|不重试|无需重复',
+      '(?<![上下第])$_number\\s*(?:次|回|遍|趟|轮|圈)|(?:次数|重试|retry|retries)\\s*[=:：]\\s*$_number|不重试|无需重复',
       caseSensitive: false,
     ),
     pages: RegExp('$_number\\s*(?:页|面)|页数.{0,6}$_number'),
@@ -181,6 +181,7 @@ enum SearchAnswerEvidence {
     RegExp(r'多深|深度|深(?=[约为是达\s0-9０-９一二三四五六七八九十])'),
     RegExp(r'多长|长度|全长|长(?=[约为是达\s0-9０-９一二三四五六七八九十])'),
   ];
+  static final _unmeasured = RegExp(r'还没|待定|未知|未[测量填]|下[周次]|再[量测填]|之后确认|忘[了记]');
   static final _namedQuantity = RegExp(
     r'(?:多少|几)\s*(?:[千毫]?克|公?斤|[毫公]?升)\s*([㐀-鿿]{1,8}?)(?:呢|吗|来着)?[?？]?$',
   );
@@ -192,7 +193,21 @@ enum SearchAnswerEvidence {
     if (body.length > 2048) return true;
     if (this == length) {
       final axis = _axes.where((a) => a.hasMatch(question)).singleOrNull;
-      if (axis == null || axis.hasMatch(body)) return true;
+      if (axis == null) return true;
+      if (axis.hasMatch(body)) {
+        final parts = body.split(_clauses);
+        final last = parts.lastIndexWhere(value.hasMatch);
+        if (last < 0 ||
+            parts.any((c) => value.hasMatch(c) && axis.hasMatch(c))) {
+          return true;
+        }
+        // A pending dimension after a differently labeled measurement
+        // cannot borrow that measurement. An unlabeled continuation can.
+        return !_axes.any((a) => a.hasMatch(parts[last])) ||
+            !parts
+                .skip(last + 1)
+                .any((c) => axis.hasMatch(c) && _unmeasured.hasMatch(c));
+      }
       return body
           .split(_clauses)
           .where(value.hasMatch)
