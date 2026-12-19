@@ -1,0 +1,3 @@
+#include "Generated.xcconfig"
+// The ONNX Runtime plugin resolves this C symbol with Dart FFI at runtime.
+OTHER_LDFLAGS = $(inherited) -Wl,-u,_OrtGetApiBase
