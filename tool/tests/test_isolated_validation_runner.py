@@ -39,7 +39,7 @@ class IsolatedValidationRunnerTest(unittest.TestCase):
         if RUNNER.exists():
             shutil.copyfile(RUNNER, self.root / 'tool' / RUNNER.name)
         for target in ('isolation_smoke_test.dart', 'background_capture_test.dart',
-                       'backup_crypto_test.dart', 'app_acceptance_test.dart', 'ui_flows_test.dart', 'continuous_home_test.dart', 'theme_performance_test.dart', 'hold_recording_test.dart', 'explicit_search_test.dart', 'voice_query_test.dart', 'detail_edit_test.dart', 'text_append_test.dart', 'voice_append_test.dart', 'search_origin_test.dart', 'delete_confirmation_test.dart', 'continuous_workflow_test.dart', 'ordinary_capture_kill_test.dart', 'backup_restore_kill_test.dart'):
+                       'backup_crypto_test.dart', 'app_acceptance_test.dart', 'ui_flows_test.dart', 'continuous_home_test.dart', 'theme_performance_test.dart', 'hold_recording_test.dart', 'memo_capture_test.dart', 'explicit_search_test.dart', 'voice_query_test.dart', 'detail_edit_test.dart', 'text_append_test.dart', 'voice_append_test.dart', 'search_origin_test.dart', 'delete_confirmation_test.dart', 'continuous_workflow_test.dart', 'ordinary_capture_kill_test.dart', 'backup_restore_kill_test.dart'):
             path = self.root / 'integration_test' / target
             path.parent.mkdir(exist_ok=True)
             path.write_text('// controlled build target\n')
@@ -566,6 +566,25 @@ elif ('read' in sys.argv or 'cat' in sys.argv) and os.environ.get('FAKE_RELEASE_
         result = self.invoke('--target', 'acceptance', '--mode', 'release', '--case', 'ui-flows')
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(any('install' in c or 'grant' in c for c in self.calls()))
+
+    def test_memo_capture_requires_android_release_emulator_and_an_isolated_microphone(self):
+        self.env['FAKE_RELEASE_CASE'] = 'memo-capture'
+        args = ('--target', 'acceptance', '--case', 'memo-capture')
+        for extra in ((), ('--device', 'android-phone', '--mode', 'release')):
+            result = self.invoke(*args, *extra)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(any('install' in c or 'grant' in c for c in self.calls()))
+        result = self.invoke(*args, '--mode', 'release')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        self.assertTrue(any('integration_test/memo_capture_test.dart' in c for c in calls))
+        inspect = next(i for i, c in enumerate(calls) if 'badging' in c)
+        install = next(i for i, c in enumerate(calls) if 'install' in c)
+        grants = [c for c in calls if 'grant' in c]
+        self.assertEqual(len(grants), 1)
+        self.assertLess(inspect, install)
+        self.assertLess(install, calls.index(grants[0]))
+        self.assertEqual(grants[0][-2:], ['app.nianxia.nianxia.test', 'android.permission.RECORD_AUDIO'])
 
     def test_hold_case_grants_only_verified_test_package(self):
         self.env['FAKE_RELEASE_CASE'] = 'hold-recording'

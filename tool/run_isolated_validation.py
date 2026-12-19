@@ -39,7 +39,7 @@ CASES = {
                 'kill-after-source-commit', 'engine-reconnect', *CAPTURE_RELEASE_KILL_PHASES),
     'backup': ('isolation-smoke', 'cipher-smoke', 'cipher-resources', 'backup-matrix',
                *BACKUP_RELEASE_KILL_PHASES),
-    'acceptance': ('isolation-smoke', 'offline-end-to-end', 'performance', 'search-paging', 'diagnostics', 'local-jobs', 'ui-flows', 'continuous-home', 'theme-performance', 'hold-recording', 'explicit-search', 'voice-query', 'detail-edit', 'text-append', 'voice-append', 'search-origin', 'delete-confirmation', 'continuous-workflow'),
+    'acceptance': ('isolation-smoke', 'offline-end-to-end', 'performance', 'search-paging', 'diagnostics', 'local-jobs', 'ui-flows', 'continuous-home', 'theme-performance', 'hold-recording', 'memo-capture', 'explicit-search', 'voice-query', 'detail-edit', 'text-append', 'voice-append', 'search-origin', 'delete-confirmation', 'continuous-workflow'),
 }
 TARGETS = {'capture': 'background_capture_test.dart', 'backup': 'backup_crypto_test.dart',
            'acceptance': 'app_acceptance_test.dart'}
@@ -116,6 +116,8 @@ def parse_args():
     if args.case in RELEASE_KILL_PHASES and (args.platform != 'android'
                                             or args.mode != 'release'):
         parser.error('process recovery requires Android Release')
+    if args.case == 'memo-capture' and (args.platform != 'android' or args.mode != 'release'):
+        parser.error('memo capture sampling requires Android Release')
     if args.theme_trace and (args.platform != 'android' or args.mode != 'profile'
                              or args.target != 'acceptance' or args.case != 'theme-performance'):
         parser.error('theme trace requires Android Profile theme-performance')
@@ -462,7 +464,7 @@ def main():
         raise ValidationError('iOS release installation requires a verified native-device runner; refused')
     if args.mode == 'release' and (args.case in KILL_PHASES or args.case == 'capture-matrix'):
         raise ValidationError('Automatic capture faults require the debug/profile orchestrator; release refused')
-    emulator_only = (args.case in OFFLINE_CASES or args.case == 'capture-matrix'
+    emulator_only = (args.case in OFFLINE_CASES or args.case in ('capture-matrix', 'memo-capture')
                      or args.case in RELEASE_KILL_PHASES)
     if emulator_only and (args.platform != 'android' or device.get('emulator') is not True):
         raise ValidationError('Requested case requires an Android emulator')
@@ -482,6 +484,7 @@ def main():
 
 def validate(args, root, flutter, device, emulator_only):
     target = 'integration_test/' + (RELEASE_KILL_TARGETS[args.target] if args.case in RELEASE_KILL_PHASES
+                                    else 'memo_capture_test.dart' if args.case == 'memo-capture'
                                     else 'isolation_smoke_test.dart' if args.case == 'isolation-smoke'
                                     else 'engine_reconnect_test.dart' if args.case == 'engine-reconnect' else 'deadline_capture_test.dart' if args.case == 'deadline-auto-finalize' else 'search_paging_test.dart' if args.case == 'search-paging' else 'local_jobs_test.dart' if args.case == 'local-jobs' else 'ui_flows_test.dart' if args.case == 'ui-flows' else 'continuous_home_test.dart' if args.case == 'continuous-home' else 'continuous_workflow_test.dart' if args.case == 'continuous-workflow' else 'delete_confirmation_test.dart' if args.case == 'delete-confirmation' else 'search_origin_test.dart' if args.case == 'search-origin' else 'voice_append_test.dart' if args.case == 'voice-append' else 'text_append_test.dart' if args.case == 'text-append' else 'detail_edit_test.dart' if args.case == 'detail-edit' else 'voice_query_test.dart' if args.case == 'voice-query' else 'explicit_search_test.dart' if args.case == 'explicit-search' else 'hold_recording_test.dart' if args.case == 'hold-recording' else 'theme_performance_test.dart' if args.case == 'theme-performance' else 'diagnostics_test.dart' if args.case == 'diagnostics' else TARGETS[args.target])
     if not (root / target).is_file():
@@ -538,7 +541,7 @@ def validate(args, root, flutter, device, emulator_only):
             run([*adb, 'install', '-r', '-t', str(artifact)])
             if (args.target == 'capture' and args.case != 'isolation-smoke'
                     and args.case not in RELEASE_KILL_PHASES
-                    or args.case in ('ui-flows', 'hold-recording', 'voice-query', 'detail-edit', 'voice-append')):
+                    or args.case in ('ui-flows', 'hold-recording', 'memo-capture', 'voice-query', 'detail-edit', 'voice-append')):
                 run([*adb, 'shell', 'pm', 'grant', TEST_ID, 'android.permission.RECORD_AUDIO'])
         else:
             destination = 'iphonesimulator' if device.get('emulator') else 'iphoneos'
