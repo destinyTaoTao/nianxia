@@ -112,6 +112,7 @@ class SearchPriceOwnership {
     r'$',
   );
   static final _rate = RegExp('^(?:当天|今天|价签|牌上|标签)?(?:每|一)$_measure');
+  static final _receiptVerb = RegExp(r'(?:开了?|收了|付了|结了|卖了|报价|标价)\s*$');
   static final _variantCharge = RegExp(
     r'^[㐀-鿿]{0,8}(?:款|号)(?:结账|实付|实收|售价|单价|收了)$',
   );
@@ -601,7 +602,11 @@ class SearchPriceOwnership {
           }
           var owners = SearchPriceSubject.inText(prefix);
           if (owners.isNotEmpty &&
-              SearchPriceSubject.atEndOf(prefix.replaceFirst(_end, '')) ==
+              SearchPriceSubject.atEndOf(
+                    prefix
+                        .replaceFirst(_receiptVerb, '')
+                        .replaceFirst(_end, ''),
+                  ) ==
                   null) {
             return false;
           }

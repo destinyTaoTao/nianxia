@@ -4,11 +4,17 @@ import 'search_price_subject.dart';
 /// alike just because both contain a price. Require a topic clue for long,
 /// specific factual questions. Keep short questions and paraphrases eligible.
 class SearchFactContext {
-  SearchFactContext._(this._characters, this._pairs, this._aliases);
+  SearchFactContext._(
+    this._characters,
+    this._pairs,
+    this._aliases,
+    this._purchase,
+  );
 
   final Set<String> _characters;
   final Set<String> _pairs;
   final Set<SearchPriceSubject> _aliases;
+  final _MerchantItem? _purchase;
 
   // Calibrated on the pinned Chinese BGE search probes. This affects only
   // standard semantic matches, never literal or explicitly related results.
@@ -43,10 +49,12 @@ class SearchFactContext {
       characters,
       pairs,
       SearchPriceSubject.inText(query),
+      _MerchantItem.forQuery(query),
     );
   }
 
   bool permits(String body, double score) {
+    if (_purchase?.permits(body, score) == false) return false;
     if (score >= _weakCeiling || body.length > 4096) return true;
     if (_pairs.any(body.contains) ||
         _characters.where(body.contains).take(3).length == 3) {
@@ -54,5 +62,70 @@ class SearchFactContext {
     }
     return _aliases.isNotEmpty &&
         SearchPriceSubject.inText(body).any(_aliases.contains);
+  }
+}
+
+/// A long, named product can be entirely missing even though a repeated shop
+/// name makes its bill a close vector match. Use this only for one explicit
+/// charge. Short labels, variants, combinations and aliases are ambiguous.
+class _MerchantItem {
+  _MerchantItem(this._merchant, this._letters, this._names);
+
+  final String _merchant;
+  final Set<String> _letters;
+  final Set<SearchPriceSubject> _names;
+
+  static final _ask = RegExp(
+    r'^([㐀-鿿]{2,8}?(?:店|铺|摊|档|站|馆|行|市场|超市|菜场|书局|(?:水产|干货|早餐|日杂|烘焙)[店铺摊档站馆行]?))'
+    r'(?:那天|上次|那本|那包|那种|卖的|的|卖|做的|买的){0,2}'
+    r'([㐀-鿿]{2,12}?)(?:一小?[个张支份颗根包袋盒斤瓶])?(?:要|卖|算|是)?'
+    r'(?:多少[钱元块]|多少(?=[？?]?$)|几[块元]|怎么卖|什么价|[0-9０-９一二三四五六七八九十百两]{1,6}[元块])',
+  );
+  static final _ambiguous = RegExp(
+    r'一共|一起|加起来|同时|打包|总价|合计|套餐|跟|和|及|哪|什么东西|谁|'
+    r'人工|工费|加工|维修|修理|那[个件只份条种]|这[个件只份条种]|上次|上回|'
+    r'也叫|简称|记作|写成|别名|外号|代号|俗称|叫做|又名|管.{1,12}叫|'
+    r'一个价|同价|都[是按收]|均价|优惠|送的|赠品|凑单|合收|另算',
+  );
+  static final _location = RegExp(r'老板|店员|师傅|上面|下面|边上|[左右里外]边|旁边|门口|第[一二三四五]');
+  static final _cashier = RegExp(
+    r'下单|实收|实付|付款|付了?|支付|收了?|结账|消费|合计|小票|价格|金额|'
+    r'交易|转账|微信|扫码|支付宝|现金|当时|今天|昨天|昨晚|这笔|那笔|一共|总额|花了?',
+  );
+  static final _namedLine = RegExp(r'[㐀-鿿]{2}');
+  static final _amount = RegExp(
+    r'[¥￥]\s*[0-9０-９]|[0-9０-９零〇一二三四五六七八九十百两]{1,12}\s*(?:元|块)',
+  );
+
+  static _MerchantItem? forQuery(String query) {
+    final entry = _ask.firstMatch(query);
+    if (entry == null ||
+        _ambiguous.hasMatch(query) ||
+        _location.hasMatch(query)) {
+      return null;
+    }
+    final item = entry[2]!;
+    final letters = item.split('').toSet();
+    if (letters.length < 4) return null;
+    return _MerchantItem(entry[1]!, letters, SearchPriceSubject.inText(item));
+  }
+
+  bool permits(String body, double score) {
+    // Keep strong paraphrases eligible even without a known alias.
+    if (score >= .75 ||
+        body.length > 512 ||
+        !body.startsWith(_merchant) ||
+        _letters.where(body.contains).take(2).length == 2 ||
+        _ambiguous.hasMatch(body) ||
+        _amount.allMatches(body).take(2).length != 1) {
+      return true;
+    }
+    final detail = body
+        .substring(_merchant.length)
+        .replaceAll(_amount, ' ')
+        .replaceAll(_cashier, ' ');
+    if (!_namedLine.hasMatch(detail)) return true;
+    return _names.isNotEmpty &&
+        SearchPriceSubject.inText(body).any(_names.contains);
   }
 }
