@@ -1,0 +1,188 @@
+import 'search_answer_evidence.dart';
+
+enum _Field { clock, duration, day, year, when }
+
+/// Use the event named by the question, not just the presence of a date or
+/// timer in the note. Corrections and shared appointments can cross clauses.
+class SearchEventTime {
+  const SearchEventTime._(this._field, this._topic, this._question);
+  final String _question;
+  final _Field _field;
+  final List<String> _topic;
+
+  static const _number = r'(?:[0-9０-９]{1,4}|[零〇一二三四五六七八九十百两半]{1,8})';
+  static final _clock = RegExp(
+    '$_number\\s*[:：]\\s*[0-5０-５][0-9０-９]|'
+    '$_number\\s*(?:点(?!位)|时(?!间|长|候))',
+  );
+  static final _duration = RegExp(
+    '$_number\\s*(?:个?半?)?(?:小时|钟头|刻钟|分半|分钟|[毫微纳]?秒|天|周|个月|星期)|'
+    r'[0-9]+\s*ms\b|半小时|一会儿',
+  );
+  static final _day = RegExp(
+    '(?:周|礼拜|星期)[一二三四五六日天末]|工作日|'
+    '$_number\\s*月(?:\\s*$_number\\s*[号日]?)?|'
+    '$_number\\s*(?:号(?![桌柜楼门站岗机车线])|日(?!期))|'
+    r'(?:\d{4}[-./年][01]?\d[-./]|(?<![a-z0-9])(?:0?[1-9]|1[0-2])/)(?:0?[1-9]|[12]\d|3[01])(?!\d)',
+  );
+  static final _relativeDay = RegExp(
+    r'[前昨今明后][天日早晚]|翌日|次日|[上下本这]个?[周月]|[月年][底中末初]|'
+    r'大后天|周末|元旦|除夕|春节|国庆|中秋|端午|清明|放假|节前|节后|'
+    '$_number\\s*(?:天|日|周)(?:以|之)?[前后内]',
+  );
+  static final _year = RegExp(
+    r'[零〇一二三四五六七八九0-9０-９]{2,4}年|[前去今明后]年|(?:19|20)[0-9]{2}',
+  );
+  static final _unassigned = RegExp(
+    r'想不起.{0,12}哪|(?:忘了|不清楚|不知道).{0,8}(?:哪项|哪一|对应)|抬头没写|'
+    r'(?:原消息|来源|信封|原件|凭据).{0,12}(?:没找|找不到|没.{0,3}存|没保留)|没留下.{0,8}(?:抬头|名字)',
+  );
+  static final _joint = RegExp(r'和|以及|与|两项|分开|分两|两轮');
+  static final _part = RegExp(r'单(?:独|这|那)|这一项|只做|第[一二三\d]+轮|最后一[轮次]');
+  static final _totalOnly = RegExp(r'累计时间|(?:一共|合计|总共).{0,24}(?:没|未|缺|分项|逐项)');
+  static final _afterWarmup = RegExp(r'预热(?:了|完)?(?:之|以)?后');
+  static final _warmup = RegExp(r'预热|预烤|空转|暖机');
+  static final _return = RegExp(r'返程|回程|回来|回去|返回');
+  static final _outbound = RegExp(r'去程|去[^，,。]{0,10}那班|出发去');
+  static final _relative = RegExp(r'到齐|完成后|结束后|会后|吃完|开会前|确认后|一到.{0,5}就');
+  static final _vaguePoint = RegExp(r'(?:[少多小远长短晚早点好快慢改调]一?点|一点的|一点[点儿]|有一点)');
+  static final _when = RegExp(
+    r'什么时候.{0,6}(?:开始|结束|签收|开门|关门|开会|开工|发车|集合|开场|到达)',
+  );
+  static final _askDay = RegExp(
+    r'哪(?:一)?天|哪(?:一)?日|礼拜几|星期几|周几|几月|哪月|'
+    r'(?:月|约|约了|约在|约到|定在|排在|改到)几号|几号(?:见面|开始|上门|结束|交付)',
+  );
+  static final _verify = RegExp(r'是否|是不是|对不对|对吧|对吗|吗|吧|么|[?？]$');
+  static final _otherField = RegExp(
+    r'哪里|哪儿|哪边|往哪|哪[个种位本条只样]|什么|谁|多少|元|块钱|收款|费用|工钱|为何|几点注意|怎么|如何|'
+    r'日期和|说过哪些|叫啥|原因|有没有记|待定|没定',
+  );
+  static final _breaks = RegExp(r'[，,；;。！？!?\n]');
+  static final _continuation = RegExp(
+    r'同一时间|时间照旧|同时|一起(?:开始|进行|出发|结束|算)|照旧|同样|沿用|也按|更正|前者|后者|'
+    r'这(?:个|段)?时间|这个点|说的是|指的是|这是|写的是|分别|挪到|改到|记得带|别忘带|到时带',
+  );
+  static final _pending = RegExp(
+    r'另行|另有|通知|另发|再定|再挑|再选|等.{0,18}再|没记|没给|没填|没写|没排|没回|'
+    r'没约|没有约|未定|没测|改天|未测|没给号|点了取消|待定|未排|未给|缺失|空着|留空|没记录|另起|忘了|只登记|还要确认',
+  );
+  static final _filler = RegExp(
+    r'语音备忘录|录音记录|星期几|周几|几点|几号|分钟|小时|秒钟|钟头|日期|时刻|时间|时长|耗时|安排|原来|当时|后来|开始|之前|之后|'
+    r'估计|预计|就行|定在|定于|下午|上午|早上|晚上|还是|那次|这次|最后|实际|已经|多少|多久|时候|'
+    r'[^㐀-鿿]|[的是在来要都一了我把吗给用几哪个也这那]',
+  );
+  static final _words = RegExp(r'[㐀-鿿]{2,}');
+
+  static String _withoutTime(String text) => text
+      .replaceAll(_clock, ' ')
+      .replaceAll(_day, ' ')
+      .replaceAll(_duration, ' ')
+      .replaceAll(_relativeDay, ' ')
+      .replaceAll(_filler, ' ');
+
+  static SearchEventTime? forQuery(
+    String query, {
+    required SearchAnswerEvidence? shape,
+  }) {
+    if (query.length > 200) return null;
+    _Field field;
+    if (shape == SearchAnswerEvidence.clock) {
+      field = _Field.clock;
+    } else if (shape == SearchAnswerEvidence.duration) {
+      field = _Field.duration;
+    } else if (shape != null) {
+      return null;
+    } else if (_when.hasMatch(query)) {
+      field = _Field.when;
+    } else if (_askDay.hasMatch(query)) {
+      if (_askDay.allMatches(query).take(2).length > 1) return null;
+      field = _Field.day;
+    } else if (query.contains('哪年')) {
+      field = _Field.year;
+    } else if (!_verify.hasMatch(query) || _otherField.hasMatch(query)) {
+      return null;
+    } else if (_clock.hasMatch(query) && !_vaguePoint.hasMatch(query)) {
+      field = _Field.clock;
+    } else if (_duration.hasMatch(query)) {
+      field = _Field.duration;
+    } else if (_day.hasMatch(query)) {
+      field = _Field.day;
+    } else {
+      return null;
+    }
+
+    final terms = <String>[];
+    for (final match in _words.allMatches(_withoutTime(query))) {
+      final word = match[0]!;
+      if (word.endsWith('前')) continue;
+      for (var i = 1; i < word.length; i++) {
+        terms.add(word.substring(i - 1, i + 1));
+      }
+    }
+    return SearchEventTime._(field, terms, query);
+  }
+
+  bool _hasTime(String text) => switch (_field) {
+    _Field.clock => SearchAnswerEvidence.clock.hasValue(text),
+    _Field.duration => SearchAnswerEvidence.duration.hasValue(text),
+    _Field.day => _day.hasMatch(text) || _relativeDay.hasMatch(text),
+    _Field.year => _year.hasMatch(text),
+    _Field.when =>
+      _day.hasMatch(text) ||
+          _relativeDay.hasMatch(text) ||
+          SearchAnswerEvidence.clock.hasValue(text),
+  };
+
+  bool permits(String body) {
+    if (body.length > 2048) return true;
+    final clauses = body.split(_breaks);
+    if (clauses.length > 48) return true;
+    final last = clauses.lastIndexWhere(_hasTime);
+    if (last == -1) {
+      return _hasTime(body) ||
+          _field == _Field.when && _relative.hasMatch(body);
+    }
+    final later = clauses.skip(last + 1).join('，');
+    if (_continuation.hasMatch(later)) return true;
+    if (_joint.hasMatch(body) && _unassigned.hasMatch(later)) return false;
+    if (_field == _Field.duration) {
+      if (_part.hasMatch(_question) &&
+          _totalOnly.hasMatch(body) &&
+          _duration.allMatches(body).take(2).length == 1) {
+        return false;
+      }
+      if (_afterWarmup.hasMatch(_question) &&
+          clauses
+              .where(_hasTime)
+              .every((c) => _warmup.hasMatch(c) && !_afterWarmup.hasMatch(c))) {
+        return false;
+      }
+    }
+    if (later.isEmpty) return true;
+    final earlier = clauses.take(last + 1).join('，');
+    if (_return.hasMatch(_question) &&
+        _outbound.hasMatch(earlier) &&
+        _return.hasMatch(later) &&
+        _pending.hasMatch(later)) {
+      return false;
+    }
+    final pending = _pending.hasMatch(later);
+    final laterOnly = _topic.where(
+      (p) => later.contains(p) && !earlier.contains(p),
+    );
+    if (pending &&
+        laterOnly.isNotEmpty &&
+        !_topic.any(clauses[last].contains)) {
+      return false;
+    }
+    for (final pair in _topic.reversed) {
+      final before = earlier.contains(pair);
+      if (before == later.contains(pair)) continue;
+      if (before) return true;
+      // A date by itself can introduce the following event.
+      return !pending && !_words.hasMatch(_withoutTime(clauses[last]));
+    }
+    return true;
+  }
+}

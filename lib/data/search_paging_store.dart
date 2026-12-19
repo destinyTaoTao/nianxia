@@ -7,13 +7,8 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/record.dart';
-import '../domain/search_answer_evidence.dart';
-import '../domain/search_fact_context.dart';
 import '../domain/search_page.dart';
-import '../domain/search_payment_evidence.dart';
-import '../domain/search_price_ownership.dart';
-import '../domain/search_value_binding.dart';
-import '../domain/search_value_claim.dart';
+import '../domain/search_semantic_evidence.dart';
 import 'record_repository.dart';
 import 'record_search_store.dart';
 import 'search_index.dart';
@@ -346,7 +341,7 @@ class SearchPagingStore {
 
   Set<String> _withAnswerEvidence(
     Map<String, double?> scores,
-    bool Function(String, double?) permits,
+    SearchEvidenceFilter permits,
   ) {
     if (scores.isEmpty) return const {};
     final ids = scores.keys.toList();
@@ -359,32 +354,6 @@ class SearchPagingStore {
         if (permits(row['body'] as String, scores[row['id']]))
           row['id'] as String,
     };
-  }
-
-  static bool Function(String, double?)? _answerEvidence(String normalized) {
-    final shape = SearchAnswerEvidence.forQuery(normalized);
-    final binding = SearchValueBinding.forQuery(normalized);
-    final claim = SearchValueClaim.forQuery(normalized);
-    final price = SearchPriceOwnership.forQuery(normalized);
-    final payment = SearchPaymentEvidence.forQuery(normalized);
-    final asksValue =
-        shape != null ||
-        binding != null ||
-        claim != null ||
-        price != null ||
-        payment != null;
-    final context = SearchFactContext.forQuery(
-      normalized,
-      asksValue: asksValue,
-    );
-    if (!asksValue && context == null) return null;
-    return (body, score) =>
-        (score == null || context == null || context.permits(body, score)) &&
-        (shape == null || shape.hasValue(body, question: normalized)) &&
-        (binding == null || binding.permits(body)) &&
-        (claim == null || claim.permits(body)) &&
-        (payment == null || payment.permits(body)) &&
-        (price == null || price.permits(body));
   }
 
   Future<SearchPage> page(
@@ -439,7 +408,7 @@ class SearchPagingStore {
         after == null &&
             vector != null &&
             query.matchMode == SearchMatchMode.standard
-        ? _answerEvidence(normalized)
+        ? semanticEvidenceFor(normalized)
         : null;
     for (
       var opening = _pendingScratch();
