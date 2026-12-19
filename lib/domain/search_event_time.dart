@@ -58,6 +58,54 @@ class SearchEventTime {
   static final _outbound = RegExp(r'去程|去[^，,。]{0,10}那班|出发去');
   static final _relative = RegExp(r'到齐|完成后|结束后|会后|吃完|开会前|确认后|一到.{0,5}就');
   static final _vaguePoint = RegExp(r'(?:[少多小远长短晚早点好快慢改调]一?点|一点的|一点[点儿]|有一点)');
+  // With a single labelled clock, the time of opening does not establish
+  // closing, nor does departure establish arrival. Ranges and offsets can.
+  static final _endpointPairs = [
+    (
+      RegExp(r'开门|开馆|开园|开场|入场|开始|开课|上课|开演|开会|开工|上班'),
+      RegExp(r'关门|闭馆|闭园|闭店|打烊|散场|收摊|结束|下课|散会|收工|下班|营业(?:到|至)|截至'),
+    ),
+    (RegExp(r'出发|发车|起飞|离港|上车'), RegExp(r'到站|到达|到港|降落|落地|下车')),
+  ];
+  static final _range = RegExp(
+    '$_number\\s*(?:点|时)?\\s*[-~～–—至到]\\s*$_number\\s*(?:点|时|[:：])',
+  );
+  static final _offset = RegExp(
+    '^\\s*$_number\\s*(?:个半?|半)?(?:小时|钟头|分钟|刻钟)(?:以|之)?[前后]',
+  );
+
+  static const _elapsedLabel = r'(?:车程|全程|航程|持续|时长|耗时|用时|历时|共需)';
+  static final _elapsed = RegExp('^\\s*$_elapsedLabel');
+  static final _durationOffset = RegExp(_elapsedLabel);
+
+  bool? _endpointEvidence(List<String> clauses, int last) {
+    for (final (a, b) in _endpointPairs) {
+      final start = a.hasMatch(_question);
+      if (start == b.hasMatch(_question)) continue;
+      final requested = start ? a : b;
+      final opposite = start ? b : a;
+      if (last + 1 < clauses.length && opposite.hasMatch(clauses[last])) {
+        final next = clauses[last + 1];
+        if (_offset.hasMatch(next) && requested.hasMatch(next) ||
+            _elapsed.hasMatch(next) && _duration.hasMatch(next)) {
+          return true;
+        }
+      }
+      final wrongEndpointOnly = clauses
+          .where(_hasTime)
+          .every(
+            (part) =>
+                opposite.hasMatch(part) &&
+                !requested.hasMatch(part) &&
+                !_range.hasMatch(part) &&
+                !(_durationOffset.hasMatch(part) && _duration.hasMatch(part)) &&
+                _clock.allMatches(part).take(2).length < 2,
+          );
+      if (wrongEndpointOnly) return false;
+    }
+    return null;
+  }
+
   static final _when = RegExp(
     r'什么时候.{0,6}(?:开始|结束|签收|开门|关门|开会|开工|发车|集合|开场|到达)',
   );
@@ -117,6 +165,10 @@ class SearchEventTime {
     } else if (_clock.hasMatch(query) && !_vaguePoint.hasMatch(query)) {
       field = _Field.clock;
     } else if (_duration.hasMatch(query)) {
+      if (query.contains('第') &&
+          !SearchAnswerEvidence.duration.hasValue(query)) {
+        return null;
+      }
       field = _Field.duration;
     } else if (_day.hasMatch(query)) {
       field = _Field.day;
@@ -158,6 +210,10 @@ class SearchEventTime {
     final later = clauses.skip(last + 1).join('，');
     if (_continuation.hasMatch(later)) return true;
     if (_joint.hasMatch(body) && _unassigned.hasMatch(later)) return false;
+    if (_field == _Field.clock || _field == _Field.when) {
+      final evidence = _endpointEvidence(clauses, last);
+      if (evidence != null) return evidence;
+    }
     if (_field == _Field.duration) {
       if (_advance.hasMatch(_question) &&
           !_late.hasMatch(_question) &&

@@ -129,6 +129,12 @@ enum SearchAnswerEvidence {
       '$_number\\s*$_countUnit|$_total\\s*(?:(?:是|为|[：:])\\s*)?$_number|没有发(?:出|放)|一个也没',
     ),
   };
+  // "第十一天" places an event in a schedule. It does not by itself
+  // describe elapsed time. Keep explicit limits such as 持续到第三天.
+  static final _ordinalTime = RegExp(
+    '(?<![至到]|到了)第\\s*$_number\\s*(?:个\\s*)?'
+    r'(?:小时|钟头|分钟|[毫微纳]?秒|天|星期|周|月|年|夜|晚|季度)',
+  );
   static final _declaredTimeUnit = RegExp(
     '$_number.{0,20}(?:单位|按|用|以|都是)(?:是|为)?\\s*(?:[毫微纳]?秒|ms\\b|分钟)',
     caseSensitive: false,
@@ -145,7 +151,8 @@ enum SearchAnswerEvidence {
   static final _hasTotal = RegExp(_total);
   // "前几天记的点子" supplies context, it does not ask for elapsed time.
   static final _relative = RegExp(
-    r'(?:过去|最近|之前|最初|(?<!提)前|头|这|那|好|近|哪)几(?:个月|分钟|小时|天|周|秒|次|回|页|箱|遍|轮)',
+    r'(?:过去|最近|之前|最初|(?<!提)前|头|这|那|好|近|哪)几(?:个月|分钟|小时|天|周|秒|次|回|页|箱|遍|轮)|'
+    r'第几(?:个月|分钟|小时|天|周|秒)',
   );
   static final _pointList = RegExp(
     r'(?:哪|这|那|列出|列了|分成|总结了|归纳了)几点|'
@@ -237,6 +244,9 @@ enum SearchAnswerEvidence {
 
   bool hasValue(String body, {String? question}) {
     final pattern = _values[this]!;
+    if (this == duration && body.contains('第')) {
+      body = body.replaceAll(_ordinalTime, ' ');
+    }
     if (this == duration &&
         (_timingKey.hasMatch(body) || _declaredTimeUnit.hasMatch(body))) {
       return true;

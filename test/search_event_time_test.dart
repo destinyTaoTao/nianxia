@@ -26,6 +26,87 @@ void main() {
     expect(evidence!.permits(source), expected, reason: '$query — $source');
   }
 
+  test('the only clock on a ticket can refer to the opposite endpoint', () {
+    for (final (q, source) in [
+      ('集市几点收摊', '集市九点开门。那里停车每小时收费5元。'),
+      ('去车站几点到达', '司机说八点出发，等了他二十分钟。'),
+      ('体育场几点关门', '体育场早上九点开门。回家车程半小时。'),
+      ('艺术馆几点闭馆', '艺术馆上午九点开门，门口可以寄包。'),
+      ('临时游乐场几点开门', '游乐场周六晚上8点半关门。'),
+      ('周六的园艺课几点下课', '园艺课 14:30 开始，记得自带工具。'),
+      ('夜跑开场是几点？', '夜跑十点结束，坐末班车来得及。'),
+      ('社团聚餐几点结束', '这次聚餐晚上七点开场。桌号在群里。'),
+      ('首班船几点离港', '首班船到港时间是08:40。'),
+      ('亲子车下车到站几点？', '亲子车在西门上车，9 点出发。'),
+      ('上午的航班几点起飞？', '航班到达当地的时间是早上十一点。'),
+    ]) {
+      check(q, source, false);
+    }
+  });
+
+  test('preserve both endpoints, ranges, offsets and unnamed appointments', () {
+    for (final (q, source) in [
+      ('小火车几点到站？', '车站通知，九点发车，全程耗时四十分钟。'),
+      ('滑冰课几点下课？', '滑冰课 13:00 开课，持续一个半小时。'),
+      ('讲座几点结束', '讲座九点开始，时长90分钟。'),
+      ('茶饮店几点打烊', '今天开门营业到晚上九点。'),
+      ('健身房几点关门', '健身房营业时间截至21:00。'),
+      ('书店几点打烊？', '营业时间 10:00~21:00。'),
+      ('返程车几点到达？', '6点发车，车程预计一个小时。'),
+      ('小组讨论几点结束？', '讨论定在 9:30–11:00，组长八点就到了。'),
+      ('青年馆几点打烊？', '青年馆早 9 点开门到下午 5 点。'),
+      ('馆里几点关门？', '门牌上写着开门时间九到十七点。'),
+      ('市民活动几点结束', '活动上午十点开场，两个小时后结束。'),
+      ('书店几点开门？', '书店九点半开始营业，晚上八点关门。'),
+      ('去北岛的渡轮几点出发？', '渡轮七点半离港，八点一刻到岛。'),
+      ('讲座几点开始？', '周五晚 19:30，找三楼报告厅。'),
+      ('司机几点到达？', '车子 13:00 开，14:30 到。'),
+      ('开幕式几点开始？', '开幕式通知，晚上七点正式开始。'),
+      ('开幕式几点结束？', '开幕式晚上九点结束。'),
+    ]) {
+      check(q, source, true);
+    }
+  });
+
+  test('ordinal dates and weeks keep their own lookup path', () {
+    for (final source in ['第２３天', '第 ３ 周的安排', '第二十一周', '第2个月', '第八分钟']) {
+      expect(
+        SearchAnswerEvidence.duration.hasValue(source),
+        isFalse,
+        reason: source,
+      );
+    }
+    expect(
+      semanticEvidenceFor('训练的第几天去湖边')?.call('训练第三天去湖边。', .87),
+      isNot(false),
+    );
+    expect(semanticEvidenceFor('保修到了第二年吗')?.call('保修到第二年。', .87), isNot(false));
+    expect(
+      semanticEvidenceFor('训练安排在第 23 天吗')?.call('确实是安排在第 23 天去训练。', .87),
+      isNot(false),
+    );
+    expect(
+      SearchAnswerEvidence.forQuery('手册最后的目录是在第几页'),
+      SearchAnswerEvidence.pages,
+    );
+    expect(SearchAnswerEvidence.duration.hasValue('持续到第三天才恢复'), isTrue);
+    expect(SearchAnswerEvidence.duration.hasValue('第三天延迟只有50ms'), isTrue);
+  });
+
+  test('the number of a day in a program is not a duration', () {
+    for (final (q, source) in [
+      ('甜点培训酥皮要烤几分钟', '培训第一天 8:10 开课，先讲酥皮。'),
+      ('培训每次练口语多长时间', '英语第 ２３ 天，练了口语。'),
+      ('编程课一节课时长是多久', '周记，今天是第二十一周的编程课。'),
+      ('体育节跳绳要跳几秒', '第三天下午安排的是跳绳。'),
+    ]) {
+      check(q, source, false);
+    }
+    check('军训持续几天？', '军训一共五天。第三天进行拉练。', true);
+    check('每天背单词要背几分钟？', '挑战第一天，背单词 35 分钟。', true);
+    check('马拉松要跑多久', '从第二小时开始加速，一共跑了四个小时。', true);
+  });
+
   test(
     'a time from a different named task does not resolve an unmeasured task',
     () {
