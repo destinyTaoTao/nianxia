@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'platform_controls.dart';
+import 'recording_signal.dart';
 
 import 'package:flutter/material.dart';
 
@@ -111,6 +112,7 @@ class _RecorderState extends State<_Recorder> {
     microphone: widget.microphone,
   );
   bool closed = false;
+  bool compact = false;
   bool confirming = false;
   bool parentMissing = false, checkingParent = false;
   ModalRoute<bool>? confirmationRoute;
@@ -228,6 +230,10 @@ class _RecorderState extends State<_Recorder> {
   Widget build(BuildContext context) {
     final status = switch (capture.state) {
       'recording' => '正在录音',
+      'paused' => '已暂停',
+      'pausing' => '正在暂停…',
+      'resuming' => '正在重新打开麦克风…',
+      'discarding' => '正在丢弃…',
       'saving' => widget.query ? '正在本地识别查询' : '正在保存音频',
       'failed' => widget.query ? '查询未完成' : '录音未保存',
       _ => '正在准备麦克风',
@@ -241,7 +247,7 @@ class _RecorderState extends State<_Recorder> {
           return;
         }
         if (!didPop) {
-          if (capture.state == 'recording' || capture.state == 'saving') {
+          if (capture.hasTake || capture.state == 'saving') {
             notice(context, '请先停止保存或选择丢弃。');
           } else {
             cancel();
@@ -265,83 +271,95 @@ class _RecorderState extends State<_Recorder> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          widget.query ? '说出要找的内容' : status,
-                          style: Theme.of(context).textTheme.titleLarge,
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragEnd: (details) {
+                    final speed = details.primaryVelocity ?? 0;
+                    if (speed.abs() > 100) setState(() => compact = speed > 0);
+                  },
+                  child: Row(
+                    children: [
+                      if (capture.hasTake)
+                        IconButton(
+                          tooltip: compact ? '展开录音面板' : '收起录音面板',
+                          onPressed: () => setState(() => compact = !compact),
+                          icon: Icon(
+                            compact
+                                ? Icons.expand_less_rounded
+                                : Icons.expand_more_rounded,
+                          ),
+                        ),
+                      Expanded(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            widget.query && capture.state == 'recording'
+                                ? '说出要找的内容'
+                                : status,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: capture.state == 'saving' ? null : cancel,
-                      tooltip: '丢弃并关闭',
-                      icon: Icon(
-                        Icons.close_rounded,
-                        color: Theme.of(context).colorScheme.onSurface,
+                      if (capture.hasTake)
+                        Tooltip(
+                          message: '丢弃并关闭',
+                          child: TextButton(
+                            onPressed: cancel,
+                            child: Text(widget.query ? '取消查找' : '取消录音'),
+                          ),
+                        )
+                      else
+                        IconButton(
+                          onPressed:
+                              capture.state == 'saving' ||
+                                  capture.state == 'discarding'
+                              ? null
+                              : cancel,
+                          tooltip: '丢弃并关闭',
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (capture.hasTake) ...[
+                  Semantics(
+                    label: '录音时长 ${durationText(capture.elapsed)}',
+                    excludeSemantics: true,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        durationText(capture.elapsed),
+                        style: Theme.of(context).textTheme.headlineMedium!
+                            .copyWith(
+                              fontSize: compact ? 34 : 54,
+                              fontWeight: FontWeight.w400,
+                              letterSpacing: -1,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
                       ),
                     ),
-                  ],
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    widget.query ? '仅用于这次查找，不会成为记录' : '最长 2 分钟，到时自动停止保存',
-                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                ),
-                const SizedBox(height: 28),
-                Icon(
-                  capture.state == 'failed'
-                      ? Icons.mic_off_outlined
-                      : Icons.mic_none_rounded,
-                  size: 42,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: 16),
-                Semantics(
-                  label: '录音时长 ${durationText(capture.elapsed)}',
-                  excludeSemantics: true,
-                  child: Text(
-                    durationText(capture.elapsed),
-                    style: Theme.of(context).textTheme.headlineMedium!.copyWith(
-                      fontSize: 48,
-                      fontWeight: FontWeight.w400,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
+                  if (!compact) const SizedBox(height: 12),
+                  RecordingSignal(
+                    level: capture.amplitude,
+                    sequence: capture.levelSequence,
+                    height: compact ? 40 : 108,
+                    paused: capture.state != 'recording',
                   ),
-                ),
-                if (capture.state == 'recording') ...[
+                  const SizedBox(height: 14),
                   CaptureLimitHint(elapsedMs: capture.elapsed, recording: true),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: 180,
-                    child: Semantics(
-                      label: '实时麦克风音量',
-                      child: LinearProgressIndicator(
-                        value: capture.amplitude,
-                        minHeight: 4,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    widget.query ? '说出你记得的内容，识别后可以修改' : '说完点停止，保存后再转写',
-                    style: Theme.of(context).textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
                 ],
-                if (widget.query) ...[
-                  const SizedBox(height: 12),
+                Text(
+                  widget.query ? '仅用于这次查找，不会成为记录' : '最长 2 分钟，到时自动停止保存',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (widget.query && !compact)
                   Text(
                     '结束后删除查询音频',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                ],
                 if (capture.error != null) ...[
                   const SizedBox(height: 16),
                   Semantics(
@@ -356,22 +374,66 @@ class _RecorderState extends State<_Recorder> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 28),
-                if (capture.state == 'recording') ...[
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: capture.finish,
-                      icon: const Icon(Icons.stop_rounded),
-                      label: Text(widget.query ? '停止并查看文字' : '停止并保存'),
-                    ),
+                SizedBox(height: compact ? 10 : 24),
+                if (capture.hasTake)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (capture.canPause)
+                        Flexible(
+                          child: TextButton(
+                            onPressed: capture.paused
+                                ? capture.resume
+                                : capture.state == 'recording'
+                                ? capture.pause
+                                : null,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 60,
+                                  height: 60,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHigh,
+                                  ),
+                                  child: Icon(
+                                    capture.paused
+                                        ? Icons.mic_rounded
+                                        : Icons.pause_rounded,
+                                    size: 32,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  capture.paused ? '继续录音' : '暂停录音',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (capture.canPause) const SizedBox(width: 22),
+                      Flexible(
+                        child: TextButton(
+                          onPressed: capture.finish,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const RecordingKey(stop: true),
+                              const SizedBox(height: 8),
+                              Text(
+                                widget.query ? '停止并查看文字' : '停止并保存',
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: cancel,
-                    child: Text(widget.query ? '取消查找' : '取消录音'),
-                  ),
-                ],
                 if (capture.state == 'failed')
                   Wrap(
                     spacing: 12,
@@ -404,7 +466,9 @@ class _RecorderState extends State<_Recorder> {
                       ),
                     ],
                   ),
-                if (capture.state == 'saving' || capture.state == 'starting')
+                if (capture.state == 'saving' ||
+                    capture.state == 'starting' ||
+                    capture.state == 'discarding')
                   const Padding(
                     padding: EdgeInsets.all(12),
                     child: CircularProgressIndicator(),

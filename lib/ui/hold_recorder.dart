@@ -11,6 +11,7 @@ import '../platform/capture_controller.dart';
 import '../platform/capture_device_fence.dart';
 import '../platform/local_models.dart';
 import 'common.dart';
+import 'recording_signal.dart';
 
 /// Owns pointer intent only. Existing capture owners retain audio and commit it.
 class HoldRecorder extends StatefulWidget {
@@ -25,6 +26,8 @@ class HoldRecorder extends StatefulWidget {
     this.onSavedRecord,
     this.onRecoveryId,
     this.onQuery,
+    this.onWrite,
+    this.hasDraft = false,
     required this.onTapRecord,
     required this.onSaved,
     required this.onActive,
@@ -34,7 +37,8 @@ class HoldRecorder extends StatefulWidget {
   final LocalModels? models;
   final CaptureSessionController? native;
   final MicrophoneInput? microphone;
-  final bool query;
+  final bool query, hasDraft;
+  final VoidCallback? onWrite;
   final String? parentId;
   final ValueChanged<Record>? onSavedRecord;
   final ValueChanged<String>? onRecoveryId;
@@ -569,8 +573,22 @@ class _HoldRecorderState extends State<HoldRecorder>
                   ? theme.colorScheme.error
                   : theme.colorScheme.onSurface,
             ),
-            if (phase == 'recording')
+            if (phase == 'recording') ...[
               Text(durationText(elapsed), style: theme.textTheme.titleLarge),
+              if (widget.onWrite != null && !destructive)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: RecordingSignal(
+                    level:
+                        local?.amplitude ?? widget.native?.snapshot?.level ?? 0,
+                    sequence:
+                        local?.levelSequence ??
+                        widget.native?.snapshot?.sequence ??
+                        0,
+                    height: 44,
+                  ),
+                ),
+            ],
             Semantics(
               liveRegion: true,
               child: Text(label, textAlign: TextAlign.center),
@@ -580,6 +598,77 @@ class _HoldRecorderState extends State<HoldRecorder>
               recording: phase == 'recording',
             ),
           ],
+        ),
+      ),
+    );
+    final hold = Semantics(
+      button: true,
+      label: widget.query
+          ? '按住说出线索'
+          : widget.parentId != null
+          ? '按住追加'
+          : '按住说话',
+      hint: widget.query
+          ? '松手识别，上滑取消。也可点按说出线索。'
+          : widget.parentId != null
+          ? '松手保存追加，上滑取消。也可点按追加。'
+          : '松手保存，上滑取消。也可点按录音。',
+      onTap: active ? null : widget.onTapRecord,
+      excludeSemantics: true,
+      child: FocusableActionDetector(
+        onShowFocusHighlight: (v) => setState(() => focused = v),
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              if (!active) widget.onTapRecord();
+              return null;
+            },
+          ),
+        },
+        child: Listener(
+          key: Key(widget.query ? 'hold-query' : 'hold-record'),
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: down,
+          onPointerMove: move,
+          onPointerUp: up,
+          onPointerCancel: cancel,
+          child: widget.onWrite != null
+              ? _HoldKey(
+                  label: buttonLabel,
+                  focused: focused,
+                  destructive: destructive,
+                  active: active,
+                )
+              : Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(minHeight: 58),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: destructive
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.primary,
+                    borderRadius: BorderRadius.circular(32),
+                    border: focused
+                        ? Border.all(color: theme.colorScheme.outline, width: 3)
+                        : null,
+                  ),
+                  child: Text(
+                    buttonLabel,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium!.copyWith(
+                      color: destructive
+                          ? theme.colorScheme.onError
+                          : theme.colorScheme.onPrimary,
+                    ),
+                  ),
+                ),
         ),
       ),
     );
@@ -642,73 +731,7 @@ class _HoldRecorderState extends State<HoldRecorder>
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Semantics(
-                button: true,
-                label: widget.query
-                    ? '按住说出线索'
-                    : widget.parentId != null
-                    ? '按住追加'
-                    : '按住说话',
-                hint: widget.query
-                    ? '松手识别，上滑取消。也可点按说出线索。'
-                    : widget.parentId != null
-                    ? '松手保存追加，上滑取消。也可点按追加。'
-                    : '松手保存，上滑取消。也可点按录音。',
-                onTap: active ? null : widget.onTapRecord,
-                excludeSemantics: true,
-                child: FocusableActionDetector(
-                  onShowFocusHighlight: (v) => setState(() => focused = v),
-                  shortcuts: const {
-                    SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-                    SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-                  },
-                  actions: {
-                    ActivateIntent: CallbackAction<ActivateIntent>(
-                      onInvoke: (_) {
-                        if (!active) widget.onTapRecord();
-                        return null;
-                      },
-                    ),
-                  },
-                  child: Listener(
-                    key: Key(widget.query ? 'hold-query' : 'hold-record'),
-                    behavior: HitTestBehavior.opaque,
-                    onPointerDown: down,
-                    onPointerMove: move,
-                    onPointerUp: up,
-                    onPointerCancel: cancel,
-                    child: Container(
-                      width: double.infinity,
-                      constraints: const BoxConstraints(minHeight: 58),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        color: destructive
-                            ? theme.colorScheme.error
-                            : theme.colorScheme.primary,
-                        borderRadius: BorderRadius.circular(32),
-                        border: focused
-                            ? Border.all(
-                                color: theme.colorScheme.outline,
-                                width: 3,
-                              )
-                            : null,
-                      ),
-                      child: Text(
-                        buttonLabel,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleMedium!.copyWith(
-                          color: destructive
-                              ? theme.colorScheme.onError
-                              : theme.colorScheme.onPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              if (widget.onWrite == null) hold else _homeActions(context, hold),
               if (active && phase != 'failed')
                 Positioned(
                   left: 0,
@@ -726,17 +749,134 @@ class _HoldRecorderState extends State<HoldRecorder>
                 ),
             ],
           ),
-          TextButton(
-            onPressed: active ? null : widget.onTapRecord,
-            child: Text(
-              widget.query
-                  ? '点按说出线索'
-                  : widget.parentId != null
-                  ? '点按追加'
-                  : '点按录音',
+          if (widget.onWrite == null)
+            TextButton(
+              onPressed: active ? null : widget.onTapRecord,
+              child: Text(
+                widget.query
+                    ? '点按说出线索'
+                    : widget.parentId != null
+                    ? '点按追加'
+                    : '点按录音',
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _homeActions(BuildContext context, Widget hold) {
+    final theme = Theme.of(context);
+    final scaled = MediaQuery.textScalerOf(context).scale(14);
+    final style = TextButton.styleFrom(
+      foregroundColor: theme.colorScheme.onSurface,
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    );
+    final tap = TextButton(
+      key: const Key('home-mode-voice'),
+      onPressed: active ? null : widget.onTapRecord,
+      style: style,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RecordingKey(enabled: !active),
+          const SizedBox(height: 6),
+          const Text('点按录音', textAlign: TextAlign.center),
+        ],
+      ),
+    );
+    final write = TextButton(
+      key: const Key('home-mode-text'),
+      onPressed: active ? null : widget.onWrite,
+      style: style,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 60,
+            child: Center(
+              child: Badge(
+                isLabelVisible: widget.hasDraft,
+                backgroundColor: theme.colorScheme.primary,
+                child: const Icon(Icons.edit_note_rounded, size: 32),
+              ),
             ),
           ),
+          const SizedBox(height: 6),
+          Text(widget.hasDraft ? '继续写' : '写文字', textAlign: TextAlign.center),
         ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final stacked = box.maxWidth < scaled * 14;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Divider(),
+            const SizedBox(height: 6),
+            if (stacked) hold,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!stacked) Expanded(child: hold),
+                Expanded(child: tap),
+                Expanded(child: write),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _HoldKey extends StatelessWidget {
+  const _HoldKey({
+    required this.label,
+    required this.focused,
+    required this.destructive,
+    required this.active,
+  });
+  final String label;
+  final bool focused, destructive, active;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ink = destructive
+        ? theme.colorScheme.error
+        : active
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurface;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: focused ? Border.all(color: ink, width: 2) : null,
+        color: active ? theme.colorScheme.surfaceContainer : null,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 60,
+              child: Icon(
+                destructive ? Icons.close_rounded : Icons.graphic_eq_rounded,
+                size: 30,
+                color: ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelLarge!.copyWith(color: ink),
+            ),
+          ],
+        ),
       ),
     );
   }

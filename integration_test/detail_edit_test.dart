@@ -295,6 +295,14 @@ void main() {
           await tapText('点按录音');
           await waitFor(() => find.text('停止并保存').evaluate().isNotEmpty);
           await Future<void>.delayed(const Duration(milliseconds: 800));
+          await tapText('暂停录音');
+          await waitFor(() => find.text('已暂停').evaluate().isNotEmpty);
+          expect(book.captureActive, isTrue);
+          expect((await book.records).length, rows);
+          await shot('paused-${mode.name}');
+          await tapText('继续录音');
+          await waitFor(() => find.text('正在录音').evaluate().isNotEmpty);
+          await Future<void>.delayed(const Duration(milliseconds: 800));
           await tapText('停止并保存');
           await waitFor(() => find.text('停止并保存').evaluate().isEmpty);
           final records = await book.records;
@@ -324,6 +332,7 @@ void main() {
             'actualKeyboard': 1,
             'keyboardFontScale': 2,
             'actualMicrophone': 1,
+            'microphoneRestart': 1,
             'casConflict': 1,
             'originalAudioAndTranscriptUnchanged': 1,
             'failedSwitchRecoveredCorrectParent': 1,

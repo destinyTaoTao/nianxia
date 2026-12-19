@@ -45,6 +45,36 @@ class TestMicrophone implements MicrophoneInput {
   Stream<void> get interruptions => const Stream.empty();
 }
 
+class SegmentedMic extends TestMicrophone implements RestartableMicrophone {
+  SegmentedMic({
+    this.next,
+    this.startGate,
+    this.stopGate,
+    this.permitted = true,
+  });
+  final RestartableMicrophone? next;
+  final Completer<void>? startGate, stopGate;
+  final bool permitted;
+  final requested = Completer<void>();
+  @override
+  Future<bool> allowed() async => permitted;
+  @override
+  Future<Stream<Uint8List>> start() async {
+    requested.complete();
+    if (startGate != null) await startGate!.future;
+    return super.start();
+  }
+
+  @override
+  Future<void> stop() async {
+    if (stopGate != null) await stopGate!.future;
+    await super.stop();
+  }
+
+  @override
+  RestartableMicrophone nextSegment() => next ?? SegmentedMic();
+}
+
 class QueryReadyStore extends ModelStore {
   QueryReadyStore(Directory home) : super(home, []);
   @override
@@ -128,6 +158,138 @@ void main() {
         );
     await book.close();
     await home.delete(recursive: true);
+  });
+  test('暂停释放麦克风，继续只拼接确认采集的 PCM，保留同一条草稿', () async {
+    final second = SegmentedMic();
+    final first = SegmentedMic(next: second);
+    final capture = CaptureController(book, microphone: first);
+    addTearDown(capture.dispose);
+    await capture.start();
+    final id = capture.draft!.id;
+    first.chunks.add(Uint8List(3200)..fillRange(0, 3200, 11));
+    await Future.wait([capture.pause(), capture.pause()]);
+    expect(first.chunks.isClosed, isTrue);
+    expect(capture.paused, isTrue);
+    expect(book.captureActive, isTrue);
+    final elapsed = capture.elapsed;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(capture.elapsed, elapsed);
+    expect(await book.records, isEmpty);
+    await Future.wait([capture.resume(), capture.resume()]);
+    expect(capture.paused, isFalse);
+    second.chunks.add(Uint8List(3200)..fillRange(0, 3200, 22));
+    await capture.finish();
+    expect(book.captureActive, isFalse);
+    final result = (await book.records).single;
+    expect(result.id, id);
+    expect(result.durationMs, 200);
+    final wav = await File(book.audioPath(result)).readAsBytes();
+    expect(wav.sublist(44, 3244), everyElement(11));
+    expect(wav.sublist(3244), everyElement(22));
+  });
+  test('恢复录音时权限失效不再采集，仍可保存前段', () async {
+    final second = SegmentedMic(permitted: false);
+    final first = SegmentedMic(next: second);
+    final capture = CaptureController(book, microphone: first);
+    addTearDown(capture.dispose);
+    await capture.start();
+    first.chunks.add(Uint8List(3200));
+    await capture.pause();
+    await capture.resume();
+    expect(capture.paused, isTrue);
+    expect(second.requested.isCompleted, isFalse);
+    expect(capture.error, contains('权限'));
+    await capture.finish();
+    expect((await book.records).single.durationMs, 100);
+  });
+  test('首次启动过程中锁屏，迟到的单订阅输入也能正常关闭', () async {
+    final gate = Completer<void>();
+    final mic = SegmentedMic(startGate: gate);
+    final capture = CaptureController(book, microphone: mic);
+    addTearDown(capture.dispose);
+    final starting = capture.start();
+    await mic.requested.future;
+    CaptureController.screenTurnedOff();
+    gate.complete();
+    await starting.timeout(const Duration(seconds: 2));
+    expect(capture.state, 'failed');
+    expect(mic.chunks.isClosed, isTrue);
+    expect(book.captureActive, isFalse);
+    expect(await book.records, isEmpty);
+  });
+  test('恢复启动过程中锁屏，迟到的设备回执不能重新开始录音', () async {
+    final gate = Completer<void>();
+    final second = SegmentedMic(startGate: gate);
+    final first = SegmentedMic(next: second);
+    final capture = CaptureController(book, microphone: first);
+    addTearDown(capture.dispose);
+    await capture.start();
+    first.chunks.add(Uint8List(3200));
+    await capture.pause();
+    final resuming = capture.resume();
+    await second.requested.future;
+    CaptureController.screenTurnedOff();
+    gate.complete();
+    await resuming;
+    await capture.finish();
+    expect(capture.state, 'done');
+    expect(second.chunks.isClosed, isTrue);
+    expect(book.captureActive, isFalse);
+    expect((await book.records).single.durationMs, 100);
+  });
+  test('暂停后触发系统息屏，保存前段且不能重新开启麦克风', () async {
+    final second = SegmentedMic();
+    final first = SegmentedMic(next: second);
+    final capture = CaptureController(book, microphone: first);
+    addTearDown(capture.dispose);
+    await capture.start();
+    first.chunks.add(Uint8List(3200));
+    await capture.pause();
+    CaptureController.screenTurnedOff();
+    await capture.resume();
+    await capture.finish();
+    expect(capture.state, 'done');
+    expect(second.requested.isCompleted, isFalse);
+    expect((await book.records).single.durationMs, 100);
+  });
+  test('暂停前后共用两分钟 PCM 上限，自动停止只提交一次', () async {
+    final second = SegmentedMic();
+    final first = SegmentedMic(next: second);
+    final capture = CaptureController(book, microphone: first);
+    addTearDown(capture.dispose);
+    await capture.start();
+    first.chunks.add(Uint8List(32000));
+    await capture.pause();
+    await capture.resume();
+    final saved = Completer<void>();
+    capture.addListener(() {
+      if (capture.state == 'done' && !saved.isCompleted) saved.complete();
+    });
+    second.chunks.add(Uint8List(3840000));
+    await saved.future.timeout(const Duration(seconds: 5));
+    expect((await book.records).single.durationMs, 120000);
+    expect(book.captureActive, isFalse);
+  });
+  test('暂停未确认时切后台或丢弃，只执行一次终止操作', () async {
+    for (final discard in [true, false]) {
+      final gate = Completer<void>();
+      final first = SegmentedMic(stopGate: gate);
+      final capture = CaptureController(book, microphone: first);
+      await capture.start();
+      first.chunks.add(Uint8List(3200));
+      final pausing = capture.pause();
+      expect(capture.paused, isFalse);
+      if (!discard) {
+        capture.didChangeAppLifecycleState(AppLifecycleState.hidden);
+      }
+      final ending = discard ? capture.discard() : capture.finish();
+      gate.complete();
+      await Future.wait([pausing, ending]);
+      expect(capture.state, discard ? 'cancelled' : 'done');
+      expect(book.captureActive, isFalse);
+      expect(await book.records, hasLength(discard ? 0 : 1));
+      capture.dispose();
+    }
   });
   test('设备状态流错误由录音收口，停止并保存有效PCM而不产生未捕获异常', () async {
     final mic = StateErrorMicrophone();

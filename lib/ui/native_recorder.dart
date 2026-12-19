@@ -8,6 +8,7 @@ import '../app/capture_session_controller.dart';
 import '../domain/capture_session.dart';
 import '../platform/capture_controller.dart';
 import 'common.dart';
+import 'recording_signal.dart';
 
 class NativeCaptureScope extends InheritedWidget {
   const NativeCaptureScope({
@@ -400,14 +401,11 @@ class _NativeRecorderPanelState extends State<NativeRecorderPanel>
                 ),
                 const SizedBox(height: 24),
                 if (recording) ...[
-                  Text('麦克风音量', style: Theme.of(context).textTheme.bodySmall),
-                  const SizedBox(height: 12),
-                  Semantics(
-                    label: '实时麦克风音量',
-                    child: LinearProgressIndicator(
-                      value: current!.level,
-                      minHeight: 5,
-                    ),
+                  RecordingSignal(
+                    key: ValueKey(widget.sessionId),
+                    sequence: current!.sequence,
+                    level: current.level,
+                    height: 68,
                   ),
                   const SizedBox(height: 24),
                 ],

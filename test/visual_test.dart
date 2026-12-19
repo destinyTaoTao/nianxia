@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -13,11 +14,23 @@ import 'package:nianxia/ui/recorder.dart';
 import 'package:nianxia/ui/theme.dart';
 import 'package:nianxia/ui/voice_append.dart';
 
-import 'capture_controller_test.dart' show TestMicrophone;
+import 'capture_controller_test.dart' show SegmentedMic;
 import 'recording_search_test.dart' show TextTranscriber, writeWave;
 import 'support/async_storage_tester.dart';
 import 'support/ui_native_capture.dart';
 import 'hold_recording_test.dart' show HoldMicrophone;
+
+class _MeterMicrophone extends SegmentedMic {
+  final input = StreamController<double>.broadcast(sync: true);
+  @override
+  Stream<double> get levels => input.stream;
+
+  @override
+  Future<void> close() async {
+    await input.close();
+    await super.close();
+  }
+}
 
 const output = String.fromEnvironment('SCREENSHOT_DIR');
 const fontPath = String.fromEnvironment('SCREENSHOT_FONT');
@@ -295,11 +308,12 @@ void main() {
       );
       await pumpStorageAndSettle(tester);
       var recorderClosed = false;
+      final mic = _MeterMicrophone();
       final recorder = openRecorder(
         tester.element(find.text('按住说话')),
         book,
         null,
-        microphone: TestMicrophone(),
+        microphone: mic,
       ).whenComplete(() => recorderClosed = true);
       for (var i = 0; i < 50 && find.text('停止并保存').evaluate().isEmpty; i++) {
         await tester.runAsync(
@@ -310,7 +324,51 @@ void main() {
       await pumpStorageAndSettle(tester);
       expect(find.text('停止并保存'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      // A deterministic meter fixture. Repaints alone must not add samples.
+      const levels = [
+        0.0,
+        .1,
+        .2,
+        .55,
+        .8,
+        .92,
+        .52,
+        .25,
+        .32,
+        .12,
+        .07,
+        0.0,
+        .09,
+        .25,
+        .64,
+        .36,
+        .51,
+        .7,
+        .4,
+        .28,
+        .14,
+        .08,
+        .01,
+      ];
+      for (final value in [...levels, ...levels.reversed, ...levels.take(8)]) {
+        mic.input.add(value);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       await capture(tester, 'recorder-${mode.name}');
+      await tester.tap(find.byTooltip('收起录音面板'));
+      await tester.pump();
+      expect(find.byTooltip('展开录音面板'), findsOneWidget);
+      expect(book.captureActive, isTrue);
+      await capture(tester, 'recorder-compact-${mode.name}');
+      await tester.tap(find.byTooltip('展开录音面板'));
+      await tester.pump();
+      await tester.tap(find.text('暂停录音'));
+      await pumpStorageAndSettle(tester);
+      expect(find.text('已暂停'), findsOneWidget);
+      await capture(tester, 'recorder-paused-${mode.name}');
+      await tester.tap(find.text('继续录音'));
+      await pumpStorageAndSettle(tester);
+      expect(find.text('正在录音'), findsOneWidget);
       await tester.tap(find.text('取消录音'));
       await pumpStorageAndSettle(tester);
       expect(find.text('确认丢弃'), findsOneWidget);

@@ -270,57 +270,34 @@ class _HomeComposerState extends State<HomeComposer> {
                 clipBehavior: Clip.none,
                 physics: holding ? const NeverScrollableScrollPhysics() : null,
                 child: Material(
-                  color: theme.colorScheme.surfaceContainer,
+                  color: writing
+                      ? theme.colorScheme.surfaceContainer
+                      : theme.scaffoldBackgroundColor,
                   borderRadius: BorderRadius.circular(20),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 2, 10, 10),
+                    padding: writing
+                        ? const EdgeInsets.fromLTRB(10, 2, 10, 10)
+                        : EdgeInsets.zero,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 4,
-                          children: [
-                            TextButton(
-                              key: const Key('home-mode-voice'),
-                              onPressed: busy || holding
-                                  ? null
-                                  : () => mode(false),
-                              child: Text(
-                                '说话',
-                                style: TextStyle(
-                                  fontWeight: !writing
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
+                        if (writing) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '写文字',
+                                  style: theme.textTheme.titleMedium,
                                 ),
                               ),
-                            ),
-                            TextButton(
-                              key: const Key('home-mode-text'),
-                              onPressed: busy || holding
-                                  ? null
-                                  : () => mode(true),
-                              child: Text(
-                                '写文字',
-                                style: TextStyle(
-                                  fontWeight: writing
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                            if (writing)
                               IconButton(
                                 tooltip: '返回',
-                                onPressed: busy || holding
-                                    ? null
-                                    : () => mode(false),
+                                onPressed: busy ? null : () => mode(false),
                                 icon: const Icon(Icons.keyboard_hide_outlined),
                               ),
-                          ],
-                        ),
-                        if (writing) ...[
+                            ],
+                          ),
                           TextField(
                             key: const Key('body-editor'),
                             controller: text,
@@ -361,6 +338,8 @@ class _HomeComposerState extends State<HomeComposer> {
                             native: widget.captureSession,
                             microphone: widget.microphone,
                             onTapRecord: widget.onRecord,
+                            onWrite: () => mode(true),
+                            hasDraft: text.text.isNotEmpty,
                             onSaved: widget.onSaved,
                             onRecovery: widget.onRecovery,
                             onActive: (value) {

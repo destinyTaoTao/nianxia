@@ -25,7 +25,15 @@ abstract interface class MicrophoneInput {
   Stream<void> get interruptions;
 }
 
-class DeviceMicrophone implements MicrophoneInput {
+/// A pause ends the hardware stream. Resuming uses a fresh recorder so
+/// queued device samples and late notifications cannot enter the next take.
+abstract interface class RestartableMicrophone implements MicrophoneInput {
+  RestartableMicrophone nextSegment();
+}
+
+class DeviceMicrophone implements RestartableMicrophone {
+  @override
+  DeviceMicrophone nextSegment() => DeviceMicrophone();
   AudioRecorder? _recorder;
   AudioRecorder get recorder => _recorder ??= AudioRecorder();
   @override
@@ -74,7 +82,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     this.query = false,
     this.parentId,
     MicrophoneInput? microphone,
-  }) : microphone = microphone ?? DeviceMicrophone() {
+  }) : _microphone = microphone ?? DeviceMicrophone() {
     WidgetsBinding.instance.addObserver(this);
     _screenOff.addListener(_onScreenOff);
   }
@@ -86,13 +94,23 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
   final LocalModels? models;
   final bool query;
   final String? parentId;
-  final MicrophoneInput microphone;
+  MicrophoneInput _microphone;
+  MicrophoneInput get microphone => _microphone;
+  Future<void>? _changingInput;
+  bool get paused => state == 'paused';
+  bool get canPause => !query && microphone is RestartableMicrophone;
+  bool get hasTake =>
+      state == 'recording' ||
+      paused ||
+      state == 'pausing' ||
+      state == 'resuming';
   final Stopwatch _watch = Stopwatch();
   CaptureDraft? draft;
   Record? saved;
   String? queryText, error;
   String state = 'starting';
   double amplitude = 0;
+  int levelSequence = 0;
   Timer? _timer;
   PcmWaveWriter? _writer;
   Future<void>? _closingWriter;
@@ -206,8 +224,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     _releaseLeaseIfStopped();
   }
 
-  bool get active =>
-      state == 'recording' || state == 'starting' || state == 'saving';
+  bool get active => hasTake || state == 'starting' || state == 'saving';
   int get elapsed => _watch.elapsedMilliseconds.clamp(0, 120000);
   void _notify() {
     if (!_disposed) {
@@ -301,71 +318,31 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
         _writer = await PcmWaveWriter.open(
           draft!.path,
           onLimit: () {
-            if (!_disposed && state == 'recording') {
+            if (!_disposed && hasTake) {
               finish();
             }
           },
           onFailure: () {
-            if (!_disposed && state == 'recording') {
+            if (!_disposed && hasTake) {
               finish();
             }
           },
         );
         _ensureStartAllowed();
-        CaptureDeviceFence.hold(
-          this,
-          _retryDeviceRelease,
-          canRetry: () => _disposed || !active,
-        );
-        _deviceMayBeActive = true;
-        return microphone.start();
+        return _openMicrophone();
       });
+      if (_disposed || _startInterrupted || state != 'starting') {
+        // stop() on a single-subscription source can wait for a listener.
+        // Acknowledging a late start must never write audio to the draft.
+        _pcm = stream.listen((_) {}, onError: (_) {});
+      }
       _ensureStartAllowed();
-      state = 'recording';
-      _watch.start();
-      _pcm = stream.listen(
-        (bytes) => _writer?.add(bytes),
-        onError: (_) {
-          if (!_disposed) finish();
-        },
-        onDone: () {
-          if (!_disposed && state == 'recording') {
-            finish();
-          }
-        },
-      );
-      _amplitude = microphone.levels.listen(
-        (value) {
-          amplitude = value;
-          _notify();
-        },
-        onError: (_) {
-          amplitude = 0;
-          _notify();
-        },
-      );
-      _states = microphone.interruptions.listen(
-        (_) {
-          if (state == 'recording') finish();
-        },
-        onError: (Object _, StackTrace _) {
-          if (state == 'recording') finish();
-        },
-      );
+      _recordStream(stream);
       _recordOutcome(
         DiagnosticPhase.prepare,
         DiagnosticResult.succeeded,
         watch,
       );
-      // Wall-clock fallback for interruptions and no-data device failures. The
-      // sample writer independently enforces the exact persisted two-minute cap.
-      _timer = Timer.periodic(const Duration(milliseconds: 150), (_) {
-        if (elapsed >= 120000) {
-          finish();
-        } else {
-          _notify();
-        }
-      });
       _notify();
     } catch (e) {
       final stopped = await _stopDevice();
@@ -398,6 +375,146 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  Future<Stream<Uint8List>> _openMicrophone() {
+    CaptureDeviceFence.hold(
+      this,
+      _retryDeviceRelease,
+      canRetry: () => _disposed || !active,
+    );
+    _deviceMayBeActive = true;
+    return microphone.start();
+  }
+
+  void _recordStream(Stream<Uint8List> stream) {
+    state = 'recording';
+    _watch.start();
+    _pcm = stream.listen(
+      (bytes) => _writer?.add(bytes),
+      onError: (_) {
+        if (!_disposed && hasTake) finish();
+      },
+      onDone: () {
+        if (!_disposed && state == 'recording') finish();
+      },
+    );
+    _amplitude = microphone.levels.listen(
+      (value) {
+        amplitude = value.isFinite ? value.clamp(0, 1) : 0;
+        levelSequence++;
+        _notify();
+      },
+      onError: (_) {
+        amplitude = 0;
+        _notify();
+      },
+    );
+    _states = microphone.interruptions.listen(
+      (_) {
+        if (state == 'recording') finish();
+      },
+      onError: (Object _, StackTrace _) {
+        if (state == 'recording') finish();
+      },
+    );
+    // Active time excludes pauses. The writer independently caps exact PCM.
+    _timer = Timer.periodic(const Duration(milliseconds: 150), (_) {
+      if (elapsed >= 120000) {
+        finish();
+      } else {
+        _notify();
+      }
+    });
+  }
+
+  void _detachInputObservers() {
+    _cancelObserver(_amplitude?.cancel);
+    _cancelObserver(_states?.cancel);
+    _amplitude = null;
+    _states = null;
+  }
+
+  Future<void> pause() => _switchSegment(resume: false);
+  Future<void> resume() => _switchSegment(resume: true);
+
+  Future<void> _switchSegment({required bool resume}) {
+    if (_changingInput != null) return _changingInput!;
+    if (_disposed || !canPause || state != (resume ? 'paused' : 'recording')) {
+      return Future.value();
+    }
+    state = resume ? 'resuming' : 'pausing';
+    error = null;
+    _watch.stop();
+    _timer?.cancel();
+    _detachInputObservers();
+    amplitude = 0;
+    final work = Future.microtask(resume ? _resumeInput : _pauseInput)
+        .whenComplete(() {
+          _changingInput = null;
+          _notify();
+        });
+    _changingInput = work;
+    _notify();
+    return work;
+  }
+
+  Future<void> _pauseInput() async {
+    try {
+      await _requireStopped();
+      _detachPcm();
+      if (!_deviceClosed) {
+        await microphone.close();
+        _deviceClosed = true;
+      }
+      if (!_disposed && state == 'pausing') state = 'paused';
+    } catch (_) {
+      // Never display a pause while device release is uncertain.
+      if (!_disposed && state == 'pausing') unawaited(finish());
+    }
+  }
+
+  bool get _resuming => !_disposed && state == 'resuming';
+  Future<void> _resumeInput() async {
+    if (!_resuming) return;
+    try {
+      if (!await _recordingScreenAvailable()) {
+        throw const NotebookException('请解锁并保持屏幕亮起，或保存已有录音。');
+      }
+      if (!_resuming) return;
+      if (_deviceClosed) {
+        _microphone = (microphone as RestartableMicrophone).nextSegment();
+        _deviceClosed = false;
+      }
+      if (!await microphone.allowed()) {
+        throw const NotebookException('没有麦克风权限，可以保存已有录音。');
+      }
+      if (!_resuming) return;
+      final stream = await PlaybackCoordinator.startCapture(book, () async {
+        if (!_resuming) throw const NotebookException('继续录音已取消。');
+        return _openMicrophone();
+      });
+      if (!_resuming) {
+        // A stop may win while the platform is still opening a stream.
+        // Drain only to acknowledge closure. Never append these samples.
+        _pcm = stream.listen((_) {}, onError: (_) {});
+        return;
+      }
+      _recordStream(stream);
+    } catch (e) {
+      _watch.stop();
+      _timer?.cancel();
+      _detachInputObservers();
+      final result = await _stopDevice();
+      _detachPcm();
+      if (_disposed || (!_resuming && state != 'recording')) return;
+      if (result == _DeviceStop.unconfirmed) {
+        unawaited(finish());
+        return;
+      }
+      state = 'paused';
+      error = e is NotebookException ? e.message : '暂时无法继续，请重试或保存已有录音。';
+    }
+  }
+
   void _ensureStartAllowed() {
     if (_disposed || _startInterrupted || state != 'starting') {
       throw const NotebookException('录音启动被中断，未继续采集。请返回后重新呼出，或改用文字。');
@@ -412,15 +529,17 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
       await discard();
       return;
     }
-    if (state != 'recording') {
+    if (!hasTake) {
       return;
     }
     final watch = Stopwatch()..start();
     state = 'saving';
+    error = null;
     _watch.stop();
     _timer?.cancel();
     _notify();
     try {
+      if (_changingInput != null) await _changingInput;
       final stop = await _requireStopped();
       if (stop == _DeviceStop.recovered) {
         throw const NotebookException('停止录音时发生错误，有效片段可恢复。');
@@ -512,6 +631,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     _notify();
     try {
       await _starting;
+      await _changingInput;
       await _requireStopped();
       if (draft != null && !query) {
         await book.requestLocalCaptureDiscard(draft!);
@@ -559,7 +679,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     if ((state == AppLifecycleState.hidden ||
             state == AppLifecycleState.paused ||
             state == AppLifecycleState.detached) &&
-        this.state == 'recording') {
+        hasTake) {
       finish();
     }
   }
@@ -582,7 +702,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
   void _onScreenOff() {
     if (_disposed) return;
     if (state == 'starting') _startInterrupted = true;
-    if (state == 'recording') unawaited(finish());
+    if (hasTake) unawaited(finish());
   }
 
   Future<void> _release() async {
@@ -597,6 +717,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     }
     try {
       await stopping;
+      await _changingInput;
       await _starting;
       await _finishing;
       await _discarding;
@@ -625,9 +746,7 @@ class CaptureController extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _screenOff.removeListener(_onScreenOff);
     _timer?.cancel();
-    for (final cancel in [_amplitude?.cancel, _states?.cancel]) {
-      _cancelObserver(cancel);
-    }
+    _detachInputObservers();
     unawaited(_release());
     super.dispose();
   }

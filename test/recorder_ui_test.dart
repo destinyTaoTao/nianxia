@@ -11,7 +11,11 @@ import 'package:nianxia/ui/theme.dart';
 
 import 'capsule_test.dart' show DeniedMicrophone;
 import 'capture_controller_test.dart'
-    show TestMicrophone, QueryReadyStore, PendingPermissionMicrophone;
+    show
+        TestMicrophone,
+        QueryReadyStore,
+        PendingPermissionMicrophone,
+        SegmentedMic;
 import 'support/async_storage_tester.dart';
 
 void main() {
@@ -92,6 +96,32 @@ void main() {
     await pumpStorageAndSettle(tester);
   }
 
+  testWidgets('小屏大字下暂停、确认丢弃与继续按钮可访问且不误关面板', (tester) async {
+    tester.view.physicalSize = const Size(320, 690);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await launch(tester, SegmentedMic());
+    await untilVisible(tester, '暂停录音');
+    await tester.ensureVisible(find.text('暂停录音'));
+    await tester.tap(find.text('暂停录音'));
+    await untilVisible(tester, '已暂停');
+    expect(find.text('继续录音'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await pumpStorageAndSettle(tester);
+    expect(find.text('继续录音'), findsOneWidget);
+    await tester.ensureVisible(find.text('取消录音'));
+    await tester.tap(find.text('取消录音'));
+    await untilVisible(tester, '确认丢弃');
+    await tester.tap(find.text('确认丢弃'));
+    await pumpStorageAndSettle(tester);
+    expect(recorderClosed, isTrue);
+    expect(book.captureActive, isFalse);
+    expect(await storageRead(tester, () => book.records), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('准备期返回关闭页面并废止迟到授权', (tester) async {
     final mic = PendingPermissionMicrophone();
     await launch(tester, mic);
