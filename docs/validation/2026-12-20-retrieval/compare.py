@@ -21,6 +21,13 @@ RESERVED = {
     "cases": [48, 5, 48, 12],
     "firstUnrelatedId": "n49",
 }
+FIELD_CHECK = {
+    "file": "2026-12-20-retrieval/field-check.json",
+    "sourceSha256": "d30b422ec7609a6215d841a8baf3cd047da7edfdca31c2c1f59db8c267a5f40f",
+    "notes": 50,
+    "cases": [40, 5, 40, 10],
+    "firstUnrelatedId": "n41",
+}
 GROUPS = [*MANIFEST["corpora"], RESERVED]
 
 
@@ -187,7 +194,7 @@ def compare(group, baseline, candidate):
     }
 
 
-def report(baseline, candidate):
+def report(baseline, candidate, include_field=False):
     all_rows = [compare(g, baseline, candidate) for g in GROUPS]
     held = all_rows.pop()
     totals = blank()
@@ -202,12 +209,14 @@ def report(baseline, candidate):
         )},
         "regression": totals,
         "heldOut": held,
+        **({"fieldCheck": compare(FIELD_CHECK, baseline, candidate)} if include_field else {}),
         "groups": all_rows,
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--include-field", action="store_true", help="also replay the second sample")
     commands = parser.add_subparsers(dest="operation", required=True)
     commands.add_parser("measure").add_argument("output", type=Path)
     diff = commands.add_parser("compare")
@@ -215,9 +224,10 @@ def main():
     diff.add_argument("candidate", type=Path)
     args = parser.parse_args()
     if args.operation == "measure":
-        measure(args.output)
+        groups = [*GROUPS, FIELD_CHECK] if args.include_field else GROUPS
+        measure(args.output, groups)
     else:
-        result = report(args.baseline, args.candidate)
+        result = report(args.baseline, args.candidate, args.include_field)
         print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

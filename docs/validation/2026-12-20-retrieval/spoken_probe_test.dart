@@ -23,12 +23,17 @@ void main() {
       final store = ModelStore(Directory(fixture), [spec]);
       final bytes = await File('$corpus/audio.json').readAsBytes();
       final manifest = jsonDecode(utf8.decode(bytes)) as Map;
-      expect(
-        manifest['corpusSha256'],
-        'e43da6550dabf0fbbe6ad35fa3f4ab40c737b734fdf365f6230f42abfde35617',
-      );
+      const counts = {
+        'e43da6550dabf0fbbe6ad35fa3f4ab40c737b734fdf365f6230f42abfde35617':
+            58 + 113,
+        'd30b422ec7609a6215d841a8baf3cd047da7edfdca31c2c1f59db8c267a5f40f':
+            50 + 95,
+      };
+      const expected = String.fromEnvironment('NIANXIA_SPOKEN_SET');
+      expect(counts, contains(expected));
+      expect(manifest['corpusSha256'], expected);
       final samples = manifest['audio'] as List;
-      expect(samples, hasLength(58 + 113));
+      expect(samples, hasLength(counts[expected]!));
       final output = File('$corpus/recognized.json');
       expect(await output.exists(), isFalse);
       DynamicLibrary.open(library);

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import wave
 
-from compare import BENCHMARK, RESERVED, VALIDATION, compare, digest, inputs, measure
+from compare import BENCHMARK, FIELD_CHECK, RESERVED, VALIDATION, compare, digest, inputs, measure
 
 
 def synthesize(folder, texts):
@@ -41,21 +41,21 @@ def synthesize(folder, texts):
     return audio
 
 
-def prepare(folder):
+def prepare(folder, corpus):
     folder.mkdir(parents=True, exist_ok=False)
-    source = json.loads(inputs(RESERVED))
+    source = json.loads(inputs(corpus))
     audio = synthesize(folder, [
         row[1] for row in [*source["notes"], *source["queries"]]
     ])
     save(folder / "audio.json", {
-        "corpusSha256": RESERVED["sourceSha256"],
+        "corpusSha256": corpus["sourceSha256"],
         "voice": "Tingting",
         "rate": 185,
         "audio": audio,
     })
 
 
-def transcribe(folder):
+def transcribe(folder, corpus):
     params = {
         key: Path(os.environ[key]).resolve(strict=True)
         for key in ("NIANXIA_SPEECH_FIXTURE", "NIANXIA_SHERPA_DYLIB")
@@ -64,9 +64,10 @@ def transcribe(folder):
     subprocess.run([
         "flutter", "test", "--no-pub", "-r", "expanded",
         str(Path(__file__).with_name("spoken_probe_test.dart")),
+        f"--dart-define=NIANXIA_SPOKEN_SET={corpus['sourceSha256']}",
         *(f"--dart-define={key}={value}" for key, value in params.items()),
     ], check=True)
-    for path, data in inputs_by_mode(folder):
+    for path, data in inputs_by_mode(folder, corpus):
         save(path, data)
 
 
@@ -86,8 +87,10 @@ MODES = [
 ]
 
 
-def inputs_by_mode(folder):
-    source = json.loads(inputs(RESERVED))
+def inputs_by_mode(folder, corpus):
+    source = json.loads(inputs(corpus))
+    if read(folder / "audio.json")["corpusSha256"] != corpus["sourceSha256"]:
+        raise ValueError("unexpected corpus for audio")
     recognition = read(folder / "recognized.json")
     if recognition["manifestSha256"] != digest((folder / "audio.json").read_bytes()):
         raise ValueError("different audio manifest")
@@ -102,7 +105,7 @@ def inputs_by_mode(folder):
     if not all(isinstance(row, str) and row.strip() for row in text):
         raise ValueError("empty transcript")
     for label, notes, queries in MODES:
-        expected = json.loads(inputs(RESERVED))
+        expected = json.loads(inputs(corpus))
         offset = 0
         for part, enabled in (("notes", notes), ("queries", queries)):
             for row in expected[part]:
@@ -112,21 +115,21 @@ def inputs_by_mode(folder):
         yield folder / f"{label}.json", expected
 
 
-def variants(folder):
-    for path, expected in inputs_by_mode(folder):
+def variants(folder, corpus):
+    for path, expected in inputs_by_mode(folder, corpus):
         if read(path) != expected:
             raise ValueError("mismatched text or label in " + path.name)
         yield {
-            **RESERVED, "file": path.name, "path": path,
+            **corpus, "file": path.name, "path": path,
             "sourceSha256": digest(path.read_bytes()),
         }
 
 
-def transcription_metrics(text):
+def transcription_metrics(text, corpus):
     scoring = runpy.run_path(str(VALIDATION.parents[1] / "tool/benchmark_mandarin_asr.py"))
     normalize = scoring["normalize"]
     distance = scoring["edit_distance"]
-    reference = json.loads(inputs(RESERVED))
+    reference = json.loads(inputs(corpus))
     output = {}
     values = iter(text)
     for key in ("notes", "queries"):
@@ -145,12 +148,12 @@ def transcription_metrics(text):
     return output
 
 
-def summarize(folder, baseline, candidate):
+def summarize(folder, baseline, candidate, corpus):
     details = read(folder / "audio.json")
     audio = details.pop("audio")
-    if len(audio) != RESERVED["notes"] + sum(RESERVED["cases"]):
+    if len(audio) != corpus["notes"] + sum(corpus["cases"]):
         raise ValueError("sample count")
-    if details["corpusSha256"] != RESERVED["sourceSha256"]:
+    if details["corpusSha256"] != corpus["sourceSha256"]:
         raise ValueError("unexpected source")
     for index, sample in enumerate(audio):
         path = folder / f"{index}.wav"
@@ -165,19 +168,20 @@ def summarize(folder, baseline, candidate):
         "manifestSha256": digest((folder / "audio.json").read_bytes()),
     })
     recognition = read(folder / "recognized.json")
-    recognition["normalized"] = transcription_metrics(recognition.pop("transcripts"))
+    recognition["normalized"] = transcription_metrics(recognition.pop("transcripts"), corpus)
     recognition["resultSha256"] = digest((folder / "recognized.json").read_bytes())
     return {
         "synthesis": details,
         "recognition": recognition,
         "results": [
-            compare(group, baseline, candidate) for group in variants(folder)
+            compare(group, baseline, candidate) for group in variants(folder, corpus)
         ],
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--field", action="store_true", help="use the second sample")
     commands = parser.add_subparsers(dest="operation", required=True)
     for command in ["prepare", "transcribe", "measure", "compare"]:
         sub = commands.add_parser(command)
@@ -188,14 +192,15 @@ def main():
             sub.add_argument("baseline", type=Path)
             sub.add_argument("candidate", type=Path)
     args = parser.parse_args()
+    corpus = FIELD_CHECK if args.field else RESERVED
     if args.operation == "prepare":
-        prepare(args.folder)
+        prepare(args.folder, corpus)
     elif args.operation == "transcribe":
-        transcribe(args.folder)
+        transcribe(args.folder, corpus)
     elif args.operation == "measure":
-        measure(args.output, list(variants(args.folder)))
+        measure(args.output, list(variants(args.folder, corpus)))
     else:
-        report = summarize(args.folder, args.baseline, args.candidate)
+        report = summarize(args.folder, args.baseline, args.candidate, corpus)
         print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
