@@ -1,0 +1,86 @@
+{
+  "platform": "macos",
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "modelFiles": {
+    "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+    "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+  },
+  "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+  "dartHttpAttempts": 0,
+  "manifestSha256": "d6e02add10fc005705fea8738c177bcd046a1c30aa0e98c715459a84d6e62745",
+  "counts": {
+    "relevant": 877,
+    "non_relevant": 1375
+  },
+  "judgments": 22516,
+  "before": "dd3e654b03caeff714e70c16f5e8fca4dbd51cbd",
+  "after": "87370dbabcffec498fb7393736b69a4731b2b9e2",
+  "resultSha256": [
+    "891f6eb0396d8234edd4f11b66a8056793adc2dbf7b3e9aace5c7c3fc11e8994",
+    "c91e8826a597a600fcb72ecee51a73077c46d49ab12239afc2bdfc9743b561ac"
+  ],
+  "metrics": {
+    "firstRelevant": {
+      "before": 374,
+      "after": 385,
+      "added": [
+        "1280290#0",
+        "185673#0",
+        "218289#0",
+        "2899050#0",
+        "3263821#0",
+        "44983#0",
+        "5276434#0",
+        "596861#0",
+        "671447#0",
+        "703616#0",
+        "7467826#0",
+        "7565887#0"
+      ],
+      "removed": [
+        "6279434#0"
+      ]
+    },
+    "top3Relevant": {
+      "before": 641,
+      "after": 654,
+      "added": [
+        "1790767#0",
+        "185673#0",
+        "218289#0",
+        "2899050#0",
+        "3263821#0",
+        "44983#0",
+        "5276434#0",
+        "596861#0",
+        "671447#0",
+        "703616#0",
+        "7467826#0",
+        "7565887#0",
+        "7850019#0"
+      ],
+      "removed": []
+    },
+    "emptyDespiteRelevant": {
+      "before": 15,
+      "after": 10,
+      "added": [],
+      "removed": [
+        "185673#0",
+        "218289#0",
+        "2899050#0",
+        "5276434#0",
+        "7565887#0"
+      ]
+    },
+    "anyNonRelevant": {
+      "before": 1282,
+      "after": 1284,
+      "added": [
+        "152477-0",
+        "6284189-0"
+      ],
+      "removed": []
+    }
+  }
+}

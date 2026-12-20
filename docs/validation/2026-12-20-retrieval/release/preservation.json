@@ -1,0 +1,279 @@
+{
+  "before": "dd3e654b03caeff714e70c16f5e8fca4dbd51cbd",
+  "after": "87370dbabcffec498fb7393736b69a4731b2b9e2",
+  "modesCompared": [
+    "confirmedUnfiltered",
+    "confirmedDateExact",
+    "unfiltered",
+    "dateExact",
+    "related"
+  ],
+  "confirmedUnfiltered": {
+    "text": {
+      "queries": 1727,
+      "answerable": 956,
+      "completeTop3": [
+        898,
+        898
+      ],
+      "annotatedTop3": [
+        1004,
+        1004
+      ],
+      "withoutAnswer": 771,
+      "falseReturns": [
+        149,
+        149
+      ],
+      "changes": []
+    },
+    "mixed": {
+      "queries": 74,
+      "answerable": 34,
+      "completeTop3": [
+        30,
+        30
+      ],
+      "annotatedTop3": [
+        32,
+        32
+      ],
+      "withoutAnswer": 40,
+      "falseReturns": [
+        1,
+        0
+      ],
+      "changes": [
+        [
+          "2026-12-20-retrieval_mixed-values",
+          "n26",
+          [
+            "r26"
+          ],
+          []
+        ]
+      ]
+    },
+    "everyday": {
+      "queries": 66,
+      "answerable": 31,
+      "completeTop3": [
+        31,
+        31
+      ],
+      "annotatedTop3": [
+        34,
+        34
+      ],
+      "withoutAnswer": 35,
+      "falseReturns": [
+        1,
+        0
+      ],
+      "changes": [
+        [
+          "2026-12-20-retrieval_everyday",
+          "n28",
+          [
+            "r28"
+          ],
+          []
+        ]
+      ]
+    },
+    "edge": {
+      "queries": 85,
+      "answerable": 40,
+      "completeTop3": [
+        31,
+        31
+      ],
+      "annotatedTop3": [
+        35,
+        35
+      ],
+      "withoutAnswer": 45,
+      "falseReturns": [
+        12,
+        11
+      ],
+      "changes": [
+        [
+          "2026-12-20-retrieval_boundaries",
+          "n28",
+          [
+            "r28"
+          ],
+          []
+        ]
+      ]
+    },
+    "orders": {
+      "queries": 57,
+      "answerable": 27,
+      "completeTop3": [
+        26,
+        26
+      ],
+      "annotatedTop3": [
+        29,
+        29
+      ],
+      "withoutAnswer": 30,
+      "falseReturns": [
+        6,
+        5
+      ],
+      "changes": [
+        [
+          "2026-12-20-retrieval_orders",
+          "n18",
+          [
+            "r18"
+          ],
+          []
+        ]
+      ]
+    },
+    "read": {
+      "queries": 260,
+      "answerable": 120,
+      "completeTop3": [
+        106,
+        106
+      ],
+      "annotatedTop3": [
+        106,
+        106
+      ],
+      "withoutAnswer": 140,
+      "falseReturns": [
+        25,
+        25
+      ],
+      "changes": []
+    },
+    "voice1": {
+      "queries": 339,
+      "answerable": 159,
+      "completeTop3": [
+        107,
+        107
+      ],
+      "annotatedTop3": [
+        119,
+        119
+      ],
+      "withoutAnswer": 180,
+      "falseReturns": [
+        36,
+        36
+      ],
+      "changes": []
+    },
+    "voice2": {
+      "queries": 285,
+      "answerable": 135,
+      "completeTop3": [
+        115,
+        115
+      ],
+      "annotatedTop3": [
+        129,
+        129
+      ],
+      "withoutAnswer": 150,
+      "falseReturns": [
+        14,
+        14
+      ],
+      "changes": []
+    },
+    "voice3": {
+      "queries": 255,
+      "answerable": 120,
+      "completeTop3": [
+        56,
+        56
+      ],
+      "annotatedTop3": [
+        66,
+        66
+      ],
+      "withoutAnswer": 135,
+      "falseReturns": [
+        41,
+        38
+      ],
+      "changes": [
+        [
+          "both",
+          "n28",
+          [
+            "r28"
+          ],
+          []
+        ],
+        [
+          "spoken-notes",
+          "n28",
+          [
+            "r28"
+          ],
+          []
+        ],
+        [
+          "spoken-queries",
+          "n28",
+          [
+            "r28"
+          ],
+          []
+        ]
+      ]
+    },
+    "control": {
+      "queries": 255,
+      "answerable": 120,
+      "completeTop3": [
+        84,
+        84
+      ],
+      "annotatedTop3": [
+        96,
+        96
+      ],
+      "withoutAnswer": 135,
+      "falseReturns": [
+        47,
+        44
+      ],
+      "changes": [
+        [
+          "both",
+          "n28",
+          [
+            "r28"
+          ],
+          []
+        ],
+        [
+          "spoken-notes",
+          "n28",
+          [
+            "r28"
+          ],
+          []
+        ],
+        [
+          "spoken-queries",
+          "n28",
+          [
+            "r28"
+          ],
+          []
+        ]
+      ]
+    }
+  }
+}
