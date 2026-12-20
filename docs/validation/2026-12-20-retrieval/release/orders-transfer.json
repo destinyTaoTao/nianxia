@@ -1,0 +1,66 @@
+{
+  "file": "2026-12-20-retrieval/orders.json",
+  "sourceSha256": "b98e1ce2774e0cde242758c305b66fff31cd7ae3357d8daced71685871258ad9",
+  "receiptSha256": [
+    "c473196595fa0eca0b2086f204c8f37c3d5a3338ea0dfd88274aedb603329e71",
+    "72362b46a8111a64adec420eab5d3c9af729b549aa6318aa6d2309d2128dc57f"
+  ],
+  "cases": [
+    24,
+    3,
+    24,
+    6
+  ],
+  "before": [
+    23,
+    3,
+    15,
+    0
+  ],
+  "after": [
+    23,
+    3,
+    11,
+    0
+  ],
+  "related": [
+    24,
+    3,
+    24,
+    1
+  ],
+  "firstHitOnSingleAnswer": [
+    23,
+    23
+  ],
+  "nonGoldEntriesOnKnownQueries": [
+    0,
+    0
+  ],
+  "remaining": {
+    "singleMiss": [
+      "q07"
+    ],
+    "versionMiss": [],
+    "nearFalse": [
+      "n01",
+      "n05",
+      "n06",
+      "n07",
+      "n14",
+      "n15",
+      "n16",
+      "n17",
+      "n18",
+      "n20",
+      "n22"
+    ],
+    "unrelatedFalse": []
+  },
+  "better": [
+    "n03",
+    "n11",
+    "n12",
+    "n13"
+  ]
+}

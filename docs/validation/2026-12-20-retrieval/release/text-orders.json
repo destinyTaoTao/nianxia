@@ -1,0 +1,1517 @@
+{
+  "model": "75c43b069aac4d136ba6bc1122f995fedcfd2781:bert-cls-l2-w480-o32-v1",
+  "modelFiles": {
+    "model.int8.onnx": "b9837c19ce154ff0726d398ee77abbc03a7faf0476c6f93016c84e531be7ebb5",
+    "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+  },
+  "onnxLibrarySha256": "c0a7154f9b9df90ad8a9b4a63f45fc7ad26cbc9238241c9faaa53a32092d8264",
+  "dartHttpAttempts": 0,
+  "modeOrder": [
+    "singleGoldInTopThree",
+    "bothGoldInTopThree",
+    "nearTopicNonempty",
+    "unrelatedNonempty"
+  ],
+  "regression": {
+    "cases": [
+      760,
+      98,
+      476,
+      185
+    ],
+    "before": [
+      708,
+      93,
+      314,
+      6
+    ],
+    "after": [
+      724,
+      94,
+      138,
+      2
+    ],
+    "related": [
+      755,
+      98,
+      473,
+      112
+    ],
+    "firstHitOnSingleAnswer": [
+      705,
+      723
+    ],
+    "nonGoldEntriesOnKnownQueries": [
+      123,
+      64
+    ]
+  },
+  "heldOut": {
+    "file": "2026-12-20-retrieval/held-out.json",
+    "sourceSha256": "e43da6550dabf0fbbe6ad35fa3f4ab40c737b734fdf365f6230f42abfde35617",
+    "receiptSha256": [
+      "c60559ec751d219b235ad422d2baf66d9d51f7f66e5d1802d7f1f44bbd8e7ce3",
+      "97cd47c9b7a27d48afd3355d96595c5a5f98bc6cb3a80f2c156a1675a598b78c"
+    ],
+    "cases": [
+      48,
+      5,
+      48,
+      12
+    ],
+    "before": [
+      35,
+      3,
+      28,
+      0
+    ],
+    "after": [
+      36,
+      3,
+      7,
+      0
+    ],
+    "related": [
+      47,
+      5,
+      44,
+      2
+    ],
+    "firstHitOnSingleAnswer": [
+      35,
+      36
+    ],
+    "nonGoldEntriesOnKnownQueries": [
+      0,
+      0
+    ],
+    "remaining": {
+      "singleMiss": [
+        "q17",
+        "q20",
+        "q21",
+        "q29",
+        "q34",
+        "q37",
+        "q38",
+        "q39",
+        "q41",
+        "q42",
+        "q46",
+        "q48"
+      ],
+      "versionMiss": [
+        "c03",
+        "c04"
+      ],
+      "nearFalse": [
+        "n04",
+        "n09",
+        "n10",
+        "n14",
+        "n15",
+        "n17",
+        "n21"
+      ],
+      "unrelatedFalse": []
+    },
+    "better": [
+      "q27",
+      "n03",
+      "n06",
+      "n11",
+      "n12",
+      "n13",
+      "n16",
+      "n18",
+      "n19",
+      "n20",
+      "n22",
+      "n23",
+      "n24",
+      "n25",
+      "n27",
+      "n31",
+      "n32",
+      "n33",
+      "n39",
+      "n40",
+      "n42",
+      "n43"
+    ]
+  },
+  "fieldCheck": {
+    "file": "2026-12-20-retrieval/field-check.json",
+    "sourceSha256": "d30b422ec7609a6215d841a8baf3cd047da7edfdca31c2c1f59db8c267a5f40f",
+    "receiptSha256": [
+      "20f805ea98aa68c33373282bb0fc59e10636ed07bc563f9a2d1f6359f07686d0",
+      "a6fd7c69f7ea26e1a173dc24dcd1a205c8d23b3c8459fedd1a9f707b666a8994"
+    ],
+    "cases": [
+      40,
+      5,
+      40,
+      10
+    ],
+    "before": [
+      36,
+      4,
+      27,
+      0
+    ],
+    "after": [
+      37,
+      4,
+      2,
+      0
+    ],
+    "related": [
+      40,
+      5,
+      39,
+      4
+    ],
+    "firstHitOnSingleAnswer": [
+      36,
+      37
+    ],
+    "nonGoldEntriesOnKnownQueries": [
+      2,
+      0
+    ],
+    "remaining": {
+      "singleMiss": [
+        "q07",
+        "q26",
+        "q30"
+      ],
+      "versionMiss": [
+        "c02"
+      ],
+      "nearFalse": [
+        "n23",
+        "n27"
+      ],
+      "unrelatedFalse": []
+    },
+    "better": [
+      "q29",
+      "n01",
+      "n02",
+      "n05",
+      "n10",
+      "n12",
+      "n13",
+      "n14",
+      "n15",
+      "n16",
+      "n17",
+      "n18",
+      "n19",
+      "n20",
+      "n21",
+      "n22",
+      "n24",
+      "n25",
+      "n28",
+      "n29",
+      "n31",
+      "n32",
+      "n34",
+      "n35",
+      "n36",
+      "n37"
+    ]
+  },
+  "groups": [
+    {
+      "file": "2026-11-29-default-search/independent-holdout.json",
+      "sourceSha256": "573131df54cfd16c665b4b2053b3dd3655b69a53fc8a7210beb99e45995a8d7f",
+      "receiptSha256": [
+        "382a150ef7845625cc6fba3cd747b8666989b4e665a610eefcee060010105d00",
+        "6e75ccdd89399eb87177310ce1f754bb34277953196528281f0387561c8e8c88"
+      ],
+      "cases": [
+        36,
+        7,
+        16,
+        10
+      ],
+      "before": [
+        33,
+        7,
+        9,
+        0
+      ],
+      "after": [
+        33,
+        7,
+        3,
+        0
+      ],
+      "related": [
+        36,
+        7,
+        16,
+        2
+      ],
+      "firstHitOnSingleAnswer": [
+        32,
+        32
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        11,
+        11
+      ],
+      "better": [
+        "n02",
+        "n03",
+        "n06",
+        "n09",
+        "n11",
+        "n12"
+      ]
+    },
+    {
+      "file": "2026-11-29-notebook-retrieval/corpus.json",
+      "sourceSha256": "781973225919ac0dbbf026a3024b172205a830f600eca44fcee5ffb2b2256f60",
+      "receiptSha256": [
+        "8fac17250f3784d47ffd24d0758eaa9111c63c353cd1713ad1c81537c2ee1306",
+        "bbaf889e9777ac0058b56bece1facd9d22ef8c34320c77ac9736cdcdb29985f0"
+      ],
+      "cases": [
+        34,
+        6,
+        10,
+        6
+      ],
+      "before": [
+        20,
+        6,
+        2,
+        0
+      ],
+      "after": [
+        20,
+        6,
+        0,
+        0
+      ],
+      "related": [
+        31,
+        6,
+        7,
+        0
+      ],
+      "firstHitOnSingleAnswer": [
+        20,
+        20
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        2,
+        2
+      ],
+      "better": [
+        "n02",
+        "n08"
+      ]
+    },
+    {
+      "file": "2026-11-29-notebook-retrieval/notebook-holdout.json",
+      "sourceSha256": "8116317777cabb1c5d9d5ae257ed0a9a0feb2bcbfd11fc164005e1f0a1693a4e",
+      "receiptSha256": [
+        "6d8840b3a8a2c620277553f8301e84f14b7a2378f489986e43fe67f8d4d5087f",
+        "1cc1acdb093650b4fa072e42d0e70284bbc0a7b3707cd8f1ad372837ddf02187"
+      ],
+      "cases": [
+        24,
+        4,
+        10,
+        6
+      ],
+      "before": [
+        18,
+        2,
+        6,
+        0
+      ],
+      "after": [
+        18,
+        2,
+        5,
+        0
+      ],
+      "related": [
+        24,
+        4,
+        10,
+        2
+      ],
+      "firstHitOnSingleAnswer": [
+        18,
+        18
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        1,
+        1
+      ],
+      "better": [
+        "n08"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-absent-price-subject/holdout.json",
+      "sourceSha256": "19c93d345ead380a349c93e6bda20bad03a194e023decac09747a5fc9cf9aebf",
+      "receiptSha256": [
+        "42c93dbab6ebbe9546fb4f1c28d3553abca5909fff9575aaeb239572483395fd",
+        "610f5a2b3945b9e11d78cf019003bf364b7091614d63b06a1825e6e374b844aa"
+      ],
+      "cases": [
+        24,
+        3,
+        12,
+        6
+      ],
+      "before": [
+        24,
+        3,
+        6,
+        1
+      ],
+      "after": [
+        24,
+        3,
+        5,
+        1
+      ],
+      "related": [
+        24,
+        3,
+        12,
+        6
+      ],
+      "firstHitOnSingleAnswer": [
+        24,
+        24
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        0,
+        0
+      ],
+      "better": [
+        "n02"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-absent-price-subject/release-holdout.json",
+      "sourceSha256": "b620b4a059dcfdff2e716e4f44cc4adf732d0163ea5eaf65c46b8acd1121dcab",
+      "receiptSha256": [
+        "c3d933b2bef0d6477aedade0721bd569744b7528a1cc0b28025ddef0d0820f10",
+        "9102d293d0e562a33dc5da98f50c851a0ec13188d9786dc7d209278795c9c2cf"
+      ],
+      "cases": [
+        24,
+        3,
+        12,
+        6
+      ],
+      "before": [
+        22,
+        3,
+        6,
+        1
+      ],
+      "after": [
+        23,
+        3,
+        3,
+        0
+      ],
+      "related": [
+        24,
+        3,
+        12,
+        2
+      ],
+      "firstHitOnSingleAnswer": [
+        22,
+        23
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        1,
+        0
+      ],
+      "better": [
+        "q02",
+        "n01",
+        "n02",
+        "n11",
+        "n18"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-answer-evidence/final-blind-holdout.json",
+      "sourceSha256": "a0585e768fbfd93a84b4236bd19af13dc855536b3a377f31cb7aa4c6bbeee7cb",
+      "receiptSha256": [
+        "43ba2793e80b566ae6f72afa5423d7f57730d3b59ec7393333d2005fb6ae7662",
+        "0427b017a7d19c62d502fa10fb5ab3b07f975e2bd7243db65dd1752c818cd990"
+      ],
+      "cases": [
+        40,
+        5,
+        26,
+        8
+      ],
+      "before": [
+        39,
+        5,
+        20,
+        0
+      ],
+      "after": [
+        39,
+        5,
+        7,
+        0
+      ],
+      "related": [
+        40,
+        5,
+        26,
+        2
+      ],
+      "firstHitOnSingleAnswer": [
+        38,
+        39
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        3,
+        2
+      ],
+      "better": [
+        "n02",
+        "n03",
+        "n04",
+        "n05",
+        "n08",
+        "n09",
+        "n11",
+        "n13",
+        "n15",
+        "n16",
+        "n18",
+        "n21",
+        "n23"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-answer-evidence/independent-holdout.json",
+      "sourceSha256": "44b8959124ff7c0eb892a5312f3f6239667ab542ab7b453c87a95c4842f8df60",
+      "receiptSha256": [
+        "7b52a283bcfc6c751f1180758504e111d2c1fec7c080aa4d53451b425b5044f3",
+        "e3121e7d3b48da8677f9571d6e31d9c25cdbf72c892ca86283de6bb89135616e"
+      ],
+      "cases": [
+        48,
+        6,
+        28,
+        10
+      ],
+      "before": [
+        48,
+        6,
+        21,
+        0
+      ],
+      "after": [
+        48,
+        6,
+        7,
+        0
+      ],
+      "related": [
+        48,
+        6,
+        28,
+        9
+      ],
+      "firstHitOnSingleAnswer": [
+        48,
+        48
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        12,
+        6
+      ],
+      "better": [
+        "n01",
+        "n02",
+        "n03",
+        "n04",
+        "n05",
+        "n06",
+        "n07",
+        "n08",
+        "n09",
+        "n10",
+        "n16",
+        "n23",
+        "n25",
+        "n26"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-answer-evidence/recheck-holdout.json",
+      "sourceSha256": "c544b08e0f4810bbc8b926c1300274d6396bf3c105d9a9f911f00dabaf9abae4",
+      "receiptSha256": [
+        "088b2b9f3cc3a641a2d4dc0cc55a64353ebfc56ec44ae5351acd3c23f39931b6",
+        "d67d056a41f97f5e435852857e9d6313ab066207732e00b659b387470ee53552"
+      ],
+      "cases": [
+        36,
+        5,
+        24,
+        8
+      ],
+      "before": [
+        34,
+        4,
+        19,
+        0
+      ],
+      "after": [
+        34,
+        4,
+        9,
+        0
+      ],
+      "related": [
+        36,
+        5,
+        24,
+        3
+      ],
+      "firstHitOnSingleAnswer": [
+        34,
+        34
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        5,
+        3
+      ],
+      "better": [
+        "n01",
+        "n03",
+        "n04",
+        "n05",
+        "n06",
+        "n14",
+        "n17",
+        "n21",
+        "n22",
+        "n24"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-answer-evidence/release-holdout.json",
+      "sourceSha256": "020146649f73650a526f6c98dc22d51d448457abace9a67a45ae9672467f194c",
+      "receiptSha256": [
+        "e509b6d0b94172d51ec95063d77805a9fb74b78fe0faa532f3fb3a9d11a0dab4",
+        "0225ef240558100a1e2845f56ac394f51c50082920523991236267a515bc54c4"
+      ],
+      "cases": [
+        36,
+        5,
+        22,
+        8
+      ],
+      "before": [
+        36,
+        4,
+        13,
+        0
+      ],
+      "after": [
+        36,
+        4,
+        6,
+        0
+      ],
+      "related": [
+        36,
+        5,
+        22,
+        3
+      ],
+      "firstHitOnSingleAnswer": [
+        36,
+        36
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        16,
+        8
+      ],
+      "better": [
+        "n01",
+        "n07",
+        "n08",
+        "n11",
+        "n15",
+        "n20",
+        "n21"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-operation-payment/holdout.json",
+      "sourceSha256": "3e17a6913b99926ebef227991853509314cec2a508cee84c4769aff89b3f10ae",
+      "receiptSha256": [
+        "e7ed19e529b31aeaabeac310743417cca3186597e6b13034f06da93f2a84869a",
+        "4611517f39de80a315a9c91517bd9b5167cb272a9c0aa0463af5556b3b48b0ec"
+      ],
+      "cases": [
+        24,
+        3,
+        12,
+        6
+      ],
+      "before": [
+        24,
+        3,
+        5,
+        0
+      ],
+      "after": [
+        24,
+        3,
+        4,
+        0
+      ],
+      "related": [
+        24,
+        3,
+        12,
+        4
+      ],
+      "firstHitOnSingleAnswer": [
+        24,
+        24
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        2,
+        1
+      ],
+      "better": [
+        "n11"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-operation-payment/release-holdout.json",
+      "sourceSha256": "f7f56aecb2b16685f84e8d1034813ee529db0bd64cedf7ac43378d777a582870",
+      "receiptSha256": [
+        "f936175735a305acc552bbad3f25c9f586857bb5462b472dcbc97e53adba1030",
+        "5e3147f6d3aac8d8319fa3ecb67fb14b4ca57781670ac916cf1d81b70d0a9fb6"
+      ],
+      "cases": [
+        22,
+        3,
+        12,
+        6
+      ],
+      "before": [
+        22,
+        3,
+        5,
+        0
+      ],
+      "after": [
+        22,
+        3,
+        2,
+        0
+      ],
+      "related": [
+        22,
+        3,
+        12,
+        3
+      ],
+      "firstHitOnSingleAnswer": [
+        22,
+        22
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        10,
+        3
+      ],
+      "better": [
+        "n02",
+        "n04",
+        "n10"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-price-evidence-scope/final-holdout.json",
+      "sourceSha256": "1b9d3441b1f355e0b0146e583bc0cabdae161c4dcf70b7126a5031fe20e2f572",
+      "receiptSha256": [
+        "328c4fa0f648292781d88f59012bfeeae3d610d50da06af4c390a739ab0e99c4",
+        "0398e80d4a5fa326acd96498b44103bf52275fd3b58eb1b676603784a51d29b2"
+      ],
+      "cases": [
+        22,
+        3,
+        12,
+        6
+      ],
+      "before": [
+        22,
+        3,
+        5,
+        0
+      ],
+      "after": [
+        22,
+        3,
+        2,
+        0
+      ],
+      "related": [
+        22,
+        3,
+        12,
+        3
+      ],
+      "firstHitOnSingleAnswer": [
+        22,
+        22
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        11,
+        3
+      ],
+      "better": [
+        "n03",
+        "n04",
+        "n09"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-price-evidence-scope/holdout.json",
+      "sourceSha256": "77926d8aa4c5b172404086c009b086aad75985f772690439b116ecda8e6518fc",
+      "receiptSha256": [
+        "4ecc43da4e4e6f20ec4c64fcc7afa681fe036ccb1876325fe2996db31eae9822",
+        "e079876adcad6a338b7b8b3aff13301e7915ee724d9989c491543b0852c99673"
+      ],
+      "cases": [
+        24,
+        3,
+        14,
+        6
+      ],
+      "before": [
+        21,
+        3,
+        14,
+        0
+      ],
+      "after": [
+        24,
+        3,
+        12,
+        0
+      ],
+      "related": [
+        24,
+        3,
+        14,
+        4
+      ],
+      "firstHitOnSingleAnswer": [
+        21,
+        24
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        7,
+        3
+      ],
+      "better": [
+        "q01",
+        "q09",
+        "q11",
+        "n02",
+        "n11"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-price-evidence-scope/release-holdout.json",
+      "sourceSha256": "8f578112c6ce92c7b4e82623ca59c15cd8f0f62000b5c2649db1d1fc680e3286",
+      "receiptSha256": [
+        "aa13d0560501d47bf151386fc44d984f84dd28404c0d6af64816019f49156205",
+        "f85399e227d2894aacb67d0ca042c5bb2c3e52e302f1b408c985be9040ec1c25"
+      ],
+      "cases": [
+        24,
+        3,
+        12,
+        6
+      ],
+      "before": [
+        23,
+        3,
+        6,
+        1
+      ],
+      "after": [
+        24,
+        3,
+        4,
+        0
+      ],
+      "related": [
+        24,
+        3,
+        12,
+        5
+      ],
+      "firstHitOnSingleAnswer": [
+        23,
+        24
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        3,
+        1
+      ],
+      "better": [
+        "q11",
+        "n07",
+        "n09",
+        "n18"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-price-ownership/acceptance-holdout.json",
+      "sourceSha256": "79c6f2a88f177923a2dc93b4b06ab7c22a76d095bb188e5e5d18069fa45cbcc5",
+      "receiptSha256": [
+        "d66bfc4eb77f968d0af8e3bc0a627cddc2616cf4b35f41046afdf9ef2e4814d5",
+        "2242559f004f0ffcf25318ef970967720c4fbf70a3faa9f6da77322f75ed49b1"
+      ],
+      "cases": [
+        22,
+        3,
+        12,
+        6
+      ],
+      "before": [
+        21,
+        3,
+        5,
+        0
+      ],
+      "after": [
+        21,
+        3,
+        2,
+        0
+      ],
+      "related": [
+        22,
+        3,
+        12,
+        5
+      ],
+      "firstHitOnSingleAnswer": [
+        21,
+        21
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        0,
+        0
+      ],
+      "better": [
+        "n08",
+        "n09",
+        "n12"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-price-ownership/final-holdout.json",
+      "sourceSha256": "0bf6505537ab3cbf961cc35170fcbb2746f6abcf506209cb5d32d4403bd9fe3c",
+      "receiptSha256": [
+        "2f8845fa9ff3028fb497aa031ccc919e51134c1d1766bce282eae067ceb686d4",
+        "07390951416300675866721270bb1ea5f0f7ca09726daf2fbf7bbe4b8df5a736"
+      ],
+      "cases": [
+        30,
+        4,
+        14,
+        8
+      ],
+      "before": [
+        29,
+        4,
+        8,
+        0
+      ],
+      "after": [
+        30,
+        4,
+        5,
+        0
+      ],
+      "related": [
+        30,
+        4,
+        14,
+        6
+      ],
+      "firstHitOnSingleAnswer": [
+        29,
+        30
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        5,
+        0
+      ],
+      "better": [
+        "q11",
+        "n06",
+        "n07",
+        "n09"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-price-ownership/holdout.json",
+      "sourceSha256": "0a78250f20e56923d946d952a07f076b4bcd1315b2e5d3fd2a1163da8641133c",
+      "receiptSha256": [
+        "f5bb6fb5a0c6a2340b887b86717771fb67477eed87e777daf5a852c2c65d7c14",
+        "82a1f73c9dd0026d186b8a61429212272b8fba4b940d4c3c5ba51dcbd6811fe5"
+      ],
+      "cases": [
+        30,
+        4,
+        18,
+        8
+      ],
+      "before": [
+        29,
+        4,
+        10,
+        0
+      ],
+      "after": [
+        30,
+        4,
+        6,
+        0
+      ],
+      "related": [
+        30,
+        4,
+        18,
+        6
+      ],
+      "firstHitOnSingleAnswer": [
+        29,
+        30
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        6,
+        2
+      ],
+      "better": [
+        "q05",
+        "n03",
+        "n06",
+        "n14",
+        "n15"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-price-ownership/release-holdout.json",
+      "sourceSha256": "1d512fabf50b33f299c462a11c378ab63443beedadd02bd0ecd4198fea8c5732",
+      "receiptSha256": [
+        "a1be383108b1bc23d5190fe03623b1d089c57d2aef4b64ba4f2fcfdf74d4ba88",
+        "dbe7e6795a7f8c688f674d35aec80e1894c91bf3d7df5461b2d57054e8b10e85"
+      ],
+      "cases": [
+        28,
+        4,
+        18,
+        8
+      ],
+      "before": [
+        27,
+        4,
+        13,
+        0
+      ],
+      "after": [
+        27,
+        4,
+        12,
+        0
+      ],
+      "related": [
+        28,
+        4,
+        18,
+        8
+      ],
+      "firstHitOnSingleAnswer": [
+        27,
+        27
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        5,
+        3
+      ],
+      "better": [
+        "n13"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-value-binding/claim-holdout.json",
+      "sourceSha256": "9b09eab1c7556c29152559a7a09b2aa7b0debc4f949defeee4c583c0b5a660f2",
+      "receiptSha256": [
+        "5c6708afdda1e57b9f546ce9bf87b06d5fdd72a10592e3a412c6acf147b04269",
+        "fd8c20f3f6b2afd9c399d31d563265a92c5913e7bf1510df7ece5958f77f0e83"
+      ],
+      "cases": [
+        31,
+        5,
+        24,
+        10
+      ],
+      "before": [
+        29,
+        5,
+        21,
+        1
+      ],
+      "after": [
+        31,
+        5,
+        4,
+        1
+      ],
+      "related": [
+        31,
+        5,
+        24,
+        8
+      ],
+      "firstHitOnSingleAnswer": [
+        29,
+        31
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        6,
+        3
+      ],
+      "better": [
+        "q28",
+        "q31",
+        "n01",
+        "n05",
+        "n06",
+        "n07",
+        "n08",
+        "n09",
+        "n10",
+        "n11",
+        "n14",
+        "n16",
+        "n18",
+        "n19",
+        "n20",
+        "n21",
+        "n22",
+        "n23",
+        "n24"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-value-binding/independent-holdout.json",
+      "sourceSha256": "80eb1baa50bc3be1ece880c239180bca5945ec75347051f1791559baf2d5675c",
+      "receiptSha256": [
+        "cdb2247f015f1691e6073518e87deb11ab97fba09ba402f1fe208efc32b35766",
+        "88ea4965cc3d1d5ce0a80889f5e52af14207a6849a27e0a8be203b9913dcc3ab"
+      ],
+      "cases": [
+        44,
+        5,
+        35,
+        8
+      ],
+      "before": [
+        39,
+        4,
+        32,
+        0
+      ],
+      "after": [
+        42,
+        5,
+        12,
+        0
+      ],
+      "related": [
+        44,
+        5,
+        35,
+        4
+      ],
+      "firstHitOnSingleAnswer": [
+        39,
+        42
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        2,
+        0
+      ],
+      "better": [
+        "q25",
+        "q41",
+        "q42",
+        "c04",
+        "n03",
+        "n05",
+        "n07",
+        "n08",
+        "n09",
+        "n11",
+        "n12",
+        "n13",
+        "n14",
+        "n15",
+        "n20",
+        "n23",
+        "n24",
+        "n25",
+        "n26",
+        "n28",
+        "n32",
+        "n33",
+        "n34",
+        "n35"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-value-binding/release-holdout.json",
+      "sourceSha256": "b61f91a05ef760f069490d86f78707c1e038854e60581de6af70cfc2f172a62a",
+      "receiptSha256": [
+        "969420db27bb3a11e62e268f98d9ce4a7b007295d324a808e92ef06d081a6912",
+        "6ef039899b120107814faded50647049859b22dc8e2efe4dcc7e414a300df64c"
+      ],
+      "cases": [
+        46,
+        5,
+        40,
+        9
+      ],
+      "before": [
+        44,
+        5,
+        34,
+        0
+      ],
+      "after": [
+        45,
+        5,
+        7,
+        0
+      ],
+      "related": [
+        46,
+        5,
+        40,
+        5
+      ],
+      "firstHitOnSingleAnswer": [
+        44,
+        45
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        1,
+        1
+      ],
+      "better": [
+        "q19",
+        "n01",
+        "n02",
+        "n03",
+        "n04",
+        "n05",
+        "n08",
+        "n09",
+        "n10",
+        "n11",
+        "n12",
+        "n15",
+        "n17",
+        "n19",
+        "n20",
+        "n22",
+        "n23",
+        "n24",
+        "n26",
+        "n27",
+        "n28",
+        "n29",
+        "n30",
+        "n31",
+        "n32",
+        "n34",
+        "n37",
+        "n40"
+      ]
+    },
+    {
+      "file": "2026-11-29-search-value-binding/stratified-holdout.json",
+      "sourceSha256": "661e81a29c76215842819389195d3d8bc6b229ce15250a16553ce0ac878d81f6",
+      "receiptSha256": [
+        "a06bf9ea12b57485d4d63fde8d1effe16dbf660cade2f32b603c1890aead748d",
+        "98316391628327a7535f196343ffe6961be942ea183d825110d47643b6edeebf"
+      ],
+      "cases": [
+        32,
+        5,
+        29,
+        8
+      ],
+      "before": [
+        31,
+        5,
+        19,
+        0
+      ],
+      "after": [
+        31,
+        5,
+        3,
+        0
+      ],
+      "related": [
+        32,
+        5,
+        29,
+        8
+      ],
+      "firstHitOnSingleAnswer": [
+        31,
+        31
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        3,
+        2
+      ],
+      "better": [
+        "n02",
+        "n05",
+        "n07",
+        "n08",
+        "n10",
+        "n11",
+        "n12",
+        "n15",
+        "n19",
+        "n21",
+        "n22",
+        "n24",
+        "n26",
+        "n27",
+        "n28",
+        "n29"
+      ]
+    },
+    {
+      "file": "2026-11-30-search-workpiece-payment/holdout.json",
+      "sourceSha256": "3f618df831998a81450463e1ad032d346ec5125b21ba75ac90f7d130cd3cfc35",
+      "receiptSha256": [
+        "e6afc6e9e708508c1fff79c8a5a58eb010c7bede44042a38a6c1e7a903bcefe5",
+        "a351443ed70c2bd0a7c8fac47967651e3c2e9a5917937519030cd63b363efdbb"
+      ],
+      "cases": [
+        25,
+        0,
+        18,
+        6
+      ],
+      "before": [
+        25,
+        0,
+        3,
+        1
+      ],
+      "after": [
+        25,
+        0,
+        1,
+        0
+      ],
+      "related": [
+        25,
+        0,
+        18,
+        5
+      ],
+      "firstHitOnSingleAnswer": [
+        25,
+        25
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        3,
+        3
+      ],
+      "better": [
+        "n01",
+        "n17",
+        "n26"
+      ]
+    },
+    {
+      "file": "2026-11-30-search-workpiece-payment/identifier-holdout.json",
+      "sourceSha256": "795c1cf394867148031776a8fefd63a4958271d6621c4d7393f7f798efc9daea",
+      "receiptSha256": [
+        "6b5aa7f3c8b5dced530efcf89b5ca407a2272c0cbcc67c46bd4c922f74b8f32f",
+        "f885b177403ecec26b8339c5febf25f53af414f074efdfa06786a8cc07c82eb9"
+      ],
+      "cases": [
+        14,
+        0,
+        14,
+        4
+      ],
+      "before": [
+        11,
+        0,
+        9,
+        0
+      ],
+      "after": [
+        14,
+        0,
+        1,
+        0
+      ],
+      "related": [
+        14,
+        0,
+        14,
+        1
+      ],
+      "firstHitOnSingleAnswer": [
+        11,
+        14
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        2,
+        1
+      ],
+      "better": [
+        "n01",
+        "n03",
+        "q04",
+        "q06",
+        "n07",
+        "n08",
+        "n09",
+        "n10",
+        "n11",
+        "q12",
+        "n14"
+      ]
+    },
+    {
+      "file": "2026-11-30-search-workpiece-payment/open-holdout.json",
+      "sourceSha256": "a8473bf21a374325da0423d4f6090861ac392951b4df8767aab51626bed3167e",
+      "receiptSha256": [
+        "d2f6f9313b1e858d2c8aafafa647993bf32624738f0a4d58c7dba8773cf26e8a",
+        "cf0f232838d7a2d9a406258d4e9fcbe0f2ff5236a0f77fdb7c9f12dfa5ae5c61"
+      ],
+      "cases": [
+        20,
+        1,
+        17,
+        6
+      ],
+      "before": [
+        20,
+        1,
+        15,
+        1
+      ],
+      "after": [
+        20,
+        1,
+        11,
+        0
+      ],
+      "related": [
+        20,
+        1,
+        17,
+        5
+      ],
+      "firstHitOnSingleAnswer": [
+        19,
+        20
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        5,
+        4
+      ],
+      "better": [
+        "n02",
+        "n06",
+        "n10",
+        "n16",
+        "n23"
+      ]
+    },
+    {
+      "file": "2026-11-30-search-workpiece-payment/receipt-holdout.json",
+      "sourceSha256": "d148c59b5cece978be2aebbccdfc064bf2d18e1ce86f1f8aa2ea0ab6eed72bc9",
+      "receiptSha256": [
+        "3a9a3e2b0aef2f0839ce321fa2484e38f42797097ecb0b954ff9a6f82f52a217",
+        "7ce7361407ec1dadd50e57b63088e0c4f007e7411e4026b0b46abdc6a84e85dd"
+      ],
+      "cases": [
+        20,
+        3,
+        15,
+        6
+      ],
+      "before": [
+        17,
+        3,
+        8,
+        0
+      ],
+      "after": [
+        17,
+        3,
+        5,
+        0
+      ],
+      "related": [
+        18,
+        3,
+        15,
+        3
+      ],
+      "firstHitOnSingleAnswer": [
+        17,
+        17
+      ],
+      "nonGoldEntriesOnKnownQueries": [
+        1,
+        1
+      ],
+      "better": [
+        "n04",
+        "n05",
+        "n06"
+      ]
+    }
+  ]
+}
