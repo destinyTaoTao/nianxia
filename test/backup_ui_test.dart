@@ -85,6 +85,49 @@ void main() {
       await home.delete(recursive: true);
     });
   });
+  for (final encrypted in [false, true]) {
+    testWidgets('只列出可用的完整备份方式并明确导出用途 encrypted=$encrypted', (tester) async {
+      final service = BackupService(
+        book,
+        cipher: encrypted ? ControlledCipher() : null,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(
+            book: book,
+            themeMode: ThemeMode.light,
+            backupService: service,
+            onTheme: (_) => true,
+          ),
+        ),
+      );
+      await pumpStorageAndSettle(tester);
+      final restore = find.text('恢复备份');
+      await tester.scrollUntilVisible(
+        restore,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      final full = find.text('完整备份（未加密）');
+      final password = find.text('密码完整备份');
+      expect(full, encrypted ? findsNothing : findsOneWidget);
+      expect(password, encrypted ? findsOneWidget : findsNothing);
+      final readable = find.text('导出文本与音频（未加密）');
+      expect(readable, findsOneWidget);
+      expect(find.textContaining('不能用于恢复'), findsOneWidget);
+      expect(find.textContaining(encrypted ? '忘记密码' : '均未加密'), findsOneWidget);
+      await tester.ensureVisible(readable);
+      await tester.pumpAndSettle();
+      await tester.tap(readable);
+      await tester.pumpAndSettle();
+      expect(find.text('导出文本与音频？'), findsOneWidget);
+      expect(find.textContaining('不能用于完整恢复'), findsOneWidget);
+      expect(find.textContaining('云盘'), findsWidgets);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+    });
+  }
   testWidgets(
     'restoreNeedsPasswordAndShowsConflictSummary without trimming password',
     (tester) async {

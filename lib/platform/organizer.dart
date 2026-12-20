@@ -67,6 +67,16 @@ class DirectCloudTransport implements CloudTransport {
   }
 }
 
+// A key must fit in a single printable, non-space HTTP header value.
+// Keep validation identical for new input and previously stored values.
+void _checkCloudKey(String value) {
+  if (value.isEmpty ||
+      value.length > 512 ||
+      RegExp(r'[^\x21-\x7e]').hasMatch(value)) {
+    throw const NotebookException('密钥格式不正确。');
+  }
+}
+
 class KeyVault {
   static const _key = 'deepseek_api_key';
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
@@ -78,9 +88,7 @@ class KeyVault {
   Future<String?> read() => _storage.read(key: _key);
   Future<void> save(String key) async {
     final value = key.trim();
-    if (value.isEmpty || value.length > 512 || RegExp(r'\s').hasMatch(value)) {
-      throw const NotebookException('密钥格式不正确。');
-    }
+    _checkCloudKey(value);
     await _storage.write(key: _key, value: value);
   }
 
@@ -105,6 +113,7 @@ class DeepSeekOrganizer implements Organizer {
     if (key.isEmpty) {
       throw const NotebookException('请先在设置中配置自己的 DeepSeek API Key。');
     }
+    _checkCloudKey(key);
     try {
       final response = await transport
           .post(

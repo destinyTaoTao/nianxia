@@ -48,6 +48,28 @@ String result({String evidence = '暂时不做同步'}) => jsonEncode({
   ],
 });
 void main() {
+  test('无效的密钥不会写入安全存储或随正文发出', () async {
+    for (final key in [
+      'bad\u0000key',
+      'bad\u007fkey',
+      'test 密钥',
+      '按错了',
+      'x' * 513,
+    ]) {
+      final wire = CapturingTransport(result());
+      final organizer = DeepSeekOrganizer(key: key, transport: wire);
+      await expectLater(
+        organizer.organize('暂时不做同步'),
+        throwsA(isA<NotebookException>()),
+      );
+      expect(wire.requests, isEmpty);
+      await expectLater(
+        KeyVault().save(key),
+        throwsA(isA<NotebookException>()),
+      );
+    }
+  });
+
   late Directory home;
   late Notebook book;
   setUp(() async {

@@ -48,10 +48,12 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
+enum _KeyAction { check, save, clear }
+
 class _SettingsPageState extends State<SettingsPage> {
   final vault = KeyVault();
   final key = TextEditingController();
-  bool configured = false;
+  bool? configured;
   bool keyBusy = false;
   String? keyError;
   late ThemeMode mode = widget.themeMode;
@@ -82,7 +84,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
-    loadKey();
+    unawaited(keyAction(_KeyAction.check));
     activeModels = {...?widget.models?.store.progress.keys};
     loadModels();
     widget.models?.store.addListener(modelChanged);
@@ -114,19 +116,6 @@ class _SettingsPageState extends State<SettingsPage> {
       themeBusy = false;
     });
     if (!saved) notice(context, '主题设置未保存，请重试。');
-  }
-
-  Future<void> loadKey() async {
-    try {
-      final value = await vault.configured;
-      if (mounted) {
-        setState(() => configured = value);
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => keyError = '设备安全存储不可用，云端整理保持关闭。');
-      }
-    }
   }
 
   void modelChanged() {
@@ -216,28 +205,47 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Future<void> saveKey({bool clear = false}) async {
-    setState(() => keyBusy = true);
+  Future<void> keyAction(_KeyAction action) async {
+    if (keyBusy) return;
+    setState(() {
+      keyBusy = true;
+      keyError = null;
+    });
+    final saving = action == _KeyAction.save;
+    final clearing = action == _KeyAction.clear;
+    final expected = saving ? key.text.trim() : null;
     try {
-      if (clear) {
+      if (clearing) {
         await vault.clear();
-      } else {
-        await vault.save(key.text);
+      } else if (saving) {
+        await vault.save(expected!);
       }
       if (!mounted) return;
-      key.clear();
-      await loadKey();
-      if (mounted) {
-        notice(context, clear ? '密钥已清除，云端整理已关闭' : '密钥已保存，每次发送前仍需确认');
+      if (clearing || saving) key.clear();
+      // A successful channel call need not mean the requested value stuck.
+      final stored = await vault.read();
+      if (!mounted) return;
+      setState(() {
+        configured = stored?.isNotEmpty ?? false;
+        if (saving && stored != expected) {
+          keyError = '密钥未更新，请重新输入后再试。';
+        } else if (clearing && stored != null) {
+          keyError = '密钥仍在设备上，请重试清除。';
+        }
+      });
+      if (keyError == null && (clearing || saving)) {
+        notice(context, clearing ? '密钥已清除，云端整理已关闭' : '密钥已保存，每次发送前仍需确认');
       }
-    } catch (e) {
+    } on NotebookException catch (e) {
+      if (mounted) setState(() => keyError = e.message);
+    } catch (_) {
+      // A failed write or read-back leaves the storage state unknown.
       if (mounted) {
-        notice(context, userError(e));
+        key.clear();
+        setState(() => configured = null);
       }
     } finally {
-      if (mounted) {
-        setState(() => keyBusy = false);
-      }
+      if (mounted) setState(() => keyBusy = false);
     }
   }
 
@@ -597,6 +605,10 @@ class _SettingsPageState extends State<SettingsPage> {
   );
 
   Widget settingsContent(BuildContext context) {
+    final version = switch ((appBuildName, appBuildNumber)) {
+      (final name?, final build?) => '$name ($build)',
+      _ => appBuildName,
+    };
     return SafeArea(
       top: false,
       child: ReadingWidth(
@@ -734,40 +746,64 @@ class _SettingsPageState extends State<SettingsPage> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    configured
-                        ? '已配置 DeepSeek 密钥。每次仅在你确认后发送单条正文。'
-                        : '默认关闭。配置自己的 DeepSeek API Key 后，才可逐次确认整理。',
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(switch (configured) {
+                      true => '已配置 DeepSeek 密钥。每次仅在你确认后发送单条正文。',
+                      false => '默认关闭。使用自己的 DeepSeek API Key，每次发送正文前都要确认。',
+                      null when keyBusy => '正在检查设备安全存储…',
+                      null => '无法确认密钥状态。请稍后重新检查。',
+                    }),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: key,
-                    obscureText: true,
-                    enableSuggestions: false,
-                    autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: 'DeepSeek API Key',
-                      hintText: '仅保存在设备安全存储',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 12,
-                    children: [
-                      FilledButton(
-                        onPressed: keyBusy ? null : () => saveKey(),
-                        child: const Text('保存密钥'),
+                  if (configured == null && !keyBusy) ...[
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: OutlinedButton.icon(
+                        onPressed: () => keyAction(_KeyAction.check),
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('重新检查密钥'),
                       ),
-                      if (configured)
-                        TextButton(
+                    ),
+                  ],
+                  if (configured != null) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: key,
+                      enabled: !keyBusy,
+                      keyboardType: TextInputType.visiblePassword,
+                      enableIMEPersonalizedLearning: false,
+                      autofillHints: null,
+                      obscureText: true,
+                      enableSuggestions: false,
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        labelText: 'API Key',
+                        hintText: '设备安全存储',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 12,
+                      children: [
+                        FilledButton(
                           onPressed: keyBusy
                               ? null
-                              : () => saveKey(clear: true),
-                          child: const Text('清除密钥'),
+                              : () => keyAction(_KeyAction.save),
+                          child: const Text('保存密钥'),
                         ),
-                    ],
-                  ),
-                  if (keyError != null) Text(keyError!),
+                        if (configured == true)
+                          TextButton(
+                            onPressed: keyBusy
+                                ? null
+                                : () => keyAction(_KeyAction.clear),
+                            child: const Text('清除密钥'),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (keyError != null)
+                    Semantics(liveRegion: true, child: Text(keyError!)),
                 ],
               ),
             ),
@@ -780,8 +816,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 8),
                   Text(
                     backup.cipher != null
-                        ? '完整备份使用密码保护；忘记密码无法找回。可读导出未加密。两者均不包含模型、密钥或查询音频。'
-                        : '此版本暂未启用密码备份。现有完整备份与可读导出均未加密，包含文字和原音频；不包含模型、密钥或查询音频。',
+                        ? '完整备份有密码保护，忘记密码无法找回。单独导出的文本与音频未加密，不能用于恢复。两种文件都不含模型、密钥或查询录音。'
+                        : '换机请选完整备份。单独导出的文本与音频不能用于恢复。两种文件均未加密，包含文字和原音频，不含模型、密钥或查询录音。',
                     style: const TextStyle(fontSize: 14, height: 1.6),
                   ),
                   const SizedBox(height: 12),
@@ -789,21 +825,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     spacing: 12,
                     runSpacing: 12,
                     children: [
-                      FilledButton.icon(
-                        onPressed: busy || backup.cipher == null
-                            ? null
-                            : () => exportChoice(encrypted: true),
-                        icon: const Icon(Icons.lock_outline_rounded),
-                        label: const Text('密码完整备份'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: busy
-                            ? null
-                            : () => exportChoice(readable: true),
-                        icon: const Icon(Icons.description_outlined),
-                        label: const Text('导出文本与音频（未加密）'),
-                      ),
-                      if (backup.cipher == null)
+                      if (backup.cipher != null)
+                        FilledButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () => exportChoice(encrypted: true),
+                          icon: const Icon(Icons.lock_outline_rounded),
+                          label: const Text('密码完整备份'),
+                        )
+                      else
                         OutlinedButton.icon(
                           onPressed: busy ? null : export,
                           icon: const Icon(Icons.ios_share_outlined),
@@ -813,6 +843,13 @@ class _SettingsPageState extends State<SettingsPage> {
                         onPressed: busy ? null : restore,
                         icon: const Icon(Icons.restore_outlined),
                         label: const Text('恢复备份'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => exportChoice(readable: true),
+                        icon: const Icon(Icons.description_outlined),
+                        label: const Text('导出文本与音频（未加密）'),
                       ),
                     ],
                   ),
@@ -865,11 +902,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 '有 ${widget.book.recoveryWarnings} 个恢复标记无法读取，文件已保留。请先导出可用记录，再排查。',
               ),
             const SizedBox(height: 32),
+            if (version != null)
+              Text(
+                version,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             TextButton(
               onPressed: () => showLicensePage(
                 context: context,
                 applicationName: '念下',
-                applicationVersion: '0.1.0',
+                applicationVersion: version,
                 applicationLegalese: 'SenseVoice 模型：FunASR 模型许可；sherpa-onnx：Apache-2.0；BGE：MIT。模型版本与文件校验值见随应用发布的清单。',
               ),
               child: const Text('版本与开源许可'),
