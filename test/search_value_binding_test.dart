@@ -17,6 +17,13 @@ class _EqualVectors implements Embedder {
 }
 
 void main() {
+  test('元 inside a noun cannot create a claim about a payment', () {
+    for (final q in ['三元素指什么？', '二元组怎么存？', '一元二次方程的系数是多少？', '多元函数和二元函数的区别？']) {
+      expect(SearchValueClaim.forQuery(q), isNull, reason: q);
+    }
+    expect(SearchValueClaim.forQuery('车票是五十元吗？'), isNotNull);
+  });
+
   late Directory home;
   late Notebook book;
   final model = _EqualVectors();

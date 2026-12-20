@@ -16,6 +16,19 @@ class _Vectors implements Embedder {
 }
 
 void main() {
+  test('title conflicts respect spelling variants but keep different volumes separate', () {
+    for (final (asked, same, other) in [
+      ('风里的信', '風裡的信', '風裡的書'),
+      ('书与远方', '書與遠方', '書與眼前'),
+      ('夜间新闻', '夜間新聞', '晚間新聞'),
+      ('看见·上卷', '看見 上卷', '看見 下卷'),
+      ('綠園日報', '绿园日报', '绿园周报'),
+    ]) {
+      final permits = semanticEvidenceFor('《$asked》是谁写的？');
+      expect(permits?.call('《$same》作者姓陳。', .84), isTrue, reason: asked);
+      expect(permits?.call('《$other》作者姓林。', .84), isFalse, reason: asked);
+    }
+  });
   test('separate numeric suffixes identify different models and equipment', () {
     for (final (question, right, wrong) in [
       ('型号 QZ8-21 的箱子放哪了', 'ＱＺ８－２１ 在大门边。', 'QZ8-12 放在楼梯口。'),

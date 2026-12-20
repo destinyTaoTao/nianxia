@@ -2,6 +2,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
+  test('area units keep their squared exponent and metric prefix', () {
+    for (final (q, note) in [
+      ('水库多大面积？', '水库占地四十多平方公里。'),
+      ('湖区面积多大？', '湖区占地 18.3 km²，春天可以坐船。'),
+      ('丝网的面积是多少？', '丝网面积 30 cm²。'),
+      ('仓库多大面积？', '仓库占地１２３ｍ²。'),
+      ('自然保护地有多少km²？', '保护地面积120平方公里。'),
+    ]) {
+      final check = semanticEvidenceFor(q);
+      expect(check?.call(note, .82), isTrue, reason: q);
+      expect(check?.call('沿湖道路长18 km，旁边的仓库高五米。', .82), isFalse);
+    }
+    expect(semanticEvidenceFor('铜线有多少厘米？')?.call('截面积 5 cm²。', .8), isFalse);
+  });
+
+  test(
+    'counts can be written with 個 and can use the name of the institution',
+    () {
+      for (final (q, source) in [
+        ('签到了多少个小组？', '現場簽到了六個小組。'),
+        ('旧城有多少个网点？', '上季度新設55個網點。'),
+        ('岛上有多少个灯塔？', '岛上共有十五座灯塔。'),
+        ('登记了多少家机构？', '登记的服务机构七十八个。'),
+        ('有多少家商户？', '云港注册商户38个。'),
+      ]) {
+        final check = semanticEvidenceFor(q);
+        expect(check?.call(source, .85), isTrue, reason: source);
+        expect(check?.call('参观登记有四天，机构和商户还没统计。', .85), isFalse);
+      }
+    },
+  );
+
   test(
     'an overall principal balance is money even next to a total-count cue',
     () {

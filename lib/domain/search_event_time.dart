@@ -13,7 +13,7 @@ class SearchEventTime {
   static const _number = r'(?:[0-9０-９]{1,4}|[零〇一二三四五六七八九十百两半]{1,8})';
   static final _clock = RegExp(
     '$_number\\s*[:：]\\s*[0-5０-５][0-9０-９]|'
-    '$_number\\s*(?:点(?!位)|时(?!间|长|候))',
+    '$_number\\s*(?:点(?!位)|时(?!间|长|候|区|期|代|段|差|空|态))',
   );
   static final _duration = RegExp(
     '$_number\\s*(?:个?半?)?(?:小时|钟头|刻钟|分半|分钟|[毫微纳]?秒|天|周|个月|星期)|'
@@ -22,7 +22,7 @@ class SearchEventTime {
   static final _day = RegExp(
     '(?:周|礼拜|星期)[一二三四五六日天末]|工作日|'
     '$_number\\s*月(?:\\s*$_number\\s*[号日]?)?|'
-    '$_number\\s*(?:号(?![桌柜楼门站岗机车线])|日(?!期))|'
+    '$_number\\s*(?:号(?![桌柜楼门站岗机车线针座]|检票口|登机口)|日(?!期))|'
     r'(?:\d{4}[-./年][01]?\d[-./]|(?<![a-z0-9])(?:0?[1-9]|1[0-2])/)(?:0?[1-9]|[12]\d|3[01])(?!\d)',
   );
   static final _relativeDay = RegExp(
@@ -31,9 +31,13 @@ class SearchEventTime {
     '$_number\\s*(?:天|日|周)(?:以|之)?[前后内]',
   );
   static final _year = RegExp(
-    r'[零〇一二三四五六七八九0-9０-９]{2,4}年|[前去今明后]年|(?:19|20)[0-9]{2}',
+    r'[零〇一二三四五六七八九0-9０-９]{2,4}年|[前去今明后]年|(?:19|20)[0-9]{2}|'
+    r'公元前?[0-9０-９一二三四五六七八九十]{1,3}世[纪紀]',
   );
   // Keep abbreviated calendar years like "98年", but not "花了 12 年".
+  static final _datedHeading = RegExp(
+    r'^\s*[0-9０-９]{3,4}\s*年(?:[（(][^（）()]{1,18}[）)])?(?:[一二三四五六七八九十0-9]{1,2}月)?\s*$',
+  );
   static final _elapsedYears = RegExp(
     r'(?:历时|持续|用了|用时|花了|已满|已有|整整|长达|超过)\s*[0-9０-９]{1,2}\s*年',
   );
@@ -189,7 +193,8 @@ class SearchEventTime {
   );
   static final _askDay = RegExp(
     r'哪(?:一)?天|哪(?:一)?日|礼拜几|星期几|周几|几月|哪月|'
-    r'(?:月|约|约了|约在|约到|定在|排在|改到)几号|几号(?:见面|开始|上门|结束|交付)',
+    r'(?:月|约|约了|约在|约到|定在|排在|改到)几号(?!\s*(?:[桌柜楼门站岗线针座]|车[厢道位]|机[房位]|检票口|登机口))|'
+    r'几号(?:见面|开始|上门|结束|交付|出发|到货|到站)',
   );
   static final _verify = RegExp(r'是否|是不是|对不对|对吧|对吗|吗|吧|么|[?？]$');
   static final _otherField = RegExp(
@@ -197,6 +202,7 @@ class SearchEventTime {
     r'日期和|说过哪些|叫啥|原因|有没有记|待定|没定',
   );
   static final _breaks = RegExp(r'[，,；;。！？!?\n]');
+  static final _sameDay = RegExp(r'也(?:是|在|定在|排在|改到)(?:那|同一)天');
   static final _continuation = RegExp(
     r'同一时间|时间照旧|同时|一起(?:开始|进行|出发|结束|算)|照旧|同样|沿用|也按|更正|前者|后者|'
     r'这(?:个|段)?时间|这个点|说的是|指的是|这是|写的是|分别|挪到|改到|记得带|别忘带|到时带',
@@ -300,6 +306,11 @@ class SearchEventTime {
     }
     final later = clauses.skip(last + 1).join('，');
     if (_continuation.hasMatch(later)) return true;
+    if ((_field == _Field.day || _field == _Field.when) &&
+        _sameDay.hasMatch(later) &&
+        !_pending.hasMatch(later)) {
+      return true;
+    }
     if (_joint.hasMatch(body) && _unassigned.hasMatch(later)) return false;
     if (_field == _Field.clock || _field == _Field.when) {
       final evidence = _endpointEvidence(clauses, last);
@@ -351,6 +362,19 @@ class SearchEventTime {
         laterOnly.isNotEmpty &&
         !_topic.any(clauses[last].contains)) {
       return false;
+    }
+    // In a month or year question the action can occur after a date or a
+    // supplied subject. A later matching word does not disown that date.
+    if (!pending && (_field == _Field.month || _field == _Field.year)) {
+      if (_topic.any(clauses[last].contains) ||
+          _field == _Field.year && _datedHeading.hasMatch(clauses[last]) ||
+          _field == _Field.month &&
+              _topic.any(earlier.contains) &&
+              earlier.contains('日期') ||
+          _field == _Field.year && later.contains('同年') ||
+          _field == _Field.month && later.contains('同月')) {
+        return true;
+      }
     }
     for (final pair in _topic.reversed) {
       final before = earlier.contains(pair);

@@ -3,6 +3,91 @@ import 'package:nianxia/domain/search_field_evidence.dart';
 import 'package:nianxia/domain/search_semantic_evidence.dart';
 
 void main() {
+  test('a number after 排在 or 定在 can locate a seat, carriage or counter', () {
+    for (final (question, correct, wrong) in [
+      ('北上的车排在几号车厢', '去北边那列给了5号车厢。', '北上的车五月十号出发，座位8B。'),
+      ('卧铺安排在几号车厢？', '卧铺分在 07 车 15F，靠过道。', '卧铺只有换乘日期，九月六号。'),
+      ('聚餐定在几号桌', '聚餐定在十八号桌。', '聚餐日期是三月十号，桌号还没排。'),
+      ('高铁改到几号站台？', '高铁在 16 站台等车。', '高铁改到七月一号，检票口是 A12。'),
+      ('下午的列车站台号是多少', '站台号改成了十一。', '下午列车二号车厢，站台未定。'),
+      ('红眼航班几号登机口', '红眼航班在 C18 登机口。', '红眼航班选了18F，航站楼是 T2。'),
+      ('坐高铁从哪个检票口走', '进西门，检票是 D12。', '高铁座位是12D。'),
+      ('高铁要走几号检票口？', '早点走到检票室C9别迟到。', '明天9号出发，检票口另行通知。'),
+      ('去武汉的动车检票口是哪个', '去武汉那一班，检票口：12A。', '去武汉动车的票是03车12A。'),
+    ]) {
+      final filter = semanticEvidenceFor(question);
+      expect(filter?.call(correct, .81), isTrue, reason: question);
+      expect(filter?.call(wrong, .81), isFalse, reason: question);
+    }
+  });
+
+  test(
+    'an explicitly different transport code cannot serve as a seat number',
+    () {
+      final seat = semanticEvidenceFor('去杭州那趟车座位号是多少');
+      for (final note in [
+        '去杭州车次 G1722，三号站台。',
+        '始发站去杭州的检票口是B16。',
+        '去杭州的票上写着 7月12日，门口见。',
+        '去杭州是 12 号车厢，站台 B7。',
+        '杭州开来的车明天到，候车室 A1。',
+        '杭州站走B7检票口。',
+        '杭州站是 A8 号候车室。',
+        '杭州的票开车时间是 7:40，车次 D 9。',
+      ]) {
+        expect(seat?.call(note, .78), isFalse, reason: note);
+      }
+      for (final note in [
+        '去杭州 G61，座位号 10A。',
+        '杭州那列坐的是二等座07车05F。',
+        '座位号写的B16，检票口改了。',
+        '车次D38，杭州站台是2号，坐 5 排 7 座。',
+        '11车12A，到杭州以后再改签。',
+        '去杭州的票上写着 13 号，自己取票。',
+        '座位号 17，靠过道。',
+        '杭州的票是站票。',
+        '去杭州改成了 ３３Ｋ。',
+      ]) {
+        expect(seat?.call(note, .78), isTrue, reason: note);
+      }
+    },
+  );
+
+  test('timezone is not an hour on a clock', () {
+    final accepts = semanticEvidenceFor('海外办公室属于哪一时区？');
+    for (final note in ['海外办公室时差，UTC+8。', '办公室按西五区的时间。', '海外办公室用东京时间。']) {
+      expect(accepts?.call(note, .78), isTrue, reason: note);
+    }
+    expect(accepts?.call('海外办公室下午一时开放大门。', .78), isFalse);
+  });
+
+  test('a gift or refund alone does not identify the purchase channel', () {
+    final accepts = semanticEvidenceFor('演唱会门票是在哪个平台下的单？');
+    for (final note in [
+      '演唱会的票朋友送的，门口刷二维码。',
+      '公司发的演唱会门票，统一入场。',
+      '演唱会先把酒店的订金退了，门票照收。',
+      '演唱会门票全额退款了。',
+    ]) {
+      expect(accepts?.call(note, .85), isFalse, reason: note);
+    }
+    for (final note in [
+      '演唱会门票朋友在小鲸岛帮忙订的，后来退款了。',
+      '公司发的演唱会门票，来源是小象票务。',
+      '门票朋友送的，在音符街下单。',
+      '演唱会门票是在售票处现场买的。',
+      '演唱会门票：鲸鱼。',
+      '用本地小程序直接选座，退票晚了。',
+      '演唱会通过当日通购票，退款了。',
+      '演唱会票是学校发的，平台名没记。',
+    ]) {
+      expect(accepts?.call(note, .85), isTrue, reason: note);
+    }
+    for (final question in ['艺人在哪个平台公开声援？', '订票平台为什么退款？', '票是公司发的吗？']) {
+      expect(SearchFieldEvidence.forQuery(question), isNull, reason: question);
+    }
+  });
+
   test('排队 is about a queue, not a seat row', () {
     expect(SearchFieldEvidence.forQuery('在演出入口哪排队？'), isNull);
     expect(SearchFieldEvidence.forQuery('观众去哪里排队？'), isNull);

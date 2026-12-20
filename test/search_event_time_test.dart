@@ -26,6 +26,38 @@ void main() {
     expect(evidence!.permits(source), expected, reason: '$query — $source');
   }
 
+  test('bare numbers and travel dates are still calendar questions', () {
+    for (final q in [
+      '培训约在几号？',
+      '高铁改到几号出发？',
+      '聚餐定在几号',
+      '安排在几号到货？',
+      '高铁几号出发？',
+      '高铁定在几号车票我来买',
+    ]) {
+      check(q, '培训和聚餐改在了十月九号，高铁和货也是那天到。', true);
+      check(q, '只知道三号柜，十七号车厢。', false);
+    }
+  });
+
+  test('time zone, period and era questions have no implicit clock claim', () {
+    for (final q in ['新分部在哪一时区？', '老宅是哪一时期建的？', '哪一时代开始的？']) {
+      expect(SearchEventTime.forQuery(q, shape: null), isNull, reason: q);
+    }
+    check('送货在下午一时吗？', '送货没有准确时间。', false);
+  });
+
+  test('date facts can precede a named event or share an explicit period', () {
+    check('第一座桥哪一年建成？', '老桥修于1863年，同年第一座桥建成。', true);
+    check('矿区哪一年复工？', '矿区复工是在2018年，复工后增加了值班人员。', true);
+    check('哪一月份出生的是双鱼座？', '出生日期大致从2月下旬到3月下旬，这个星座叫双鱼座。', true);
+    check('茶树哪一月份发芽？', '发芽日期有记录，一般是三月到四月，茶树受气温影响。', true);
+    check('老台灯哪一年购入？', '1992年（壬申年），在家具店购入我的老台灯。', true);
+    check('教堂哪一年修建？', '教堂修建时间约为公元十五世纪。', true);
+    check('服务站哪一年恢复运营？', '停车场去年开门，服务站恢复运营还没定。', false);
+    check('门诊哪一年开业？', '医院新楼刚用满三年。', false);
+  });
+
   test('month questions need a calendar month and an explicit morning needs more than 早上', () {
     for (final (question, valid, wrong) in [
       ('图书室哪个月重新开门？', '图书室三月开。', '装修还得一个月。'),

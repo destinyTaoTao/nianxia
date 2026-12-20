@@ -65,7 +65,19 @@ class SearchIdentity {
   );
   static final _incompatible = RegExp(r'(?:不|不能|无法|没法|不可)(?:兼容|通用|共用|适用|通配)');
 
-  static String _clean(String text) => text.replaceAll(_punctuation, '');
+  // Common title variants can soften a conflict. Never rewrite a record,
+  // its literal search keys or its displayed title.
+  static const _traditional =
+      '風裡書與遠間聞見綠園報週歸記讀詩詞愛夢紅藍葉樹時門國來這線說點畫當會語學電視歲東開體長曆歷傳論變遊觀尋產兒臺於親癲蹤燈鐵';
+  static const _simplified =
+      '风里书与远间闻见绿园报周归记读诗词爱梦红蓝叶树时门国来这线说点画当会语学电视岁东开体长历历传论变游观寻产儿台于亲癫踪灯铁';
+  static final _titleForms = RegExp('[$_traditional]');
+  static String _clean(String text) => text
+      .replaceAll(_punctuation, '')
+      .replaceAllMapped(
+        _titleForms,
+        (m) => _simplified[_traditional.indexOf(m[0]!)],
+      );
 
   // Compare identifiers only under the same explicit label. In particular,
   // "工单 120 元" is an amount and "工单 2026-05-04" may be a date.
