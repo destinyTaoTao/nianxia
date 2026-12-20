@@ -243,13 +243,20 @@ flutter build apk --debug --target-platform android-arm64
 
 仅需调试时，用 `flutter devices` 核对专用测试设备。Android 可运行 `flutter run -d "${ANDROID_SERIAL:?请显式指定专用测试设备}"`，iOS 隔离环境另加 `--flavor isolated`。
 
-iOS 构建需要完整 Xcode、Flutter 默认 Swift Package Manager 和 CocoaPods。
+iOS 交付使用完整 Xcode、Flutter 默认 Swift Package Manager 和 CocoaPods。先在原工程运行一次 `flutter pub get`，确保锁定的依赖已在缓存中。使用以下命令从已提交的 `HEAD` 准备独立的发布目录。未提交的改动不会进入该目录。
 
 ```sh
-flutter build ios --config-only --release --no-codesign
-(cd ios && pod install --deployment --no-repo-update)
-flutter build ios --release --no-codesign
+set -e
+release_dir="$(mktemp -d)/nianxia"
+python3 tool/prepare_ios_release.py "$release_dir"
+(cd "$release_dir" && flutter build ios --config-only --release --no-codesign --no-pub)
+(cd "$release_dir/ios" && pod install --deployment --no-repo-update)
+python3 tool/prepare_ios_release.py --check-config "$release_dir"
+(cd "$release_dir" && flutter build ios --release --no-codesign --no-pub)
+python3 tool/prepare_ios_release.py --check-config "$release_dir"
 ```
+
+当前 Flutter 工具生成 iOS 注册文件时，Release 模式仍可能包含 `integration_test`。准备步骤只移除发布副本的 `dev_dependencies`，离线解析后核对每个保留包的完整锁定条目。配置检查会校对原生注册调用和 Swift 包链接关系，并按 `.nianxia-revision` 记录的提交核对两份 CocoaPods 锁文件。检查会拒绝测试插件、空的 Swift 包和插件列表变化。原工程继续用于调试和隔离测试。准备成功只代表源码和插件清单已检查，签名、归档和安装仍需在 Xcode 完成。
 
 iOS 使用 `Runner.xcworkspace`，隔离验证用 `--flavor isolated`。原 ONNX Runtime Pod 归档已返回 404。`ios/Specs` 保留原依赖关系和 1.15.1 版本，C 接口取自[微软 NuGet 包](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.15.1)，Objective-C 包装取自[该版本对应提交](https://github.com/microsoft/onnxruntime/tree/baeece44ba075009c6bfe95891a8c1b3d4571cb3/objectivec)。两份归档都锁定 SHA-256，首次安装需下载约 313 MiB，应用只链接目标 iOS 组件。[运行时链接配置](ios/Flutter/Runtime.xcconfig)在所有构建模式保留 `OrtGetApiBase` 和 `SherpaOnnxCreateOfflineRecognizer`，后者用于防止裁剪仅由 Dart 动态调用的语音框架。更新依赖时应一起核对版本、源码提交、摘要和设备与模拟器架构的符号。构建后用 `otool -L` 检查 Runner 是否加载 `SherpaOnnxC`，再在真机实际加载两个模型。归档前仍需在 Xcode 检查合并后的隐私报告及可选云服务的数据披露。
 
@@ -263,7 +270,9 @@ Android 采用已通过配置阶段的 Gradle **8.14.3** / AGP **8.13.1** / Kotl
 
 需要 App Bundle 时，在 `unsigned` 或 `store` 后加 `--bundle`。例如 `python3 tool/android_delivery.py unsigned --bundle` 同时构建未签名 APK 与 AAB。执行 `python3 tool/android_delivery.py store --bundle` 时，使用对应发布渠道的上传证书。体验模式只输出 APK。
 
-脚本从本工程 Gradle 插件的类路径运行 [bundletool](https://developer.android.com/tools/bundletool)，无需另装命令。校验包名、版本、权限、备份配置、16 KiB 页对齐和模型清单。签名模式会用 [JDK JarFile](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/jar/JarFile.html) 逐项读取 AAB，要求每个有效载荷都由同一指定证书签名。两个文件通过检查后才写入交付路径。脚本不上传产物。
+脚本从本工程 Gradle 插件的类路径运行 [bundletool](https://developer.android.com/tools/bundletool)，无需另装命令。校验包名、版本、权限、备份配置、16 KiB 页对齐和模型清单。签名模式会用 [JDK JarFile](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/jar/JarFile.html) 逐项读取 AAB，要求每个有效载荷都由同一指定证书签名。APK 和 AAB 的版本号必须与 `pubspec.yaml` 一致。同次构建的 APK 和 AAB 还会逐项比对 DEX、原生库和 Flutter 资源内容。脚本不上传产物。
+
+脚本只替换本次检查通过的文件，`build` 和 `build/delivery` 须为普通目录。写入前加互斥锁并暂存旧版，遇到文件替换失败或键盘中断会尝试回滚。若回滚失败，保留 `build/delivery/.previous-*` 供人工恢复。断电或进程被强制终止时不保证整组替换完成。交付时请核对本次成功输出的 SHA-256，单独构建 APK 不会更新目录里的旧 AAB。
 
 脚本用临时目录构建，复制当前 Android 普通入口所需源码和锁文件，排除测试入口、本机 SDK 配置与已有构建产物。交付文件写在原工程的构建输出目录。Flutter 的插件注册文件路径可能出现在 AOT 快照中，交付前会检查原生库和符号中是否残留用户主目录。签名密钥仍须位于原仓库之外。
 
@@ -372,7 +381,7 @@ python3 tool/run_android_model_tests.py --device "$ANDROID_SERIAL" --target full
 
 模型归属：SenseVoiceSmall / FunASR，BGE / BAAI；转换分发：k2-fsa 的 csukuangfj 与 Xenova。SenseVoice 依据 [官方模型卡](https://huggingface.co/FunAudioLLM/SenseVoiceSmall)及 [FunASR 模型许可](docs/licenses/FunASR-MODEL-LICENSE.txt)，BGE 为 [MIT](https://huggingface.co/BAAI/bge-small-zh-v1.5)。运行时及 Dart 依赖许可可在应用“版本与开源许可”中查看。源码归属和模型许可分别核对，不能将 sherpa 的 Apache-2.0 直接当作权重许可。
 
-DeepSeek 请求使用 `deepseek-v4-flash` 兼容别名，明确关闭思考并使用非流式 JSON 输出。2026-11-10 核对[官方模型说明](https://api-docs.deepseek.com/quick_start/pricing/)：该旧别名仍被接受，原对应模型已退役，实际由 DeepSeek-V4.1-Flash-1017 提供服务；因此不能将请求中的别名视为锁定的模型版本。[请求参数](https://api-docs.deepseek.com/api/create-chat-completion/)与[JSON 输出规则](https://api-docs.deepseek.com/guides/json_mode/)仍兼容当前实现，包括空白响应检查。固定官方 HTTPS 地址，不允许任意 Base URL。此核对未调用付费 API；格式与来源校验不保证语义完全正确，整理结果仍需用户核对。
+云端整理默认关闭。请求使用 [DeepSeek 文档](https://api-docs.deepseek.com/zh-cn/)推荐的 `deepseek-flash`。按 [更新日志](https://api-docs.deepseek.com/zh-cn/updates/)，旧名 `deepseek-v4-flash` 仅供过渡，新名称也不锁定模型版本。接口仍固定为官方 HTTPS 地址，关闭[思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)，要求非流式 [JSON 输出](https://api-docs.deepseek.com/zh-cn/guides/json_mode/)。按[错误码](https://api-docs.deepseek.com/zh-cn/quick_start/error_codes/)分别提示余额不足、请求过快和服务繁忙。本轮仅用本地测试服务验证请求字段、超时边界和失败处理，未调用付费 API。格式和来源校验无法保证语义完全正确，整理结果仍需核对。
 
 <details>
 <summary>早期实现检查、评审与模拟器记录</summary>

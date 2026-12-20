@@ -1,3 +1,4 @@
+import hashlib
 import io
 from pathlib import Path
 import struct
@@ -5,6 +6,7 @@ import tempfile
 import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
+import zipfile
 
 from tool import android_delivery as delivery
 
@@ -139,10 +141,293 @@ class AndroidDeliveryTests(unittest.TestCase):
                     with self.subTest(path=path), self.assertRaises(ValueError):
                         delivery.check_keystore(path)
 
+    def test_declared_version_requires_one_explicit_build_number(self):
+        self.assertEqual(delivery.declared_version("name: x\nversion: 0.1.0+2\n"),
+                         ("2", "0.1.0"))
+        self.assertEqual(delivery.declared_version(
+            "version: '1.2.3-rc.1+42'  # trial\n  version: unused\n"),
+            ("42", "1.2.3-rc.1"))
+        for text in ("", "version: 0.1.0", "version: 1+2", "version: 1.0.1+0",
+                     "version: 0.1.0+02", "version: 0.1.0+1x",
+                     "version: 0.1.0+1\nversion: 0.1.0+2"):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "pubspec"):
+                delivery.declared_version(text)
+
+    def test_rejects_stale_apk_even_during_a_trial_only_build(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / 'pubspec.yaml').write_text('version: 0.1.0+8\n')
+            (root / 'pubspec.lock').write_text('pinned')
+            path = root / 'build/app/outputs/flutter-apk/app-release.apk'
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'outdated')
+            old = root / 'build/delivery/nianxia-arm64-trial.apk'
+            old.parent.mkdir()
+            old.write_bytes(b'already verified')
+            with mock.patch.object(delivery, 'ROOT', root), \
+                    mock.patch.object(delivery.subprocess, 'run'), \
+                    mock.patch.object(delivery.subprocess, 'check_output',
+                                      return_value="versionCode='7' versionName='0.1.0'"):
+                with self.assertRaisesRegex(ValueError, 'APK.*pubspec'):
+                    delivery.build_outputs(root, ('apk',), 'trial', root)
+            self.assertEqual(old.read_bytes(), b'already verified')
+            self.assertEqual(list(old.parent.iterdir()), [old])
+
+    def test_pair_compares_every_dex_library_and_flutter_asset_by_content(self):
+        files = {
+            'classes.dex': b'first', 'classes2.dex': b'second',
+            'lib/arm64-v8a/libapp.so': b'dart',
+            'lib/arm64-v8a/libexample.so': b'native',
+            'assets/flutter_assets/fonts/example.otf': b'font',
+            'assets/flutter_assets/assets/models.json': b'model',
+        }
+
+        def archive(entries, bundle):
+            stream = io.BytesIO()
+            with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_DEFLATED if bundle
+                                 else zipfile.ZIP_STORED) as target:
+                for name, data in entries.items():
+                    prefix = 'base/dex/' if name.endswith('.dex') else 'base/'
+                    target.writestr(prefix + name if bundle else name, data)
+                target.writestr('META-INF/build.txt', b'aab' if bundle else b'apk')
+            stream.seek(0)
+            return stream
+
+        apk = archive(files, False)
+        delivery.check_pair(apk, archive(files, True))
+        for name in files:
+            changed = dict(files)
+            changed[name] = b'X' * len(changed[name])
+            missing = dict(files)
+            missing.pop(name)
+            for variant in [changed, missing]:
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'payload'):
+                    delivery.check_pair(apk, archive(variant, True))
+        extra = dict(files, **{'classes3.dex': b'extra'})
+        with self.assertRaisesRegex(ValueError, 'payload'):
+            delivery.check_pair(apk, archive(extra, True))
+        with self.assertRaisesRegex(ValueError, 'payload'):
+            delivery.check_pair(archive({}, False), archive({}, True))
+
+    def test_pair_mismatch_keeps_both_previous_outputs(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / 'pubspec.lock').write_text('pinned')
+            (root / 'pubspec.yaml').write_text('version: 0.1.0+8\n')
+            out = root / 'build/delivery'
+            out.mkdir(parents=True)
+            for suffix, source in [('apk', 'flutter-apk/app-release.apk'),
+                                   ('aab', 'bundle/release/app-release.aab')]:
+                path = root / 'build/app/outputs' / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(path, 'w') as archive:
+                    archive.writestr('classes.dex' if suffix == 'apk' else
+                                     'base/dex/classes.dex', suffix.encode())
+                    prefix = '' if suffix == 'apk' else 'base/'
+                    archive.writestr(prefix + 'lib/arm64-v8a/libapp.so', b'dart')
+                    archive.writestr(prefix + 'assets/flutter_assets/assets/models.json', b'data')
+                (out / f'nianxia-arm64-unsigned.{suffix}').write_bytes(b'previous')
+            with mock.patch.object(delivery, 'ROOT', root), \
+                    mock.patch.object(delivery.subprocess, 'run'), \
+                    mock.patch.object(delivery, 'verify'), mock.patch.object(delivery, 'verify_bundle'):
+                with self.assertRaisesRegex(ValueError, 'payloads differ'):
+                    delivery.build_outputs(root, ('apk', 'appbundle'), 'unsigned', root)
+            self.assertEqual([p.read_bytes() for p in out.iterdir()], [b'previous', b'previous'])
+
+    def test_second_write_failure_restores_previous_pair_or_empty_directory(self):
+        for existing in (False, True):
+            with self.subTest(existing=existing), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                (root / 'pubspec.lock').write_text('pinned')
+                (root / 'pubspec.yaml').write_text('version: 0.1.0+8\n')
+                out = root / 'build/delivery'
+                out.mkdir(parents=True)
+                for suffix, source in [('apk', 'flutter-apk/app-release.apk'),
+                                       ('aab', 'bundle/release/app-release.aab')]:
+                    path = root / 'build/app/outputs' / source
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(b'new')
+                    if existing:
+                        (out / f'nianxia-arm64-unsigned.{suffix}').write_bytes(b'previous')
+                replace = Path.replace
+
+                def fail_second(path, target):
+                    if target.suffix == '.aab' and target.parent == out:
+                        raise OSError('simulated replacement failure')
+                    return replace(path, target)
+
+                with mock.patch.object(delivery, 'ROOT', root), \
+                        mock.patch.object(delivery.subprocess, 'run'), \
+                        mock.patch.object(delivery, 'verify'), \
+                        mock.patch.object(delivery, 'verify_bundle'), \
+                        mock.patch.object(delivery, 'check_pair'), \
+                        mock.patch.object(Path, 'replace', fail_second), \
+                        mock.patch('builtins.print') as log:
+                    with self.assertRaisesRegex(OSError, 'simulated replacement failure'):
+                        delivery.build_outputs(root, ('apk', 'appbundle'), 'unsigned', root)
+                self.assertEqual([p.read_bytes() for p in out.iterdir()],
+                                 [b'previous', b'previous'] if existing else [])
+                log.assert_not_called()
+
+    def test_interrupted_immediately_after_rename_restores_previous_pair(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            out = root / 'delivery'
+            out.mkdir()
+            pair = [root / 'app.apk', root / 'app.aab']
+            for path in pair:
+                path.write_bytes(b'new')
+                (out / path.name).write_bytes(b'old')
+            replace = Path.replace
+
+            def cancel(path, target):
+                result = replace(path, target)
+                if path == pair[0]:
+                    raise KeyboardInterrupt()
+                return result
+
+            with mock.patch.object(delivery, 'ROOT', root), \
+                    mock.patch.object(Path, 'replace', cancel), \
+                    mock.patch('builtins.print') as log:
+                with self.assertRaises(KeyboardInterrupt):
+                    delivery.publish_verified(out, pair, 'unsigned')
+            self.assertEqual([p.read_bytes() for p in out.iterdir()], [b'old', b'old'])
+            log.assert_not_called()
+
+    def test_another_publisher_cannot_interleave_the_same_pair(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            out = root / 'delivery'
+            out.mkdir()
+
+            def pair(label):
+                folder = root / label
+                folder.mkdir()
+                files = [folder / 'pair.apk', folder / 'pair.aab']
+                for path in files:
+                    path.write_text(label)
+                return files
+
+            first, second = pair('one'), pair('two')
+            replace = Path.replace
+
+            def concurrent(path, target):
+                result = replace(path, target)
+                if path == first[0]:
+                    with self.assertRaisesRegex(ValueError, 'already publishing'):
+                        delivery.publish_verified(out, second, 'unsigned')
+                return result
+
+            with mock.patch.object(delivery, 'ROOT', root), \
+                    mock.patch.object(Path, 'replace', concurrent), \
+                    mock.patch('builtins.print') as log:
+                delivery.publish_verified(out, first, 'unsigned')
+                self.assertEqual({p.read_text() for p in out.iterdir()}, {'one'})
+                self.assertEqual(log.call_count, 2)
+                delivery.publish_verified(out, second, 'unsigned')
+                self.assertEqual({p.read_text() for p in out.iterdir()}, {'two'})
+                self.assertEqual(log.call_count, 4)
+
+    def test_rollback_failure_reports_recoverable_backups_and_no_success(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            out = root / 'delivery'
+            out.mkdir()
+            staged = [root / suffix for suffix in ('release.apk', 'release.aab')]
+            for path in staged:
+                path.write_bytes(b'new')
+                (out / path.name).write_bytes(b'old')
+            replace = Path.replace
+
+            def fail_twice(path, target):
+                if path.suffix == '.aab' or path.parent.name.startswith('.previous-'):
+                    raise OSError('cannot replace file')
+                return replace(path, target)
+
+            with mock.patch.object(delivery, 'ROOT', root), \
+                    mock.patch.object(Path, 'replace', fail_twice), \
+                    mock.patch('builtins.print') as log:
+                with self.assertRaisesRegex(OSError, 'Recover previous delivery') as caught:
+                    delivery.publish_verified(out, staged, 'unsigned')
+            log.assert_not_called()
+            previous, = out.glob('.previous-*')
+            self.assertIn(str(previous.relative_to(root)), str(caught.exception))
+            for path in staged:
+                self.assertEqual((previous / path.name).read_bytes(), b'old')
+
+    def test_linked_delivery_directory_is_rejected_before_staging(self):
+        for parent in (False, True):
+            with self.subTest(parent=parent), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                (root / 'pubspec.yaml').write_text('version: 0.1.0+2\n')
+                outside = root / 'unrelated'
+                outside.mkdir()
+                link = root / 'build' if parent else root / 'build/delivery'
+                link.parent.mkdir(exist_ok=True)
+                link.symlink_to(outside, target_is_directory=True)
+                with mock.patch.object(delivery, 'ROOT', root), \
+                        mock.patch.object(delivery.tempfile, 'TemporaryDirectory',
+                                          side_effect=AssertionError('staged outside delivery')), \
+                        self.assertRaisesRegex(ValueError, 'regular delivery directory'):
+                    delivery.build_outputs(root, ['apk'], 'trial', None)
+                self.assertEqual(list(outside.iterdir()), [])
+
+    def test_no_follow_symlink_or_replace_directory_even_after_first_check(self):
+        for symlink in (False, True):
+            with self.subTest(symlink=symlink), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                out = root / 'delivery'
+                out.mkdir()
+                outside = root / 'other'
+                outside.write_bytes(b'untouched')
+                first, second = root / 'first.apk', root / 'second.aab'
+                first.write_bytes(b'new')
+                second.write_bytes(b'new')
+                (out / first.name).write_bytes(b'old')
+                unsafe = out / second.name
+                if symlink:
+                    unsafe.symlink_to(outside)
+                else:
+                    unsafe.mkdir()
+                with mock.patch.object(delivery, 'ROOT', root), \
+                        self.assertRaisesRegex(ValueError, 'regular'):
+                    delivery.publish_verified(out, [first, second], 'unsigned')
+                self.assertEqual((out / first.name).read_bytes(), b'old')
+                self.assertEqual(outside.read_bytes(), b'untouched')
+                self.assertTrue(unsafe.is_symlink() if symlink else unsafe.is_dir())
+                self.assertEqual(set(out.iterdir()), {out / first.name, unsafe})
+
+    def test_reports_all_digests_only_once_the_whole_delivery_is_visible(self):
+        for mode, names in [('trial', ['trial.apk']), ('unsigned', ['app.apk', 'app.aab'])]:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                out = root / 'delivery'
+                out.mkdir()
+                staged = [root / name for name in names]
+                for path in staged:
+                    (out / path.name).write_bytes(b'old')
+                    path.write_bytes(path.name.encode())
+                receipts = []
+
+                def observe(line):
+                    self.assertEqual({path.name for path in out.iterdir()}, set(names))
+                    for path in out.iterdir():
+                        self.assertEqual(path.read_bytes(), path.name.encode())
+                    receipts.append(line)
+
+                with mock.patch.object(delivery, 'ROOT', root), \
+                        mock.patch('builtins.print', side_effect=observe):
+                    delivery.publish_verified(out, staged, mode)
+                self.assertEqual(len(receipts), len(staged))
+                for line, path in zip(receipts, staged):
+                    self.assertIn(str(Path('delivery') / path.name), line)
+                    self.assertTrue(line.endswith(hashlib.sha256(path.name.encode()).hexdigest()))
+
     def test_second_check_failure_does_not_publish_an_unverified_pair(self):
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
             (root / 'pubspec.lock').write_text('frozen')
+            (root / 'pubspec.yaml').write_text('version: 0.1.0+1\n')
             out = root / 'build/delivery'
             out.mkdir(parents=True)
             for extension, source in (('apk', 'flutter-apk/app-release.apk'),
@@ -153,8 +438,6 @@ class AndroidDeliveryTests(unittest.TestCase):
                 (out / f'nianxia-arm64-unsigned.{extension}').write_bytes(b'previous')
             with mock.patch.object(delivery, 'ROOT', root), \
                     mock.patch.object(delivery.subprocess, 'run'), \
-                    mock.patch.object(delivery.subprocess, 'check_output',
-                                      return_value="versionCode='1' versionName='0.1.0'"), \
                     mock.patch.object(delivery, 'verify'), \
                     mock.patch.object(delivery, 'verify_bundle', side_effect=ValueError('rejected')):
                 with self.assertRaisesRegex(ValueError, 'rejected'):

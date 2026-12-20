@@ -147,6 +147,59 @@ def outputs(mode, bundle):
     return ('apk', 'appbundle') if bundle else ('apk',)
 
 
+def declared_version(pubspec):
+    """Read the single top-level name+build used by this Flutter project."""
+    entries = re.findall(r'^version[ \t]*:[ \t]*(.*)$', pubspec, re.M)
+    require(len(entries) == 1, 'Expected one explicit pubspec version')
+    match = re.fullmatch(
+        r"""(['"]?)([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9a-zA-Z.-]+)?)\+([1-9][0-9]*)\1(?:\s+#.*)?""",
+        entries[0].strip())
+    require(match, 'Expected pubspec version with an explicit positive build number')
+    return match[3], match[2]
+
+
+def sha256_stream(stream):
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+        digest.update(chunk)
+    return digest.digest()
+
+
+def _runtime_payload(path, bundle):
+    # Signing metadata, resource tables, manifests and ART profiles use
+    # different container formats. Compare uncompressed runtime files only.
+    prefix = 'base/' if bundle else ''
+    dex = prefix + 'dex/' if bundle else ''
+    entries = {}
+    with zipfile.ZipFile(path) as archive:
+        for entry in archive.infolist():
+            name = entry.filename
+            if entry.is_dir():
+                continue
+            if name.endswith('.dex'):
+                require(name.startswith(dex) and
+                        re.fullmatch(r'classes[0-9]*\.dex', name[len(dex):]),
+                        'Unexpected DEX payload location')
+                key = name[len(dex):]
+            elif name.startswith((prefix + 'lib/', prefix + 'assets/flutter_assets/')):
+                key = name[len(prefix):]
+            else:
+                continue
+            require(key not in entries and not {'', '.', '..'} & set(key.split('/')),
+                    'Duplicate or ambiguous runtime payload')
+            with archive.open(entry) as stream:
+                entries[key] = sha256_stream(stream)
+    require({'classes.dex', 'lib/arm64-v8a/libapp.so',
+             'assets/flutter_assets/assets/models.json'} <= entries.keys(),
+            'Missing runtime payload')
+    return entries
+
+
+def check_pair(apk, bundle):
+    require(_runtime_payload(apk, False) == _runtime_payload(bundle, True),
+            'APK and bundle runtime payloads differ')
+
+
 def apk_version(badging):
     version = re.search(r"versionCode='([0-9]+)' versionName='([^']+)'", badging)
     require(version, 'Missing APK version')
@@ -230,6 +283,8 @@ def verify(apk, mode, tools):
         return subprocess.check_output([tools / 'aapt', 'dump', kind, apk, *args], text=True)
 
     badging = dump('badging')
+    require(apk_version(badging) == declared_version((ROOT / 'pubspec.yaml').read_text()),
+            'APK version does not match pubspec')
     manifest = dump('xmltree', 'AndroidManifest.xml')
     require(badging.startswith(f"package: name='{application}' ") and
             f"application-label:'{label}'" in badging and 'application-debuggable' not in badging,
@@ -291,10 +346,86 @@ def main():
         build_outputs(project, kinds, args.mode, tools)
 
 
+def _check_delivery_directory(delivery):
+    require(not delivery.parent.is_symlink() and not delivery.is_symlink(),
+            'Expected a regular delivery directory under build')
+
+
+def publish_verified(delivery, staged, mode):
+    """Keep concurrent publishers out of the same replacement and rollback."""
+    _check_delivery_directory(delivery)
+    if os.name == 'posix':
+        handle = os.open(delivery, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    else:
+        handle = os.open(delivery.parent / '.android-delivery.lock', os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            if os.name == 'posix':
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else:
+                import msvcrt
+                msvcrt.locking(handle, msvcrt.LK_NBLCK, 1)
+        except OSError as error:
+            raise ValueError('Another build is already publishing or the lock is unavailable') from error
+        _replace_outputs(delivery, staged, mode)
+    finally:
+        os.close(handle)
+
+
+def _replace_outputs(delivery, staged, mode):
+    """Recover from a failed file replacement without mixing two releases."""
+    previous = Path(tempfile.mkdtemp(prefix='.previous-', dir=delivery))
+    attempted = []
+    keep_previous = False
+    receipts = []
+    try:
+        for artifact in staged:
+            destination = delivery / artifact.name
+            require(not destination.is_symlink() and
+                    (not destination.exists() or destination.is_file()),
+                    'Expected regular delivery files')
+            if destination.exists():
+                shutil.copy2(destination, previous / artifact.name)
+            with artifact.open('rb') as stream:
+                digest = sha256_stream(stream).hex()
+            receipts.append(f'{identity(mode)[0]}  {destination.relative_to(ROOT)}  SHA-256 {digest}')
+        for artifact in staged:
+            destination = delivery / artifact.name
+            # An interrupt can arrive after rename but before the next line.
+            attempted.append((artifact, destination))
+            artifact.replace(destination)
+    except BaseException:
+        # This covers a failed rename or cancellation. If even rollback fails,
+        # retain the backups outside the disposable build staging directory.
+        keep_previous = True
+        try:
+            for artifact, destination in reversed(attempted):
+                if artifact.exists():  # rename did not take place
+                    continue
+                saved = previous / destination.name
+                if saved.exists():
+                    saved.replace(destination)
+                else:
+                    destination.unlink()
+        except OSError as error:
+            raise OSError(f'Recover previous delivery from {previous.relative_to(ROOT)}') from error
+        keep_previous = False
+        raise
+    finally:
+        if not keep_previous:
+            shutil.rmtree(previous)
+    for receipt in receipts:
+        print(receipt)
+
+
 def build_outputs(project, kinds, mode, tools):
     # Verify private copies before publishing either file. A second Flutter
     # invocation can reuse or replace the outputs of the first build.
+    pubspec = (ROOT / 'pubspec.yaml').read_bytes()
+    version = declared_version(pubspec.decode('utf-8'))
     delivery = ROOT / 'build/delivery'
+    _check_delivery_directory(delivery)
     delivery.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=delivery) as tmp:
         staged = []
@@ -304,6 +435,8 @@ def build_outputs(project, kinds, mode, tools):
             subprocess.run(['flutter', 'build', kind, '--release', '--target-platform', 'android-arm64',
                             '--target', 'lib/main.dart'], cwd=project, check=True,
                            env=dict(os.environ, NIANXIA_ANDROID_DELIVERY=mode))
+            require((project / 'pubspec.yaml').read_bytes() == pubspec ==
+                    (ROOT / 'pubspec.yaml').read_bytes(), 'Delivery pubspec changed')
             require((project / 'pubspec.lock').read_bytes() == (ROOT / 'pubspec.lock').read_bytes(),
                     'Delivery dependency lock changed')
             relative = ('flutter-apk/app-release.apk' if kind == 'apk'
@@ -313,17 +446,11 @@ def build_outputs(project, kinds, mode, tools):
             shutil.copyfile(source, artifact)
             if kind == 'apk':
                 verify(artifact, mode, tools)
-                if 'appbundle' in kinds:
-                    version = apk_version(subprocess.check_output(
-                        [tools / 'aapt', 'dump', 'badging', artifact], text=True))
             else:
                 verify_bundle(project, artifact, mode, version)
+                check_pair(staged[0], artifact)
             staged.append(artifact)
-        for artifact in staged:
-            destination = delivery / artifact.name
-            digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
-            artifact.replace(destination)
-            print(f'{identity(mode)[0]}  {destination.relative_to(ROOT)}  SHA-256 {digest}')
+        publish_verified(delivery, staged, mode)
 
 
 if __name__ == '__main__':
